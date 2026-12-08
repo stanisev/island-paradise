@@ -1,0 +1,1 @@
+// References/rotate-button.png -> img/ui_rotate.webp: ffmpeg crop=1067:1067:94:87,scale=96:96 then cwebp -q 92 -alpha_q 100

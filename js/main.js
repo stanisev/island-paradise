@@ -4,6 +4,10 @@
   let canvas;
 
   function boot() {
+    // painted sun spinner while the pictures decode (at least a moment, at most 4 s)
+    // the intro plays while the pictures decode (at most 6 s), then fades into the island
+    const pics = Object.values(IP.ASSET_URLS || {}).map((u) => { const im = new Image(); im.src = u; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); });
+    UI.playIntro(Promise.race([Promise.all(pics), new Promise((r) => setTimeout(r, 6000))]));
     G.init();
     canvas = document.getElementById('game');
     SIM.init();
@@ -29,12 +33,74 @@
       G.tick();
       SIM.update(dt);
       R.frame(t);
+      placeFlipBtn();
+      placeSeedBag();
+      placeShovel();
       if (t - tipT > 250) { tipT = t; refreshTooltip(); }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
     // expose for debugging
     window.IslandParadise = IP;
+  }
+
+  // ---------------- flip button (Move tool: hover an object to flip it to its other side) ----------------
+  let flipTarget = null;
+  const flipBtn = () => document.getElementById('flipbtn');
+  function placeFlipBtn() {
+    const b = flipBtn(); if (!b) return;
+    const o = flipTarget;
+    if (!o || UI.tool !== 'move' || R.moving || UI.modal || !G.obj(o.uid)) { b.style.display = 'none'; if (o && !G.obj(o.uid)) flipTarget = null; return; }
+    const d = (R.drawables || []).find((s) => s.o === o);
+    let x, y;
+    if (d) { x = d.x; y = d.y; } else { const ground = IP.posToWorld(o.c, o.r, R.cam.rot); x = ground.x; y = ground.y; }
+    const [sx, sy] = R.toScreen(x, y);
+    b.style.display = 'flex';
+    b.style.left = Math.round(sx + 16 * Math.max(0.8, R.cam.zoom)) + 'px';
+    b.style.top = Math.round(sy - 6) + 'px';
+  }
+  function setFlipTarget(o) { flipTarget = o && IP.ITEMS[o.id].cat !== 'animal' ? o : null; }
+
+  // the seed bag and shovel follow the island's zoom (full size at the starting zoom), within limits so they stay usable
+  const cursorScale = () => Math.max(0.4, Math.min(1.5, R.cam.zoom / 1.25));
+
+  // ---------------- seed bag (Plant tool: the painted bag follows the mouse, showing the crop being planted) ----------------
+  let bagEl = null, bagSeed = null;
+  function placeSeedBag() {
+    if (!bagEl) {
+      if (!IP.ASSET_URLS || !IP.ASSET_URLS.ui_seedbag) return;
+      bagEl = document.createElement('div'); bagEl.id = 'seedbag';
+      bagEl.innerHTML = `<img class="bag" src="${IP.ASSET_URLS.ui_seedbag}" alt=""><canvas class="pic" width="96" height="96"></canvas>`;
+      document.body.appendChild(bagEl);
+    }
+    const show = UI.tool === 'plant' && UI.seed && lastMouse && !UI.modal && !(drag && drag.moved);
+    bagEl.style.display = show ? 'block' : 'none';
+    if (!show) return;
+    // the picture on the label: the crop's own icon (the painted one once it has loaded; the icon cache refreshes then)
+    const ic = IP.ART.iconCanvas('res', UI.seed, 48);
+    if (bagSeed !== ic) {
+      bagSeed = ic;
+      const c = bagEl.querySelector('.pic').getContext('2d');
+      c.clearRect(0, 0, 96, 96); c.drawImage(ic, 0, 0, 96, 96);
+    }
+    const k = cursorScale();
+    bagEl.style.transform = `translate(${Math.round(lastMouse.x + 14 * k)}px, ${Math.round(lastMouse.y + 10 * k)}px) scale(${k.toFixed(3)})`;
+  }
+  // the shovel follows the mouse while the plow tool is picked
+  let shovelEl = null;
+  function placeShovel() {
+    if (!shovelEl) {
+      if (!IP.ART.shovel) return;
+      const sp = IP.ASSET_URLS && IP.ASSET_URLS.ui_shovel; // wait for the painted shovel so the cursor isn't the drawn stand-in
+      if (sp && !(placeShovel.img = placeShovel.img || Object.assign(new Image(), { src: sp })).complete) return;
+      shovelEl = document.createElement('canvas'); shovelEl.id = 'shovelcur';
+      const dpr = 2; shovelEl.width = 56 * dpr; shovelEl.height = 64 * dpr;
+      const c = shovelEl.getContext('2d'); c.scale(dpr * 1.45, dpr * 1.45); c.translate(12, 41); c.rotate(0.45); IP.ART.shovel(c);
+      document.body.appendChild(shovelEl);
+    }
+    const show = UI.tool === 'plow' && lastMouse && !UI.modal && !(drag && drag.moved);
+    shovelEl.style.display = show ? 'block' : 'none';
+    if (show) { const k = cursorScale(); shovelEl.style.transform = `translate(${Math.round(lastMouse.x + 6 * k)}px, ${Math.round(lastMouse.y - 30 * k)}px) scale(${k.toFixed(3)})`; }
   }
 
   // ---------------- input ----------------
@@ -87,7 +153,12 @@
     };
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); drag = null; pinch = null; });
-    canvas.addEventListener('pointerleave', () => { R.hover = null; R.hoverObj = null; UI.tooltip(0, 0, null); });
+    canvas.addEventListener('pointerleave', (e) => { lastMouse = null; R.hover = null; R.hoverObj = null; UI.tooltip(0, 0, null); if (e.relatedTarget !== flipBtn()) flipTarget = null; });
+    {
+      const b = flipBtn();
+      b.addEventListener('pointerleave', (e) => { if (e.relatedTarget !== canvas) flipTarget = null; });
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (flipTarget) { G.flipObj(flipTarget.uid); IP.Audio.play('click'); } });
+    }
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
@@ -122,7 +193,7 @@
   }
 
   function cancelTool() {
-    if (UI.tool === 'move' && R.moving) { R.moving = null; R.ghost = null; UI.hint('Click something to pick it up, then click where it should go.'); return; }
+    if (UI.tool === 'move' && R.moving) { R.moving = null; R.ghost = null; UI.hint('Click something to pick it up, then click where it should go. Hover it and press the round button to flip it.'); return; }
     UI.setTool('hand');
   }
 
@@ -139,13 +210,15 @@
     } else if (tool === 'plow') {
       const o = G.objAt(c, r);
       R.ghost = null;
-      R.hoverTileHi = o && o.id === 'plot' ? 'ok' : G.canPlace('plot', c, r) ? 'ok' : 'bad';
+      R.hoverTileHi = o && o.id === 'plot' ? (o.state === 'fallow' && !G.queuedFor(o.uid) ? 'ok' : 'bad') : G.canPlace('plot', c, r) ? 'ok' : 'bad';
     } else {
       R.ghost = null;
       const p = R.pick(sx, sy);
       if (p.type === 'obj') R.hoverObj = p.o;
       if (tool === 'plant') { const o = p.type === 'obj' ? p.o : null; R.hoverTileHi = o && o.id === 'plot' && o.state === 'plowed' && !o.crop && !o.pendingCrop ? 'ok' : null; }
-      if ((tool === 'remove' || tool === 'move') && p.type === 'obj') R.hoverTileHi = tool === 'remove' && p.o.id === 'barn' ? 'bad' : 'ok';
+      const farm = p.type === 'obj' && IP.ITEMS[p.o.id].cat === 'farm';
+      if (tool === 'move') setFlipTarget(p.type === 'obj' && !farm ? p.o : null);
+      if ((tool === 'remove' || tool === 'move') && p.type === 'obj') R.hoverTileHi = (tool === 'remove' && p.o.id === 'barn') || (tool === 'move' && farm) ? 'bad' : 'ok';
     }
   }
   function refreshTooltip() {
@@ -177,15 +250,16 @@
     }
     if (tool === 'move') {
       if (R.moving) {
-        if (G.moveObj(R.moving.o.uid, c, r)) { R.moving = null; R.ghost = null; UI.hint('Click something to pick it up, then click where it should go.'); }
+        if (G.moveObj(R.moving.o.uid, c, r)) { R.moving = null; R.ghost = null; UI.hint('Click something to pick it up, then click where it should go. Hover it and press the round button to flip it.'); }
         else IP.Audio.play('error');
         return;
       }
       const p = R.pick(sx, sy);
       if (p.type === 'obj') {
+        if (IP.ITEMS[p.o.id].cat === 'farm') { UI.toast('Farm plots stay where they were plowed.', 'info'); IP.Audio.play('error'); return; }
         if (G.queuedFor(p.o.uid) || (SIM.avatar.action && SIM.avatar.action.uid === p.o.uid)) { UI.toast('Your islander is working on that.', 'info'); return; }
         R.moving = { o: p.o };
-        UI.hint(`Moving <b>${IP.ITEMS[p.o.id].name}</b> – click a new spot. Right-click to cancel.`);
+        UI.hint(IP.ITEMS[p.o.id].cat === 'animal' ? `Moving <b>${G.animalName(p.o)}</b> – click a new spot, or press the <b>Barn</b> button to put it inside. Right-click to cancel.` : `Moving <b>${IP.ITEMS[p.o.id].name}</b> – click a new spot. Right-click to cancel.`);
         IP.Audio.play('tick');
         updateHover(sx, sy);
       }
@@ -221,7 +295,11 @@
       if (st && (st.stage === 2 || st.stage === 'withered')) { G.requestHarvest(o); IP.Audio.play('tick'); return; }
       if (st) { UI.infoPop(o, sx, sy); return; }
       if (o.pendingCrop || G.queuedFor(o.uid)) return;
-      if (o.state === 'fallow') { G.requestReplow(o); IP.Audio.play('tick'); return; }
+      if (o.state === 'fallow') {
+        // only the shovel turns a harvested plot back into soil
+        if (UI.tool === 'plow') { if (G.requestReplow(o)) IP.Audio.play('tick'); return; }
+        UI.toast('Pick the shovel to plow this plot again.', 'info'); IP.Audio.play('error'); return;
+      }
       if (UI.tool === 'plant' && UI.seed) { G.requestPlant(o, UI.seed); return; }
       UI.pendingPlot = o; UI.openShop('seeds'); // seeds come from the shop
       return;

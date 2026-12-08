@@ -84,8 +84,9 @@
   };
 
   // ---------------- economy ----------------
+  // animals out on the island count toward the limit; animals kept inside the barn don't
   G.animalCount = () => S.objs.filter((o) => IP.ITEMS[o.id].cat === 'animal').length;
-  G.barnCap = () => IP.BARN[S.barnLvl - 1].cap;
+  G.barnCap = () => IP.baseAnimalLimit(S.lvl) + IP.BARN_BONUS * S.barnLvl;
   G.hasPot = () => S.objs.some((o) => o.id === 'pot');
 
   G.addCoins = function (n) { S.coins = Math.max(0, S.coins + n); G.emit('hud'); };
@@ -248,6 +249,14 @@
     o.v = Math.floor(Math.random() * 2);
     return o;
   }
+  // a new fence piece turns to line up with the fence it is placed next to (unflipped runs along r, flipped along c)
+  function fenceFlip(c, r) {
+    const at = (dc, dr) => { const n = occ.get(key(c + dc, r + dr)); return n && IP.ITEMS[n.id].pen ? n : null; };
+    const cs = [at(1, 0), at(-1, 0)].filter(Boolean), rs = [at(0, 1), at(0, -1)].filter(Boolean);
+    if (cs.some((n) => n.flip)) return true; // continues a row along c
+    if (rs.some((n) => !n.flip)) return false; // continues a row along r
+    return cs.length > 0 && !rs.length; // turns a corner towards its only neighbour
+  }
   G.buy = function (id, c, r) {
     const it = IP.ITEMS[id];
     if (it.lvl > S.lvl) return false;
@@ -257,6 +266,7 @@
     }
     if (!G.spend(it.cost)) return false;
     const o = initObj({ uid: newUid(), id, c, r });
+    if (it.pen) o.flip = fenceFlip(c, r);
     S.objs.push(o);
     reindex();
     G.event('buy:' + id);
@@ -268,11 +278,20 @@
   };
   G.moveObj = function (uid, c, r) {
     const o = byUid.get(uid);
-    if (!o || !G.canPlace(o.id, c, r, uid)) return false;
+    if (!o || IP.ITEMS[o.id].cat === 'farm' || !G.canPlace(o.id, c, r, uid)) return false;
     o.c = c; o.r = r;
     delete o._pos;
     reindex();
     G.emit('moved', o);
+    IP.Audio && IP.Audio.play('place');
+    return true;
+  };
+  // mirror an object left-right (its other side); the footprint stays the same
+  G.flipObj = function (uid) {
+    const o = byUid.get(uid);
+    if (!o || IP.ITEMS[o.id].cat === 'animal' || IP.ITEMS[o.id].cat === 'farm') return false;
+    o.flip = !o.flip;
+    G.save();
     IP.Audio && IP.Audio.play('place');
     return true;
   };
@@ -456,6 +475,7 @@
         fx(a.c, a.r, '+' + it.produce.n, it.produce.res);
         o.next = now() + it.produce.time * 1000;
         o.grown = true; // trees show their mature look after the first harvest
+        if (it.cat === 'animal') o.axp = (o.axp || 0) + 1;
         G.event(it.cat === 'animal' ? 'collect_animal' : 'collect_tree');
         G.addXp(it.produce.xp);
         IP.Audio && IP.Audio.play(it.cat === 'animal' ? 'moo:' + o.id : 'harvest');
@@ -471,6 +491,17 @@
         else if (f.kind === 'bottle') {
           if (Math.random() < 0.4) { S.pearls += 1; fx(f.c, f.r, '+1', 'pearl'); msg = 'A message in a bottle! It held a Ducat.'; }
           else { const n = 25 + Math.floor(Math.random() * 16); S.coins += n; fx(f.c, f.r, '+' + n, 'coin'); msg = 'A message in a bottle! Someone sent you coins.'; }
+        } else if (f.kind === 'boot' || f.kind === 'can') {
+          const n = 1 + Math.floor(Math.random() * 3); S.coins += n; G.addXp(2); fx(f.c, f.r, '+' + n, 'coin');
+          msg = f.kind === 'boot' ? 'An old boot! You tidy up the beach.' : 'An empty tin can. The beach is cleaner now.';
+        } else if (f.kind === 'shipbottle') {
+          const n = 45 + Math.floor(Math.random() * 30); S.coins += n; G.addXp(6); fx(f.c, f.r, '+' + n, 'coin'); msg = `A ship in a bottle! A collector paid ${n} coins.`;
+        } else if (f.kind.startsWith('mat_')) {
+          const mk = f.kind.slice(4), mat = IP.MATS[mk];
+          G.addMat(mk, 1); G.addXp(3); fx(f.c, f.r, '+1', f.kind);
+          msg = G.barnNext() ? `You found ${mat.name.toLowerCase()} for your barn! (${G.matCount(mk)}/${G.barnNext().need})` : `You found ${mat.name.toLowerCase()}!`;
+        } else if (f.kind === 'gem') {
+          S.pearls += 1; const n = 20 + Math.floor(Math.random() * 20); S.coins += n; fx(f.c, f.r, '+1', 'pearl'); msg = `A sparkling gem! Worth a Ducat and ${n} coins.`;
         } else { const n = 80 + Math.floor(Math.random() * 70); S.coins += n; S.pearls += 1; fx(f.c, f.r, '+' + n, 'coin'); msg = `Treasure! ${n} coins and a Ducat.`; }
         if (msg) G.emit('toast', msg, 'good');
         G.event('find');
@@ -482,13 +513,23 @@
   };
 
   // ---------------- cooking ----------------
-  G.canCook = (rec) => rec.lvl <= S.lvl && Object.entries(rec.needs).every(([r, q]) => G.invCount(r) >= q);
+  G.knows = (rec) => !rec.learn || (S.learned || []).includes(rec.id);
+  G.canCook = (rec) => rec.lvl <= S.lvl && G.knows(rec) && Object.entries(rec.needs).every(([r, q]) => G.invCount(r) >= q);
+  G.learnRecipe = function (rid) {
+    const rec = IP.RECIPES.find((r) => r.id === rid);
+    if (!rec || G.knows(rec) || rec.lvl > S.lvl || !G.spend(rec.learn)) return false;
+    (S.learned = S.learned || []).push(rid);
+    G.emit('inv'); IP.Audio && IP.Audio.play('coin');
+    return true;
+  };
+  G.recipeStars = (rid) => IP.RECIPE_STARS.filter((n) => ((S.cooked || {})[rid] || 0) >= n).length;
   G.cook = function (potUid, rid) {
     const pot = byUid.get(potUid);
     const rec = IP.RECIPES.find((r) => r.id === rid);
     if (!pot || pot.cook || !rec || !G.canCook(rec)) return false;
     for (const [r, q] of Object.entries(rec.needs)) { S.inv[r] -= q; if (!S.inv[r]) delete S.inv[r]; }
     pot.cook = { rid, at: now(), ready: now() + rec.time * 1000 };
+    S.cooked = S.cooked || {}; S.cooked[rid] = (S.cooked[rid] || 0) + 1;
     G.event('cook');
     G.emit('inv');
     IP.Audio && IP.Audio.play('plant');
@@ -534,7 +575,7 @@
       if (before[k] >= 2 || grid[k] < 2 || occ.has(k)) continue;
       const x = Math.random();
       let id = null;
-      if (grid[k] === 3) id = x < 0.05 ? 'jungle_tree' : x < 0.08 ? 'fern' : x < 0.095 ? 'bamboo' : x < 0.11 ? 'hibiscus' : null;
+      if (grid[k] === 3) id = x < 0.05 ? 'jungle_tree' : x < 0.08 ? 'fern' : x < 0.095 ? 'bamboo' : x < 0.11 ? 'marigolds' : null;
       else id = x < 0.05 ? 'palm' : x < 0.07 ? 'fern' : null;
       if (id && G.canPlace(id, c, r)) { const o = initObj({ uid: newUid(), id, c, r }); if (id === 'palm') o.grown = true; S.objs.push(o); occ.set(k, o); byUid.set(o.uid, o); }
     }
@@ -545,17 +586,96 @@
     IP.Audio && IP.Audio.play('levelup');
     return true;
   };
+  // ---------------- barn: storing animals, names, animal XP, hearts, materials, upgrades ----------------
+  const isAnimal = (o) => o && IP.ITEMS[o.id] && IP.ITEMS[o.id].cat === 'animal';
+  G.animalName = (o) => (o.name && o.name.trim()) || IP.ITEMS[o.id].name;
+  G.animalLevel = (o) => 1 + Math.floor((o.axp || 0) / 10); // a star level every 10 harvests
+  G.animalXpFrac = (o) => ((o.axp || 0) % 10) / 10;
+  // time left until the next harvest; frozen while the animal is inside the barn
+  G.animalLeft = (o) => (o.frozen != null ? o.frozen : Math.max(0, o.next - now()));
+  // hearts: full when looked after, one fades for every two missed harvests (frozen inside the barn)
+  G.animalHearts = function (o) {
+    if (o.frozen != null) return o.hearts == null ? 3 : o.hearts;
+    const T = IP.ITEMS[o.id].produce.time * 1000, over = now() - o.next;
+    return over <= 0 ? 3 : Math.max(1, 3 - Math.floor(over / (2 * T)));
+  };
+  G.storedAnimals = () => S.barnStore;
+  G.barnSort = (list) => list.slice().sort((a, b) => (a.axp || 0) - (b.axp || 0) || G.animalName(a).localeCompare(G.animalName(b)));
+  G.storeAnimal = function (uid) {
+    const o = byUid.get(uid);
+    if (!isAnimal(o)) return false;
+    if (G.isReady(o)) { G.emit('toast', `${G.animalName(o)} is ready to collect. Collect first, then move it into the barn.`, 'bad'); IP.Audio && IP.Audio.play('error'); return false; }
+    cancelActionsFor(uid);
+    S.objs = S.objs.filter((x) => x.uid !== uid);
+    o.hearts = G.animalHearts(o);
+    o.frozen = Math.max(0, o.next - now());
+    delete o._moving; delete o._hold;
+    S.barnStore.push(o);
+    reindex();
+    G.event('barn_in');
+    G.emit('hud'); G.emit('barn');
+    IP.Audio && IP.Audio.play('place');
+    G.save();
+    return true;
+  };
+  // a free tile for an animal near the barn, spiralling outward
+  function spotNear(id, c0, r0) {
+    for (let d = 1; d < 30; d++) for (let dr = -d; dr <= d; dr++) for (let dc = -d; dc <= d; dc++) {
+      if (Math.max(Math.abs(dc), Math.abs(dr)) !== d) continue;
+      const c = c0 + dc, r = r0 + dr;
+      if (G.canPlace(id, c, r) && !S.objs.some((o) => isAnimal(o) && Math.round(o.c) === c && Math.round(o.r) === r)) return [c, r];
+    }
+    return null;
+  }
+  G.releaseAnimal = function (uid) {
+    const i = S.barnStore.findIndex((o) => o.uid === uid); if (i < 0) return false;
+    if (G.animalCount() >= G.barnCap()) { G.emit('toast', `No room outside: ${G.animalCount()}/${G.barnCap()} animals. Upgrade the barn or level up for more.`, 'bad'); IP.Audio && IP.Audio.play('error'); return false; }
+    const o = S.barnStore[i], barn = S.objs.find((x) => x.id === 'barn');
+    const spot = spotNear(o.id, barn ? barn.c + 1 : 28, barn ? barn.r + 2 : 28);
+    if (!spot) { G.emit('toast', `There's no free ${IP.ITEMS[o.id].zone === 'grass' ? 'grass' : 'land'} for ${G.animalName(o)}.`, 'bad'); return false; }
+    S.barnStore.splice(i, 1);
+    // the clock carries on from where it stopped (animals can't go in while ready, so their hearts are full)
+    o.next = now() + o.frozen;
+    delete o.frozen; delete o.hearts;
+    o.c = spot[0]; o.r = spot[1];
+    S.objs.push(o);
+    reindex();
+    G.emit('hud'); G.emit('barn');
+    IP.Audio && IP.Audio.play('place');
+    G.save();
+    return true;
+  };
+  G.renameAnimal = function (uid, name) {
+    const o = byUid.get(uid) || S.barnStore.find((x) => x.uid === uid);
+    if (!o) return false;
+    name = String(name || '').replace(/[^\p{L}\p{N} '\-]/gu, '').slice(0, IP.ANIMAL_NAME_MAX).trim();
+    if (name) o.name = name; else delete o.name;
+    return true;
+  };
+  G.matCount = (m) => S.mats[m] || 0;
+  G.addMat = function (m, n) { S.mats[m] = (S.mats[m] || 0) + n; G.emit('barn'); };
+  G.buyMat = function (m, n = 1) {
+    const cost = IP.MATS[m].ducats * n;
+    if (S.pearls < cost) { G.emit('toast', `You need ${cost} Ducats for that.`, 'bad'); IP.Audio && IP.Audio.play('error'); return false; }
+    S.pearls -= cost; G.addMat(m, n);
+    G.emit('hud'); IP.Audio && IP.Audio.play('coin'); G.save();
+    return true;
+  };
+  G.barnNext = () => IP.BARN[S.barnLvl]; // undefined at the top level
+  G.canUpgradeBarn = () => { const nx = G.barnNext(); return !!nx && Object.keys(IP.MATS).every((m) => G.matCount(m) >= nx.need); };
   G.upgradeBarn = function () {
-    const nx = IP.BARN[S.barnLvl];
+    const nx = G.barnNext();
     if (!nx) return false;
-    if (S.lvl < nx.lvl) { G.emit('toast', `Reach level ${nx.lvl} first.`, 'bad'); return false; }
-    if (!G.spend(nx.cost)) return false;
+    if (!G.canUpgradeBarn()) { G.emit('toast', 'You still need more materials.', 'bad'); IP.Audio && IP.Audio.play('error'); return false; }
+    for (const m of Object.keys(IP.MATS)) S.mats[m] -= nx.need;
     S.barnLvl++;
     const barn = S.objs.find((o) => o.id === 'barn'); if (barn) barn.lvl = S.barnLvl;
     G.event('barn');
     G.addXp(15 * S.barnLvl);
-    G.emit('toast', `Barn upgraded to ${nx.name}!`, 'good');
+    G.emit('toast', `Barn upgraded to ${nx.name}! Room for 2 more animals outside.`, 'good');
+    G.emit('hud'); G.emit('barn');
     IP.Audio && IP.Audio.play('levelup');
+    G.save();
     return true;
   };
 
@@ -567,7 +687,12 @@
     const [c, r] = sand[Math.floor(Math.random() * sand.length)];
     if (S.finds.some((f) => f.c === c && f.r === r)) return;
     const x = Math.random();
-    const kind = x < 0.5 ? 'shell' : x < 0.8 ? 'star' : x < 0.95 ? 'bottle' : 'chest';
+    // what washes up: common shells and starfish, junk (boot, tin can), bottles, and rare ship bottles, gems and chests
+    // barn materials wash up now and then (only while the barn can still be upgraded)
+    const TABLE = [['shell', 36], ['boot', 14], ['can', 14], ['bottle', 18], ['shipbottle', 8], ['gem', 5], ['chest', 4], ['mat', G.barnNext() ? 7 : 0]];
+    let roll = x * TABLE.reduce((a, b) => a + b[1], 0), kind = 'shell';
+    for (const [k, w] of TABLE) { if (roll < w) { kind = k; break; } roll -= w; }
+    if (kind === 'mat') { const ms = Object.keys(IP.MATS); kind = 'mat_' + ms[Math.floor(Math.random() * ms.length)]; }
     S.finds.push({ id: newUid(), c, r, kind });
   }
 
@@ -613,7 +738,7 @@
 
   function newGame() {
     S = {
-      v: 1, coins: 250, pearls: 5, xp: 0, lvl: 1, expand: 0, barnLvl: 1,
+      v: 1, coins: 250, pearls: 5, xp: 0, lvl: 1, expand: 0, barnLvl: 1, barnStore: [], mats: {}, learned: [], cooked: {},
       objs: [], inv: { raspberry: 2 }, orders: [], goalIdx: 0, goalProg: 0, stats: {},
       finds: [], nextFind: now() + 15000, player: { c: 28, r: 29 },
       look: { skin: '#f2c49b', hair: '#2b1d14', shirt: '#e8582a', pants: '#3f6fb5' },
@@ -636,7 +761,7 @@
     add('jungle_tree', C - 1, C - 4);
     add('boat_shelter', C + 4, C - 2);
     add('campfire', C + 3, C + 3);
-    add('hibiscus', C - 2, C + 2);
+    add('rose_pot', C - 2, C + 2);
     add('umbrella', C + 1, C + 5);
     // farm plots
     const plots = [[C, C], [C + 1, C], [C, C + 1], [C + 1, C + 1], [C + 2, C], [C + 2, C + 1]];
@@ -659,7 +784,13 @@
     if (raw) {
       try {
         S = JSON.parse(raw);
-        S.finds = S.finds || []; S.stats = S.stats || {}; S.inv = S.inv || {}; S.orders = S.orders || [];
+        S.finds = (S.finds || []).filter((f) => f.kind !== 'star'); // starfish were retired for the painted finds
+        S.stats = S.stats || {}; S.inv = S.inv || {}; S.orders = S.orders || [];
+        S.barnStore = S.barnStore || []; S.mats = S.mats || {};
+        // recipes learned so far: older saves already knew every recipe up to their level
+        if (!S.learned) S.learned = IP.RECIPES.filter((r) => !r.learn || r.lvl <= S.lvl).map((r) => r.id);
+        S.cooked = S.cooked || {};
+        for (const o of S.objs || []) if (o.id === 'hibiscus') o.id = 'rose_pot'; else if (o.id === 'bamboo_fence') o.id = 'wood_fence'; // the hibiscus became the painted potted roses
         S.settings = S.settings || { music: true, sfx: true };
         rebuildGrid(); reindex();
         // remove anything that is no longer valid

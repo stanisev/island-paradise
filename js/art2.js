@@ -522,6 +522,10 @@
   const HUTS = {
     1: { url: U.hut_1, cx: 302, cy: 431, s: 43 / 233 },
     2: { url: U.hut_2, cx: 307, cy: 409, s: 58 / 329 },
+    // References/barn_upgrades.png (tools/split-sheet.js): footprint centre = bottom corner raised by a quarter of the width
+    3: { url: U.barn_3, cx: 116, cy: 155, s: 116 / 232 },
+    4: { url: U.barn_4, cx: 120, cy: 154, s: 120 / 240 },
+    5: { url: U.barn_5, cx: 119, cy: 181, s: 120 / 238 },
   };
   for (const h of Object.values(HUTS)) if (h.url) { h.img = new Image(); h.img.src = h.url; }
   const prevBarn = A.barn;
@@ -529,8 +533,27 @@
     const h = HUTS[lvl];
     if (!h || !h.img || !h.img.complete || !h.img.naturalWidth) return prevBarn(ctx, lvl, t);
     ctx.beginPath(); ctx.ellipse(0, 4, 56, 26, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(40,60,20,0.2)'; ctx.fill();
-    ctx.drawImage(h.img, -h.cx * h.s, -h.cy * h.s, 640 * h.s, 640 * h.s);
+    ctx.drawImage(h.img, -h.cx * h.s, -h.cy * h.s, h.img.naturalWidth * h.s, h.img.naturalHeight * h.s);
   };
+  A.barnReady = (lvl) => { const h = HUTS[lvl]; return !!(h && h.img && h.img.complete && h.img.naturalWidth); };
+  // barn building materials: the person's painted icons (img/mat_<id>.webp) once they arrive, simple drawn ones until then
+  const MAT_IM = {};
+  for (const m of ['nails', 'leaf', 'paint', 'rope', 'wood']) if (U['mat_' + m]) { MAT_IM[m] = new Image(); MAT_IM[m].onload = () => A.iconCache && A.iconCache.clear(); MAT_IM[m].src = U['mat_' + m]; }
+  const OL = '#3b2616';
+  const DRAWN = {
+    nails: (c) => { for (const [x, a] of [[-5, -0.25], [0, 0.05], [5, 0.3]]) { c.save(); c.translate(x, 2); c.rotate(a); c.fillStyle = '#b8c2ca'; c.strokeStyle = OL; c.lineWidth = 1.2; c.beginPath(); c.rect(-1.3, -9, 2.6, 15); c.fill(); c.stroke(); c.beginPath(); c.ellipse(0, -9.5, 4, 1.8, 0, 0, 7); c.fill(); c.stroke(); c.restore(); } },
+    leaf: (c) => { c.save(); c.rotate(-0.6); c.fillStyle = '#5cbf2a'; c.strokeStyle = OL; c.lineWidth = 1.3; c.beginPath(); c.ellipse(0, 0, 6.5, 13, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, -12); c.lineTo(0, 13); c.strokeStyle = '#2f7a1c'; c.stroke(); c.restore(); },
+    paint: (c) => { c.fillStyle = '#c9884a'; c.strokeStyle = OL; c.lineWidth = 1.3; c.beginPath(); c.roundRect(-8, -6, 16, 15, 2); c.fill(); c.stroke(); c.fillStyle = '#e8402c'; c.beginPath(); c.ellipse(0, -6, 8, 3, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(-3, 2, 2.2, 0, 7); c.fill(); c.fillStyle = '#3aa0e0'; c.beginPath(); c.arc(3, 3, 2.2, 0, 7); c.fill(); },
+    rope: (c) => { c.strokeStyle = OL; c.lineWidth = 4.6; for (const r of [10, 6.5, 3]) { c.beginPath(); c.ellipse(0, 1, r, r * 0.8, 0, 0, 7); c.stroke(); } c.strokeStyle = '#d9a95a'; c.lineWidth = 2.6; for (const r of [10, 6.5, 3]) { c.beginPath(); c.ellipse(0, 1, r, r * 0.8, 0, 0, 7); c.stroke(); } },
+    wood: (c) => { c.fillStyle = '#a8692a'; c.strokeStyle = OL; c.lineWidth = 1.3; c.beginPath(); c.roundRect(-11, -5, 20, 10, 4); c.fill(); c.stroke(); c.fillStyle = '#e8c27a'; c.beginPath(); c.ellipse(9, 0, 3.5, 5, 0, 0, 7); c.fill(); c.stroke(); c.strokeStyle = '#a8692a'; c.beginPath(); c.ellipse(9, 0, 1.5, 2.5, 0, 0, 7); c.stroke(); },
+  };
+  for (const m of Object.keys(DRAWN)) {
+    A.ICON['mat_' + m] = (c) => {
+      const im = MAT_IM[m];
+      if (im && im.complete && im.naturalWidth) { const k = 32 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); }
+      else DRAWN[m](c);
+    };
+  }
 })(window.IP);
 
 // ================= CHICKEN: the person's painted chicken (img/chicken*.webp), animated in code =================
@@ -662,6 +685,79 @@
   };
 })(window.IP);
 
+// ================= PAINTED CROPS: img/crop_<id>_{grow,ready,dead,icon}.webp, cut by tools/split-crop.js =================
+// A crop with these pictures uses them for growing / ready / withered and for its shop and inventory icon;
+// the seeded stage stays the shared painted seeded plot. Crops without pictures keep the drawn plants.
+(function (IP) {
+  const A = IP.ART;
+  const U = IP.ASSET_URLS || {};
+  const load = (u) => { const i = new Image(); i.onload = () => A.iconCache && A.iconCache.clear(); i.src = u; return i; };
+  const ok = (i) => i && i.complete && i.naturalWidth;
+  const P = {};
+  for (const id of Object.keys(IP.CROPS || {})) {
+    if (!U['crop_' + id + '_ready']) continue;
+    P[id] = { 1: load(U['crop_' + id + '_grow']), 2: load(U['crop_' + id + '_ready']), withered: load(U['crop_' + id + '_dead']), icon: U['crop_' + id + '_icon'] && load(U['crop_' + id + '_icon']) };
+    const prevIcon = A.ICON[id], pc = P[id];
+    A.ICON[id] = (c) => {
+      if (!ok(pc.icon)) return prevIcon && prevIcon(c);
+      const im = pc.icon, k = 34 / Math.max(im.naturalWidth, im.naturalHeight);
+      c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
+    };
+  }
+  const prevCrop = A.crop;
+  A.crop = function (ctx, cropId, stage, t) {
+    const pc = P[cropId], im = pc && pc[stage];
+    if (!ok(im) || !ok(pc[2])) return prevCrop(ctx, cropId, stage, t);
+    // all three plants share one scale (the ready plant spans 42 px), standing on the middle of the plot
+    const k = 42 / pc[2].naturalWidth, w = im.naturalWidth * k, h = im.naturalHeight * k;
+    ctx.save(); ctx.translate(0, 9);
+    // a gentle sway from the soil up; withered plants hang still
+    if (stage !== 'withered') ctx.transform(1, 0, Math.sin(t * 1.6 + cropId.length) * 0.035, 1, 0, 0);
+    ctx.drawImage(im, -w / 2, -h + 2, w, h);
+    ctx.restore();
+  };
+})(window.IP);
+
+// ================= SHOVEL: the plow tool's shovel (the person's painted one; a drawn one until it loads) =================
+// origin at the blade's tip; the shovel points up from there, about 40 px long
+(function (IP) {
+  const A = IP.ART;
+  const OL = '#3b2616';
+  // the person's painted shovel (img/ui_shovel.webp): its blade tip sits at (52,155) and it leans 0.685 rad to the right,
+  // so it is turned upright here and callers tilt it as they like
+  const U = IP.ASSET_URLS || {};
+  const pic = U.ui_shovel ? Object.assign(new Image(), { src: U.ui_shovel }) : null;
+  const drawn = (ctx) => {
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    // handle: a wooden shaft with a light edge
+    ctx.lineWidth = 6.4; ctx.strokeStyle = OL; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(0, -33); ctx.stroke();
+    ctx.lineWidth = 3.6; ctx.strokeStyle = '#c97f2e'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(0, -33); ctx.stroke();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = '#eaa955'; ctx.beginPath(); ctx.moveTo(-0.8, -14); ctx.lineTo(-0.8, -32); ctx.stroke();
+    // D-grip in steel
+    ctx.beginPath(); ctx.roundRect(-5.5, -42, 11, 9, 3);
+    ctx.fillStyle = '#b9c3cb'; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = OL; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-2.8, -39.6, 5.6, 4, 1.5); ctx.fillStyle = OL; ctx.fill();
+    // collar
+    ctx.beginPath(); ctx.roundRect(-3.2, -15.5, 6.4, 5, 1.5); ctx.fillStyle = '#8d979f'; ctx.fill(); ctx.lineWidth = 1.4; ctx.stroke();
+    // blade: a rounded spade with a pointed tip
+    ctx.beginPath(); ctx.moveTo(-7.5, -11); ctx.quadraticCurveTo(0, -13, 7.5, -11); ctx.quadraticCurveTo(8.5, -3, 0, 0); ctx.quadraticCurveTo(-8.5, -3, -7.5, -11); ctx.closePath();
+    const g = ctx.createLinearGradient(-8, 0, 8, 0); g.addColorStop(0, '#eef3f6'); g.addColorStop(0.55, '#c3ccd3'); g.addColorStop(1, '#8f9aa3');
+    ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = OL; ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.moveTo(-4.5, -9.5); ctx.quadraticCurveTo(-4.8, -4.5, -1.5, -2.2); ctx.stroke();
+    // clods of soil on the blade
+    ctx.fillStyle = '#a8692a'; ctx.lineWidth = 1; ctx.strokeStyle = OL;
+    for (const [x, y, r] of [[3.2, -3.4, 1.9], [-1.8, -6.5, 1.4], [5, -7.5, 1.2]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
+  };
+  A.shovel = function (ctx) {
+    if (!pic || !pic.complete || !pic.naturalWidth) return drawn(ctx);
+    const k = 36 / 155; // tip to grip is 155 px in the picture, 36 px in the world
+    ctx.save(); ctx.rotate(-0.685);
+    ctx.drawImage(pic, -52 * k, -155 * k, pic.naturalWidth * k, pic.naturalHeight * k);
+    ctx.restore();
+  };
+})(window.IP);
+
 // ================= PIG: the person's painted pig (img/pig.webp + pig_legs.webp), animated in code =================
 (function (IP) {
   const A = IP.ART;
@@ -735,18 +831,136 @@
     orchids: { im: load(U.deco_orchid), gx: 65.7, gy: 130, W: 37, sh: [12, 4.4], sway: 0.05 },
     campfire: { im: load(U.deco_campfire), gx: 84.8, gy: 88, W: 46, sh: [19, 7] },
     boat_shelter: { im: load(U.deco_boat), gx: 137.8, gy: 157.5, W: 74, sh: [29, 10.5] },
+    // References/beach_assets_1.png
+    chopping_stump: { im: load(U.deco_stump), gx: 82, gy: 128, W: 50, sh: [21, 8] },
+    umbrella: { im: load(U.deco_umbrella), gx: 94, gy: 152, W: 60, sh: [0, 0] },
+    beach_chair: { im: load(U.deco_sunbed), gx: 96, gy: 116, W: 62, sh: [26, 10] },
+    conch_shell: { im: load(U.deco_shell), gx: 55, gy: 71, W: 30, sh: [0, 0] },
+    tiki_torch: { im: load(U.deco_torch), gx: 41.5, gy: 213, W: 21, sh: [6, 2.6] },
+    chest: { im: load(U.ui_chest), gx: 100, gy: 172, W: 40, sh: [17, 6.5] },
+    daisies: { im: load(U.deco_daisies), gx: 52, gy: 78, W: 34, sh: [12, 4.4], sway: 0.04 },
+    // References/flowers-v2.png (cut by tools/split-sheet.js)
+    bird_paradise: { im: load(U.deco_bird_paradise), gx: 100.7, gy: 233, W: 42, sh: [13, 4.8], sway: 0.045 },
+    sunflowers: { im: load(U.deco_sunflower), gx: 58.4, gy: 234, W: 26, sh: [10, 3.8], sway: 0.035 },
+    marigolds: { im: load(U.deco_marigolds), gx: 82.7, gy: 134, W: 42, sh: [15, 5.5], sway: 0.04 },
+    rose_pot: { im: load(U.deco_rose_pot), gx: 79.6, gy: 238, W: 34, sh: [11, 4.2] },
   };
+  const torchFlame = load(U.deco_torch_flame);
   const flame = load(U.deco_flame);
   for (const [id, s] of Object.entries(S)) {
     const prev = D[id];
     D[id] = (ctx, t) => {
       if (!ok(s.im)) return prev && prev(ctx, t);
-      shadow(ctx, s.sh[0], s.sh[1]);
+      if (s.sh[0]) shadow(ctx, s.sh[0], s.sh[1]);
       ctx.save();
       if (s.sway) sway(ctx, t || 0, s.gx, s.sway);
       put(ctx, s.im, s.gx, s.gy, s.W);
       ctx.restore();
       if (id === 'campfire') fire(ctx, t || 0, s);
+      if (id === 'tiki_torch') torch(ctx, t || 0, s);
+    };
+  }
+  // tiki torch: the painted flame flickers and leans from the cup, with a soft glow and a few sparks
+  function torch(ctx, t, s) {
+    if (!ok(torchFlame)) return;
+    const k = s.W / torchFlame.naturalWidth, seed = (s.gx * 7) % 3;
+    const n = Math.sin(t * 14 + seed) * 0.5 + Math.sin(t * 23 + 1.1 + seed) * 0.3 + Math.sin(t * 8.1 + 0.7) * 0.2;
+    const fx = (38 - s.gx) * k, fy = (58 - s.gy) * k; // the flame's foot, in the cup
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const gr = ctx.createRadialGradient(fx, fy - 7, 1, fx, fy - 7, 20);
+    gr.addColorStop(0, `rgba(255,170,40,${0.26 + n * 0.06})`); gr.addColorStop(1, 'rgba(255,120,20,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(fx, fy - 7, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    const sy = 1.05 + 0.12 * n, sx = 1.03 - 0.04 * n, lean = Math.sin(t * 3.3 + seed) * 0.08;
+    const draw = () => ctx.drawImage(torchFlame, -s.gx * k - fx, -s.gy * k - fy, torchFlame.naturalWidth * k, torchFlame.naturalHeight * k);
+    ctx.save();
+    ctx.translate(fx, fy); ctx.transform(sx, 0, -lean, sy, 0, 0);
+    draw();
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.14 + 0.12 * Math.max(0, n);
+    draw();
+    ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) {
+      const p = (t * 0.8 + i / 3 + seed) % 1, x = fx + Math.sin(i * 9.1 + t * 2.2) * 3, y = fy - 12 - p * 20;
+      ctx.fillStyle = `rgba(255,${190 - p * 80 | 0},60,${(1 - p) * 0.85})`;
+      ctx.beginPath(); ctx.arc(x, y, 0.9 * (1 - p) + 0.3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // beach finds: the person's paintings (conch shell; References/ocean_loot_1.png), bobbing gently on the sand
+  {
+    const LOOT = {
+      shell: { im: S.conch_shell.im, gx: 55, gy: 71, W: 22 },
+      bottle: { im: load(U.loot_bottle), gx: 45, gy: 100, W: 15, rot: -0.15 },
+      shipbottle: { im: load(U.loot_shipbottle), gx: 62, gy: 100, W: 26 },
+      gem: { im: load(U.loot_gem), gx: 50, gy: 86, W: 18 },
+      boot: { im: load(U.loot_boot), gx: 55, gy: 66, W: 22 },
+      can: { im: load(U.loot_can), gx: 62, gy: 74, W: 22 },
+    };
+    // sparkles around a find so it catches the eye: twinkling four-point stars and a soft glow on the sand,
+    // brighter and gold-tinted for the rare ones
+    const RARE = { gem: [190, 220, 255], shipbottle: [255, 236, 150], chest: [255, 220, 110], mat_nails: [255, 220, 110], mat_leaf: [255, 220, 110], mat_paint: [255, 220, 110], mat_rope: [255, 220, 110], mat_wood: [255, 220, 110] };
+    function sparkles(ctx, kind, t, front) {
+      const tint = RARE[kind] || [255, 248, 200], rare = !!RARE[kind], seed = kind.length;
+      const OUT = kind === 'gem' ? [50, 80, 170] : [190, 115, 25];
+      const tt = t; // t already carries the find's own offset (render adds its x)
+      if (!front) {
+        ctx.save(); ctx.scale(1, 0.5);
+        // soft glow plus a ring that swells out of the sand and fades, so a find reads at a glance
+        const pulse = 0.5 + 0.5 * Math.sin(tt * 2.4), R0 = rare ? 20 : 15;
+        const g = ctx.createRadialGradient(0, -2, 1, 0, -2, R0);
+        g.addColorStop(0, `rgba(255,255,255,${0.45 + 0.2 * pulse})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -2, R0, 0, Math.PI * 2); ctx.fill();
+        const ph = ((tt * 0.55) % 1 + 1) % 1;
+        ctx.strokeStyle = `rgba(${tint[0]},${tint[1]},${tint[2]},${0.85 * (1 - ph)})`; ctx.lineWidth = 2.2 * (1 - ph) + 0.6;
+        ctx.beginPath(); ctx.arc(0, -2, 8 + ph * (R0 + 6), 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        return;
+      }
+      // twinkles: each one grows and fades on its own beat at a spot around the find
+      const n = rare ? 4 : 3;
+      for (let i = 0; i < n; i++) {
+        const ph = ((tt * 0.9 + i / n + seed * 0.13) % 1 + 1) % 1;
+        const k = Math.floor(tt * 0.9 + i / n + seed * 0.13); // a new spot for every twinkle
+        const a = k * 2.39996 + i * 1.7, r = 10 + (((k * 7 + i * 3) % 5) + 5) % 5 * 2;
+        const x = Math.cos(a) * r, y = -8 + Math.sin(a) * r * 0.6 - ph * 5;
+        const v = Math.sin(ph * Math.PI), s = v * (rare ? 5.5 : 4.5);
+        if (s < 0.4) continue;
+        const star = () => { ctx.beginPath(); ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s); ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); };
+        // painted look: a warm outline under a bright fill, like the rest of the art
+        ctx.lineJoin = 'round'; ctx.lineWidth = 1.6; ctx.strokeStyle = `rgba(${OUT[0]},${OUT[1]},${OUT[2]},${0.75 * v})`; star(); ctx.stroke();
+        ctx.fillStyle = `rgba(${tint[0]},${tint[1]},${tint[2]},${v})`; star(); ctx.fill();
+        ctx.fillStyle = `rgba(255,255,255,${v})`; ctx.beginPath(); ctx.arc(x, y, s * 0.24, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    A.findSparkles = sparkles;
+    const prevFind = A.find;
+    A.find = function (ctx, kind, t) {
+      if (kind.startsWith('mat_')) { // a barn material on the sand: its icon, bobbing a little
+        shadow(ctx, 9, 3.2);
+        ctx.save(); ctx.translate(0, -9 + Math.sin(t * 3) * 0.8); ctx.scale(0.62, 0.62); A.icon(ctx, kind); ctx.restore();
+        return;
+      }
+      const L = LOOT[kind];
+      if (!L || !ok(L.im)) return prevFind(ctx, kind, t);
+      if (kind !== 'shell' && kind !== 'shipbottle') shadow(ctx, L.W * 0.36, L.W * 0.12);
+      ctx.save(); ctx.translate(0, Math.sin(t * 3) * 0.8 - 1);
+      if (kind === 'gem') { ctx.translate(0, -Math.abs(Math.sin(t * 2.2)) * 1.5); }
+      put(ctx, L.im, L.gx, L.gy, L.W);
+      if (kind === 'gem') { // a glint sweeping over the gem
+        const g = (t * 0.6) % 1;
+        if (g < 0.25) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,255,255,${0.7 * Math.sin(g / 0.25 * Math.PI)})`; ctx.beginPath(); const x = -6 + g * 40; ctx.moveTo(x, -14); ctx.lineTo(x + 2, -8); ctx.lineTo(x, -2); ctx.lineTo(x - 2, -8); ctx.closePath(); ctx.fill(); }
+      }
+      ctx.restore();
+    };
+    // shark fin cutting through the water, with its painted ripple
+    const fin = load(U.loot_fin), prevFin = A.fin;
+    A.fin = function (ctx, t, dir) {
+      if (!ok(fin)) return prevFin(ctx, t, dir);
+      ctx.save(); ctx.scale(dir, 1); ctx.translate(0, Math.sin(t * 2.4) * 0.8);
+      put(ctx, fin, 60, 104, 22);
+      ctx.restore();
     };
   }
   // campfire: the painted flame flickers (never smaller than the painted one, so it always covers it),
@@ -779,4 +993,105 @@
     }
     ctx.restore();
   }
+})(window.IP);
+
+// ================= COOKING POT: the person's painted pot (img/pot_idle.webp, img/pot_cooking.webp), steam animated in code =================
+(function (IP) {
+  const A = IP.ART, U = IP.ASSET_URLS || {};
+  const IM = {};
+  for (const n of ['pot_idle', 'pot_cooking']) if (U[n]) { IM[n] = new Image(); IM[n].src = U[n]; }
+  const ok = (im) => im && im.complete && im.naturalWidth;
+  const K = 0.23; // painting px -> world px (the stone ring is a little smaller than a tile)
+  const CX = 86.4, RING = { pot_idle: 124, pot_cooking: 192 }; // centre of the stone ring in each painting
+  const SEAM = 86; // the water line in pot_cooking: above it is the painted steam, which sways
+  const drawn = A.pot;
+  A.pot = function (ctx, state, t) {
+    const name = state === 'idle' ? 'pot_idle' : 'pot_cooking', im = IM[name];
+    if (!ok(im)) return drawn(ctx, state, t);
+    const W = im.naturalWidth, H = im.naturalHeight, cooking = state === 'cooking';
+    ctx.save();
+    ctx.fillStyle = 'rgba(40,30,10,0.22)'; ctx.beginPath(); ctx.ellipse(0, 2, 19, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.scale(K, K); ctx.translate(-CX, -RING[name] + 2);
+    if (state === 'idle') { ctx.drawImage(im, 0, 0); ctx.restore(); return; }
+    // pot, water and fire
+    ctx.drawImage(im, 0, SEAM, W, H - SEAM, 0, SEAM, W, H - SEAM);
+    // the fire flickers: a warm glow pulsing under the pot
+    const fl = 0.55 + 0.25 * Math.sin(t * 13) + 0.15 * Math.sin(t * 29 + 1);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(87, 168, 2, 87, 168, 34);
+    g.addColorStop(0, `rgba(255,190,70,${(cooking ? 0.55 : 0.25) * fl})`); g.addColorStop(1, 'rgba(255,120,20,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(87, 168, 36, 18, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // bubbles popping on the water
+    if (cooking) for (let k = 0; k < 5; k++) {
+      const p = ((t * 0.9 + k * 0.37) % 1 + 1) % 1, x = 52 + ((k * 37) % 66), y = 96 + ((k * 13) % 18);
+      ctx.strokeStyle = `rgba(255,255,255,${0.9 * (1 - p)})`; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(x, y, 3 + p * 6, 1.8 + p * 3, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    // the painted steam sways and breathes, pinned at the water line
+    const sway = Math.sin(t * (cooking ? 2.1 : 1.2)) * (cooking ? 0.16 : 0.08), breathe = 1 + Math.sin(t * 2.7) * (cooking ? 0.06 : 0.03);
+    ctx.save(); ctx.translate(0, SEAM); ctx.transform(1, 0, -sway, breathe, 0, 0);
+    ctx.globalAlpha = cooking ? 0.88 + 0.12 * Math.sin(t * 3.3) : 0.75;
+    ctx.drawImage(im, 0, 0, W, SEAM, 0, -SEAM, W, SEAM);
+    ctx.restore();
+    // extra puffs drifting up and fading
+    if (cooking) for (let k = 0; k < 4; k++) {
+      const p = ((t * 0.45 + k / 4) % 1 + 1) % 1, x = 60 + k * 18 + Math.sin(p * 5 + k) * 10, y = 80 - p * 110, r = 7 + p * 13;
+      ctx.globalAlpha = Math.min(1, p * 5) * (1 - p) * 0.95;
+      ctx.fillStyle = '#fffdf2'; ctx.strokeStyle = 'rgba(70,60,40,0.5)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.arc(x + r * 0.8, y + r * 0.3, r * 0.7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.arc(x + r * 0.8, y + r * 0.3, r * 0.7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // a ready dish: golden sparkles over the pot
+    if (state === 'ready') for (let k = 0; k < 4; k++) {
+      const p = ((t * 0.7 + k / 4) % 1 + 1) % 1, x = 50 + k * 24, y = 92 - p * 40, s = 7 * Math.sin(p * Math.PI);
+      ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.3, y - s * 0.3); ctx.lineTo(x + s, y); ctx.lineTo(x + s * 0.3, y + s * 0.3); ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.3, y + s * 0.3); ctx.lineTo(x - s, y); ctx.lineTo(x - s * 0.3, y - s * 0.3); ctx.fill();
+    }
+    ctx.restore();
+  };
+})(window.IP);
+
+// ================= WOODEN FENCE: the person's painted fence (img/wood_fence.webp) =================
+// One piece runs along a tile edge direction through the tile's centre, so pieces in a row share their end posts.
+// The Move tool's flip turns it to the other direction. Animals can't cross it; the islander steps over.
+(function (IP) {
+  const A = IP.ART, U = IP.ASSET_URLS || {};
+  if (!U.wood_fence) return;
+  const im = new Image(); im.src = U.wood_fence;
+  const MID = [77, 108], K = 32 / 93; // the middle post's foot; the end posts are 93 px apart = one tile along the edge
+  const drawn = A.decor.bamboo_fence;
+  A.decor.wood_fence = (ctx, t) => {
+    if (!im.complete || !im.naturalWidth) return drawn(ctx, t);
+    ctx.transform(1, -0.124, 0, 1, 0, 0); // the painting's slope (0.376) bent to the tile edge's (0.5); posts stay upright
+    ctx.drawImage(im, -MID[0] * K, -MID[1] * K + 1, im.naturalWidth * K, im.naturalHeight * K);
+  };
+  // Each piece runs along one grid direction: the painted one (along r) or, after the Move tool's rotate, the other (along c).
+  // Pieces join their neighbours: a piece draws a half towards each neighbour that lines up with it, and corners close
+  // where a perpendicular row arrives. A piece with nothing lined up on its own axis is drawn whole.
+  const POST = 7; // half a post's width: both halves keep the centre post whole
+  const axisOf = (o) => (o.flip ? 'c' : 'r');
+  const fenceAt = (c, r, self) => { const n = IP.G.objAt(c, r); return n && n.id === 'wood_fence' && n.uid !== self ? n : null; };
+  const prev = A.drawItem;
+  A.drawItem = function (ctx, o, t, preview, extra) {
+    if (o.id !== 'wood_fence' || preview || !im.complete || !im.naturalWidth || !IP.G || !IP.R) return prev.call(this, ctx, o, t, preview, extra);
+    const R = IP.R, rot = R.cam.rot, fl = R.flipped(o._real || o) ? -1 : 1, ax = axisOf(o._real || o);
+    const p0 = IP.posToWorld(o.c, o.r, rot), halves = [];
+    const toward = (dc, dr) => { const p = IP.posToWorld(o.c + dc, o.r + dr, rot); halves.push([(p.x - p0.x) * fl, p.y - p0.y]); };
+    const own = ax === 'r' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], cross = ax === 'r' ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]];
+    const lined = own.filter(([dc, dr]) => fenceAt(o.c + dc, o.r + dr, o.uid));
+    if (lined.length === 1 && !cross.some(([dc, dr]) => { const n = fenceAt(o.c + dc, o.r + dr, o.uid); return n && axisOf(n) !== ax; })) own.forEach(([dc, dr]) => toward(dc, dr)); // the end of a row: whole piece
+    else if (lined.length) lined.forEach(([dc, dr]) => toward(dc, dr));
+    else own.forEach(([dc, dr]) => toward(dc, dr)); // nothing lined up: whole piece
+    // a perpendicular row arriving here: close the corner
+    for (const [dc, dr] of cross) { const n = fenceAt(o.c + dc, o.r + dr, o.uid); if (n && axisOf(n) !== ax) toward(dc, dr); }
+    halves.sort((p, q) => p[1] - q[1]); // halves going away from the viewer first
+    for (const [vx, vy] of halves) {
+      ctx.save();
+      ctx.beginPath(); if (vx > 0) ctx.rect(-POST, -200, 400, 400); else ctx.rect(-400 + POST, -200, 400, 400); ctx.clip();
+      if (vx * vy > 0) ctx.scale(-1, 1); // the painting runs up-right; a down-right run is its mirror
+      A.decor.wood_fence(ctx, t);
+      ctx.restore();
+    }
+  };
 })(window.IP);

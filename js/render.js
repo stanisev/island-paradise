@@ -8,6 +8,7 @@
   R.cam = { x: 0, y: N * TH / 2, zoom: 1.25, rot: 0 };
   R.fx = [];
   R.hover = null;       // {c,r}
+  const hiCv = document.createElement('canvas'); // scratch canvas for brightening the islander's targets
   R.ghost = null;       // {id, c, r, ok, uid?}
   R.hoverObj = null;
 
@@ -30,6 +31,8 @@
     grass = null;
   };
 
+  // an object's mirrored side; quarter turns of the camera swap the sides too, so it keeps facing the same way on the island
+  R.flipped = (o) => !!o.flip !== !!(R.cam.rot & 1);
   R.toScreen = (x, y) => [(x - R.cam.x) * R.cam.zoom + W / 2, (y - R.cam.y) * R.cam.zoom + H / 2];
   R.toWorld = (sx, sy) => [(sx - W / 2) / R.cam.zoom + R.cam.x, (sy - H / 2) / R.cam.zoom + R.cam.y];
   R.tileAt = function (sx, sy) { const [x, y] = R.toWorld(sx, sy); return IP.worldToTile(x, y, R.cam.rot); };
@@ -59,6 +62,7 @@
   R.centerOn = function (c, r) { const p = IP.posToWorld(c, r, R.cam.rot); R.cam.x = p.x; R.cam.y = p.y; R.clampCam(); };
 
   // ======================= TERRAIN CACHES =======================
+  const handImg = new Image(); if (IP.ASSET_URLS && IP.ASSET_URLS.ui_hand) handImg.src = IP.ASSET_URLS.ui_hand;
   let coast = null;   // {canvas, x, y, scale}
   let grass = null;   // {canvas, x, y, scale}
 
@@ -308,6 +312,9 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       const c = document.createElement('canvas');
       const gl = c.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, alpha: true });
       if (!gl) return;
+      // if the graphics card drops the shader's context, paint the beach the plain way instead of leaving it blank
+      c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); GLC.gl = null; coast = null; });
+      c.addEventListener('webglcontextrestored', () => { GLC.tried = false; coast = null; });
       const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
       const p = gl.createProgram();
       gl.attachShader(p, sh(gl.VERTEX_SHADER, COAST_VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, COAST_FS));
@@ -331,6 +338,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
   }
   function drawCoastGL(t) {
     const gl = GLC.gl, c = GLC.cv;
+    if (gl.isContextLost()) { GLC.gl = null; coast = null; return; }
     if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; }
     gl.viewport(0, 0, c.width, c.height);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -614,11 +622,26 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       if (o.id !== 'plot' && !it.flat) sprites.push({ kind: 'obj', o, x: p.x, y: p.y, depth: itemDepth(o, k) + 0.3 });
       if (o.id === 'plot' && (o.crop || o.pendingCrop)) sprites.push({ kind: 'crop', o, x: p.x, y: p.y, depth: p.depth + 0.1 });
     }
+    // things the islander was sent to: brightened toward white, gently pulsing, until the job is done
+    const avT = IP.SIM.avatar, actA = avT && avT.action;
+    const targetObj = (uid) => !!uid && (!!G.queuedFor(uid) || !!(actA && actA.uid === uid));
+    const targetFind = (fid) => G.queue.some((a) => a.fid === fid) || !!(actA && actA.fid === fid);
+    const HI = { w: 240, up: 210, down: 60 }; // room around a sprite's ground point for its highlight canvas
+    // washes what was just drawn on the scratch canvas toward white, gently pulsing (no canvas filters: they are slow)
+    const washA = (0.3 + 0.08 * Math.sin(t * 5)).toFixed(3);
+    const hiWash = (hx, w, h) => { hx.save(); hx.setTransform(1, 0, 0, 1, 0, 0); hx.globalCompositeOperation = 'source-atop'; hx.fillStyle = `rgba(255,255,250,${washA})`; hx.fillRect(0, 0, w, h); hx.restore(); };
     ground.sort((a, b) => a.depth - b.depth);
     for (const gi of ground) {
       if (gi.x < view.x0 - 40 || gi.x > view.x1 + 40 || gi.y < view.y0 - 30 || gi.y > view.y1 + 30) continue;
-      ctx.save(); ctx.translate(gi.x, gi.y);
-      if (gi.o.id === 'plot') A.plot(ctx, gi.o.state, t); else A.drawItem(ctx, gi.o, t);
+      ctx.save(); ctx.translate(gi.x, gi.y); if (R.flipped(gi.o)) ctx.scale(-1, 1);
+      if (gi.o.id === 'plot' && targetObj(gi.o.uid)) {
+        const m = ctx.getTransform(), sc = Math.hypot(m.a, m.b), w = Math.ceil(80 * sc), h = Math.ceil(50 * sc);
+        if (hiCv.width < w) hiCv.width = w; if (hiCv.height < h) hiCv.height = h;
+        const hx = hiCv.getContext('2d');
+        hx.setTransform(1, 0, 0, 1, 0, 0); hx.clearRect(0, 0, w, h); hx.setTransform(m.a, m.b, m.c, m.d, 40 * sc, 25 * sc);
+        A.plot(hx, gi.o.state, t); hiWash(hx, w, h);
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(hiCv, 0, 0, w, h, m.e - 40 * sc, m.f - 25 * sc, w, h);
+      } else if (gi.o.id === 'plot') A.plot(ctx, gi.o.state, t); else A.drawItem(ctx, gi.o, t);
       ctx.restore();
     }
     G.pendingPlow.forEach((a) => {
@@ -656,15 +679,31 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     for (const s of sprites) {
       if (s.x < view.x0 - 120 || s.x > view.x1 + 120 || s.y < view.y0 - 40 || s.y > view.y1 + 160) continue;
       ctx.save(); ctx.translate(s.x, s.y);
+      const tgt = s.kind === 'find' ? targetFind(s.f.id) : s.o && s.kind !== 'ghost' ? targetObj(s.o.uid) : false;
+      // a target is drawn on its own small canvas first, then brightened in one step: a canvas filter applied to every
+      // line and fill of a drawing is very heavy and, with many jobs queued, could bring the whole page down
+      let mainCtx = null, hm = null, hs = 1;
+      if (tgt) {
+        hm = ctx.getTransform(); hs = Math.hypot(hm.a, hm.b);
+        const w = Math.ceil(HI.w * hs), h = Math.ceil((HI.up + HI.down) * hs);
+        if (w <= 2048 && h <= 2048) {
+          if (hiCv.width < w) hiCv.width = w; if (hiCv.height < h) hiCv.height = h;
+          const hx = hiCv.getContext('2d');
+          hx.setTransform(1, 0, 0, 1, 0, 0); hx.clearRect(0, 0, w, h);
+          hx.setTransform(hs, 0, 0, hs, HI.w / 2 * hs, HI.up * hs);
+          mainCtx = ctx; ctx = hx; ctx.save();
+        } else ctx.globalAlpha = 0.85;
+      }
       const hovered = R.hoverObj && s.o === R.hoverObj;
       if (s.kind === 'obj') {
         const o = s.o, it = IP.ITEMS[o.id];
         const ready = G.isReady(o);
         if (hovered) { ctx.shadowColor = 'rgba(255,255,200,0.9)'; ctx.shadowBlur = 12; }
+        if (R.flipped(o)) ctx.scale(-1, 1);
         if (o.id === 'pot') A.pot(ctx, o.cook ? (ready ? 'ready' : 'cooking') : 'idle', t);
         else A.drawItem(ctx, o, t, false, { ready, grown: !!o.grown });
         ctx.shadowBlur = 0;
-        if (o.id === 'pot' && ready) bubbles.push({ x: s.x, y: s.y - 40, icon: o.cook.rid, t });
+        if (o.id === 'pot' && ready) bubbles.push({ x: s.x, y: s.y - 48, icon: o.cook.rid, t });
         if (it.cat === 'tree' && it.produce && ready && !G.queuedFor(o.uid)) bubbles.push({ x: s.x, y: s.y - (o.id === 'palm' ? 108 : 92), icon: it.produce.res, t, small: true });
       } else if (s.kind === 'crop') {
         const st = G.cropStatus(s.o);
@@ -682,7 +721,9 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         ctx.shadowBlur = 0;
         if (G.isReady(o) && !G.queuedFor(o.uid)) bubbles.push({ x: s.x, y: s.y - (o.id === 'alpaca' ? 44 : o.id === 'pig' ? 38 : 30), icon: IP.ITEMS[o.id].produce.res, t });
       } else if (s.kind === 'find') {
+        if (A.findSparkles) { ctx.save(); A.findSparkles(ctx, s.f.kind, t + s.x * 0.01, false); ctx.restore(); }
         A.find(ctx, s.f.kind, t + s.x);
+        if (A.findSparkles) { ctx.save(); A.findSparkles(ctx, s.f.kind, t + s.x * 0.01, true); ctx.restore(); }
       } else if (s.kind === 'avatar') {
         const act = av.acting ? av.actT / 0.5 : 0;
         A.avatar(ctx, S.look, av.facing, av.moving ? av.walk : 0, act, t);
@@ -690,28 +731,76 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         ctx.globalAlpha = 0.72;
         if (!s.ok) { ctx.filter = 'grayscale(0.6) brightness(1.1)'; }
         if (IP.ITEMS[s.o.id].cat === 'animal') A.animal(ctx, s.o.id, t, 0, false, 1);
-        else if (s.o._real) A.drawItem(ctx, s.o, t, false, { ready: G.isReady(s.o._real), grown: !!s.o._real.grown });
+        else if (s.o._real) { if (R.flipped(s.o._real)) ctx.scale(-1, 1); A.drawItem(ctx, s.o, t, false, { ready: G.isReady(s.o._real), grown: !!s.o._real.grown }); }
         else A.drawItem(ctx, s.o, t, true);
         ctx.filter = 'none';
+      }
+      if (mainCtx) {
+        ctx.restore(); hiWash(ctx, Math.ceil(HI.w * hs), Math.ceil((HI.up + HI.down) * hs)); ctx = mainCtx;
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(hiCv, 0, 0, Math.ceil(HI.w * hs), Math.ceil((HI.up + HI.down) * hs), hm.e - HI.w / 2 * hs, hm.f - HI.up * hs, Math.ceil(HI.w * hs), Math.ceil((HI.up + HI.down) * hs));
+        ctx.restore();
       }
       ctx.restore();
     }
 
-    // queue markers
-    G.queue.forEach((a, i) => {
-      if (a.type === 'walk') return;
-      const p = IP.tileToWorld(a.c, a.r, k);
-      ctx.save(); ctx.translate(p.x, p.y - 4);
-      ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill(); ctx.strokeStyle = '#3b2616'; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.fillStyle = '#3b2616'; ctx.font = 'bold 8px Treatmill, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(String(i + 1), 0, 0.5);
-      ctx.restore();
-    });
-    if (av.action && av.action.type !== 'walk') {
+    // painted hand pointing at a ready crop, only while the cursor is over it
+    {
+      const ready = (o) => o && o.id === 'plot' && o.crop && !G.queuedFor(o.uid) && (G.cropStatus(o) || {}).stage === 2;
+      const tgt = ready(R.hoverObj) ? R.hoverObj : null;
+      if (tgt && handImg.complete && handImg.naturalWidth) {
+        const p = IP.tileToWorld(tgt.c, tgt.r, k), b = (Math.sin(t * 5) + 1) / 2;
+        const w = 30, h = w * handImg.naturalHeight / handImg.naturalWidth;
+        // the fingertip (right side of the picture) rests just left of the crop and taps toward it
+        ctx.drawImage(handImg, p.x - w - 2 + b * 5, p.y - 30 - h / 2 + b * 3, w, h);
+      }
+    }
+
+    // a shovel on every tile waiting to be plowed: stuck in the ground, then digging while the islander works it
+    if (A.shovel) {
+      const digging = av.action && av.acting && (av.action.type === 'plow' || av.action.type === 'replow') ? av.action : null;
+      const spots = G.queue.filter((a) => a.type === 'plow' || a.type === 'replow');
+      if (av.action && (av.action.type === 'plow' || av.action.type === 'replow')) spots.push(av.action);
+      for (const a of spots) {
+        const p = IP.tileToWorld(a.c, a.r, k);
+        ctx.save(); ctx.translate(p.x + 13, p.y + 3); ctx.scale(0.82, 0.82);
+        if (a === digging) {
+          // dig: push in, lever back, a few clods fly
+          const ph = (t * 2.6) % 1, push = Math.sin(ph * Math.PI * 2);
+          ctx.translate(0, Math.max(0, push) * 2.5); ctx.rotate(0.35 + push * 0.22);
+          A.shovel(ctx);
+          ctx.rotate(-(0.35 + push * 0.22));
+          for (let i = 0; i < 3; i++) {
+            const q = (ph + i / 3) % 1, x = -4 - q * 12 + i * 3, y = -q * 14 + q * q * 16;
+            ctx.fillStyle = `rgba(150,95,40,${1 - q})`; ctx.beginPath(); ctx.arc(x, y, 1.8 - q * 0.6, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          ctx.rotate(0.3 + Math.sin(t * 2 + a.c) * 0.04); ctx.translate(0, 3);
+          A.shovel(ctx);
+        }
+        ctx.restore();
+      }
+    }
+    // job order: small numbered badges once two or more jobs are lined up (the one being worked on shows its dial instead)
+    {
+      const jobs = G.queue.filter((a) => a.type !== 'walk');
+      if (av.action && av.action.type !== 'walk') jobs.unshift(av.action);
+      if (jobs.length >= 2) jobs.forEach((a, i) => {
+        if (a === av.action && av.acting) return;
+        const p = IP.tileToWorld(a.c, a.r, k);
+        ctx.save(); ctx.translate(p.x, p.y - 4);
+        ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 7); ctx.fillStyle = 'rgba(255,253,244,0.95)'; ctx.fill(); ctx.strokeStyle = '#3b2616'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#3b2616'; ctx.font = 'bold 8px Treatmill, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), 0, 0.5);
+        ctx.restore();
+      });
+    }
+    // the progress dial shows only while the islander is actually working on it
+    if (av.action && av.action.type !== 'walk' && av.acting) {
       const p = IP.tileToWorld(av.action.c, av.action.r, k);
       ctx.save(); ctx.translate(p.x, p.y - 4);
       ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 7); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.strokeStyle = '#3b2616'; ctx.lineWidth = 1.4; ctx.stroke();
-      if (av.acting) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (av.actT / 0.5)); ctx.fillStyle = '#e8582a'; ctx.fill(); }
+      { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (av.actT / 0.5)); ctx.fillStyle = '#e8582a'; ctx.fill(); }
       ctx.restore();
     }
 

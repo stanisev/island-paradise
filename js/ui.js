@@ -20,6 +20,9 @@
   };
   const durTxt = (sec) => (sec >= 3600 ? `${sec / 3600}h` : sec >= 60 ? `${Math.round(sec / 60)}m` : `${sec}s`);
   const icon = (kind, id, size) => A.iconCanvas(kind, id, size);
+  // the person's painted UI sprites (img/ui_*.webp), or null when missing
+  const uiImg = (key, cls) => { const u = IP.ASSET_URLS && IP.ASSET_URLS['ui_' + key]; if (!u) return null; const im = new Image(); im.src = u; im.alt = ''; im.draggable = false; if (cls) im.className = cls; return im; };
+  UI.uiImg = uiImg;
   const resIcon = (id, size = 22) => { const c = icon('res', id, size); return c.cloneNode ? cloneCanvas(c) : c; };
   function cloneCanvas(c) { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.style.width = c.style.width; n.style.height = c.style.height; n.getContext('2d').drawImage(c, 0, 0); return n; }
   const coinSpan = (n) => `<span class="cn"><i class="ic-coin"></i>${fmt(n)}</span>`;
@@ -83,6 +86,7 @@
         <button class="sb" id="b-home" title="Find my islander (H)">◎</button>
       </div>
       <div class="toolbar" id="toolbar"></div>
+      <button class="flipbtn" id="flipbtn" title="Flip to the other side"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M10 4v16L3 17V7z" fill="#3fa8e8" stroke="#2b1a0e" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 4v16l7-3V7z" fill="#fff5d8" stroke="#2b1a0e" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 2.5h10M15 1l2 1.5-2 1.5" fill="none" stroke="#2b1a0e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="queue-ind" id="queue-ind"></div>
       <div class="hint" id="hint"></div>
       <div class="tooltip" id="tooltip"></div>
@@ -104,6 +108,7 @@
         const im = new Image(); im.src = U['sb_' + k]; im.alt = ''; im.draggable = false; b.appendChild(im);
       }
     }
+    { const im = uiImg('rotate'); const fb = $('#flipbtn'); if (im && fb) { fb.innerHTML = ''; fb.classList.add('sprite'); fb.appendChild(im); } }
     const tb = $('#toolbar');
     if (IP.ASSET_URLS && IP.ASSET_URLS.tool_select) tb.classList.add('sprites');
     for (const t of TOOLS) {
@@ -228,7 +233,15 @@
       return UI.openCookbook(free.uid);
     }
     if (id === 'look') return UI.openCustomize();
-    if (id === 'barn') return UI.openBarn();
+    if (id === 'barn') {
+      // Move tool holding an animal: the barn button puts it inside
+      const mv = IP.R.moving && IP.R.moving.o;
+      if (UI.tool === 'move' && mv && IP.ITEMS[mv.id].cat === 'animal') {
+        if (G.storeAnimal(mv.uid)) { IP.R.moving = null; IP.R.ghost = null; UI.toast(`${G.animalName(mv)} is resting in the barn.`, 'good'); }
+        return;
+      }
+      return UI.openBarn();
+    }
     if (id === 'plant') {
       if (UI.tool === 'plant') { UI.setTool('hand'); return; }
       return UI.seedPicker(null);
@@ -247,7 +260,7 @@
       hand: '',
       plow: 'Click on grass to plow a new plot (15 coins). Right-click or Esc to stop.',
       plant: c ? `Planting <b>${c.name}</b> (${c.seed} coins each). Click plowed plots. Right-click or Esc to stop.` : '',
-      move: 'Click something to pick it up, then click where it should go.',
+      move: 'Click something to pick it up, then click where it should go. Hover it and press the round button to flip it.',
       remove: 'Click something to remove it. You get part of its price back.',
       place: UI.placeId ? `Placing <b>${IP.ITEMS[UI.placeId].name}</b> – click a highlighted spot. Right-click or Esc to stop.` : '',
     };
@@ -271,7 +284,7 @@
   };
   UI.describe = function (pick) {
     if (!pick) return '';
-    if (pick.type === 'find') return `<b>${{ shell: 'Seashell', star: 'Starfish', bottle: 'Message in a bottle', chest: 'Treasure chest!' }[pick.f.kind]}</b><br><small>Click to pick it up</small>`;
+    if (pick.type === 'find') return `<b>${{ shell: 'Conch shell', star: 'Starfish', bottle: 'Message in a bottle', shipbottle: 'Ship in a bottle', gem: 'Sparkling gem!', boot: 'Old boot', can: 'Tin can', chest: 'Treasure chest!' }[pick.f.kind] || (pick.f.kind.startsWith('mat_') ? IP.MATS[pick.f.kind.slice(4)].name + ' for the barn!' : 'Something shiny')}</b><br><small>Click to pick it up</small>`;
     if (pick.type !== 'obj') return '';
     const o = pick.o, it = IP.ITEMS[o.id];
     if (o.id === 'plot') {
@@ -283,6 +296,14 @@
       if (st.stage === 2) return `<b>${c.name}</b> – ripe!<br><small>Click to harvest · wilts in ${UI.fmtTime(st.witherIn)}</small>`;
       return `<b>${c.name}</b><br><small>Ready in ${UI.fmtTime(st.left)}</small>`;
     }
+    if (it.cat === 'animal') {
+      // name, three hearts, experience meter and the countdown to the next harvest
+      const ready = G.isReady(o);
+      return `<div class="abub"><b>${G.animalName(o)}</b>${o.name ? `<small class="ak">${it.name}</small>` : ''}
+        <div class="hearts">${UI.heartsHtml(G.animalHearts(o))}</div>
+        <div class="b-xp"><span class="lv">${G.animalLevel(o)}</span><div class="bar"><i style="width:${Math.round(G.animalXpFrac(o) * 100)}%"></i></div></div>
+        <small>${ready ? `${IP.RES[it.produce.res].name} ready – click to collect` : `${IP.RES[it.produce.res].name} in ${UI.fmtTime(o.next - Date.now())}`}</small></div>`;
+    }
     if (it.produce) {
       const ready = G.isReady(o);
       return `<b>${it.name}</b><br><small>${ready ? `${IP.RES[it.produce.res].name} ready – click to collect` : `${IP.RES[it.produce.res].name} in ${UI.fmtTime(o.next - Date.now())}`}</small>`;
@@ -292,7 +313,7 @@
       const rec = IP.RES[o.cook.rid];
       return G.isReady(o) ? `<b>${rec.name}</b> is ready!<br><small>Click to collect</small>` : `<b>Cooking ${rec.name}</b><br><small>Ready in ${UI.fmtTime(o.cook.ready - Date.now())}</small>`;
     }
-    if (o.id === 'barn') return `<b>${IP.BARN[G.state().barnLvl - 1].name}</b><br><small>Animals: ${G.animalCount()}/${G.barnCap()} · click to upgrade</small>`;
+    if (o.id === 'barn') return `<b>${IP.BARN[G.state().barnLvl - 1].name}</b><br><small>Animals outside: ${G.animalCount()}/${G.barnCap()} · inside: ${G.storedAnimals().length} · click to open</small>`;
     return `<b>${it.name}</b><br><small>${it.desc || ''}</small>`;
   };
 
@@ -343,6 +364,7 @@
     const m = el('div', 'modal' + (wide ? ' wide' : ''));
     m.innerHTML = `<div class="mh"><span class="mi"></span><h2>${title}</h2><div class="mmoney">${coinSpan(G.state().coins)} <span class="cn"><i class="ic-pearl"></i>${G.state().pearls}</span></div><button class="x" title="Close">✕</button></div><div class="mb"></div>`;
     if (iconId) $('.mi', m).appendChild(toolIcon(iconId));
+    spriteX($('.x', m));
     $('.x', m).onclick = () => { IP.Audio.play('click'); UI.closeModal(); };
     root.appendChild(m);
     root.style.display = 'flex';
@@ -351,8 +373,10 @@
     IP.Audio.play('open');
     bodyBuilder($('.mb', m));
   }
+  function spriteX(b) { const im = uiImg('x'); if (b && im) { b.textContent = ''; b.classList.add('xsprite'); b.appendChild(im); } }
   UI.refreshModalMoney = function () {
     const mm = $('.mmoney'); if (mm) mm.innerHTML = `${coinSpan(G.state().coins)} <span class="cn"><i class="ic-pearl"></i>${G.state().pearls}</span>`;
+    const sm = $('.modal.shopm .shop-money'); if (sm) sm.innerHTML = `<div class="sm"><i class="ic-coin"></i>${fmt(G.state().coins)}</div><div class="sm"><i class="ic-pearl"></i>${fmt(G.state().pearls)}</div>`;
   };
   UI.closeModal = function () { $('#modal-root').style.display = 'none'; $('#modal-root').innerHTML = ''; UI.modal = null; };
 
@@ -367,7 +391,7 @@
   }
 
   // ---------------- SHOP (styled after the reference "Island Shop" window) ----------------
-  const FLOWERS = new Set(['hibiscus', 'sunflowers', 'orchids', 'fern', 'bird_paradise']);
+  const FLOWERS = new Set(['rose_pot', 'marigolds', 'sunflowers', 'orchids', 'fern', 'bird_paradise', 'daisies', 'anthurium']);
   const SHOP_TABS = [['animal', 'Animals'], ['seeds', 'Crops'], ['tree', 'Trees'], ['flowers', 'Flowers'], ['decor', 'Decorative'], ['building', 'Buildings'], ['expand', 'Expand']];
   const longDur = (sec) => {
     const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s2 = sec % 60;
@@ -409,6 +433,7 @@
     return cv;
   }
   function tikiCanvas() {
+    const im = uiImg('tiki', 'tikiimg'); if (im) return im;
     const s = 96, dpr = Math.min(3, (window.devicePixelRatio || 1) * 1.5);
     const cv = document.createElement('canvas'); cv.width = cv.height = s * dpr; cv.style.width = cv.style.height = s + 'px';
     const c = cv.getContext('2d'); c.scale(dpr, dpr); c.translate(s / 2, s / 2 + 8); c.scale(1.65, 1.65); A.tiki(c);
@@ -438,6 +463,7 @@
       <button class="shop-arrow right" title="Next page"><svg viewBox="0 0 50 60"><path d="M6 20 H28 V6 L46 30 L28 54 V40 H6 Z" fill="#fff" stroke="#e07a22" stroke-width="4" stroke-linejoin="round"/></svg></button>
       <div class="shop-tip"></div>`;
     $('.shop-tiki', m).appendChild(tikiCanvas());
+    { const im = uiImg('x'); if (im) { const b = $('.shop-x', m); b.innerHTML = ''; b.appendChild(im); } }
     $('.shop-x', m).onclick = () => { IP.Audio.play('click'); UI.closeModal(); };
     $('.shop-arrow.left', m).onclick = () => { IP.Audio.play('click'); UI.shopPage--; UI.renderShop(); };
     $('.shop-arrow.right', m).onclick = () => { IP.Audio.play('click'); UI.shopPage++; UI.renderShop(); };
@@ -473,8 +499,6 @@
             if (pl && G.obj(pl.uid) && pl.state !== 'fallow' && !pl.crop && !pl.pendingCrop) G.requestPlant(pl, id);
           } });
       }
-      card({ name: 'Farm Plot', lvl: 1, img: () => bigIcon('item', 'plot', 70), cost: IP.ITEMS.plot.cost, desc: 'Plow grass into a new plot for your seeds.', btn: 'Plow',
-        lines: ['Plow new soil', 'on the grass'], onBuy: () => { UI.closeModal(); UI.setTool('plow'); } });
     } else if (UI.shopTab === 'expand') {
       const cur = IP.EXPANSIONS[S.expand], nx = IP.EXPANSIONS[S.expand + 1];
       const box = el('div', 'expandbox');
@@ -500,8 +524,18 @@
         if (it.cat === 'animal' && G.animalCount() >= G.barnCap()) disabled = 'Barn is full';
         card({ name: it.name, lvl: it.lvl, img: () => bigIcon('item', id, 76), cost: it.cost, desc: it.desc || (it.produce ? `Gives ${IP.RES[it.produce.res].name.toLowerCase()}.` : ''), lines, disabled, onBuy: () => UI.startPlace(id) });
       }
+      if (UI.shopTab === 'building') {
+        // barn building materials, bought with Ducats; they go straight into the barn's collection
+        for (const [m, mat] of Object.entries(IP.MATS)) {
+          card({ name: mat.name, lvl: 1, img: () => bigIcon('res', 'mat_' + m, 70), cost: mat.ducats, cur: 'pearl', btn: 'Buy',
+            desc: 'Barn material. Goes straight into your barn upgrade collection.',
+            lines: [`You have <b>${G.matCount(m)}</b>`, G.barnNext() ? `Next barn needs ${G.barnNext().need}` : 'Barn fully upgraded'],
+            disabled: G.barnNext() ? '' : 'Your barn is fully upgraded',
+            onBuy: () => { if (G.buyMat(m)) { UI.toast(`+1 ${mat.name} for your barn.`, 'good'); UI.renderShop(); } } });
+        }
+      }
       if (UI.shopTab === 'animal') {
-        const n = el('div', 'shop-note', `Barn space: <b>${G.animalCount()}/${G.barnCap()}</b> animals · <a href="#" id="go-barn">Upgrade barn</a>`);
+        const n = el('div', 'shop-note', `Animals outside: <b>${G.animalCount()}/${G.barnCap()}</b> · <a href="#" id="go-barn">Open barn</a>`);
         $('.shop-head', m).appendChild(n);
         $('#go-barn', n).onclick = (e) => { e.preventDefault(); UI.openBarn(); };
       }
@@ -519,7 +553,7 @@
       const c = el('div', 'scard' + (locked ? ' locked' : ''));
       c.innerHTML = `<div class="sc-top"><span class="sc-name">${o.name}</span></div><div class="sc-pic"></div>
         <div class="sc-info">${locked ? `${o.lines[0] && o.lines[0].startsWith('Time') ? o.lines[0] + '<br>' : ''}<span class="need">Level Needed: ${o.lvl}</span>` : o.lines.join('<br>')}</div>
-        <div class="sc-price"><i class="ic-coin"></i>${fmt(o.cost)}</div>`;
+        <div class="sc-price"><i class="${o.cur === 'pearl' ? 'ic-pearl' : 'ic-coin'}"></i>${fmt(o.cost)}</div>`;
       const pic = o.img(); if (locked) pic.style.filter = 'grayscale(1) brightness(0.75)';
       $('.sc-pic', c).appendChild(pic);
       const b = el('button', 'sbuy' + (locked ? ' lockb' : ''), locked ? '' : o.btn || 'Buy');
@@ -555,17 +589,39 @@
 
   // ---------------- INVENTORY ----------------
   UI.invTab = 'harvest';
+  // same frame as the Island Shop: painted chest in the corner, big title, orange tab buttons, white body
   UI.openInventory = function (tab) {
     if (tab) UI.invTab = tab;
-    openModal('inv', 'My Inventory', 'inv', () => UI.renderInventory(), true);
+    const root = $('#modal-root');
+    root.innerHTML = '';
+    const m = el('div', 'modal shopm invm');
+    m.innerHTML = `<div class="shop-head"><div class="shop-tiki inv-pic"></div><h2>My Inventory</h2><div class="shop-money"></div></div>
+      <button class="shop-x" title="Close">✕</button>
+      <div class="shop-tabs"></div><div class="shop-body mb"></div>`;
+    const chest = uiImg('chest', 'tikiimg');
+    $('.inv-pic', m).appendChild(chest || toolIcon('inv'));
+    { const im = uiImg('x'); const b = $('.shop-x', m); if (im) { b.textContent = ''; b.appendChild(im); } }
+    $('.shop-x', m).onclick = () => { IP.Audio.play('click'); UI.closeModal(); };
+    root.appendChild(m);
+    root.style.display = 'flex';
+    UI.modal = 'inv';
+    $('#popover').style.display = 'none';
+    IP.Audio.play('open');
+    UI.renderInventory();
   };
   UI.renderInventory = function () {
-    const mb = $('.modal .mb'); if (!mb) return;
+    const m = $('.modal.invm'); if (!m) return;
+    const mb = $('.shop-body', m);
     UI.refreshModalMoney();
     mb.innerHTML = '';
     const S = G.state();
     const nOrd = S.orders.filter((o) => G.canDeliver(o)).length;
-    tabs(mb, [['harvest', 'Harvested'], ['orders', 'Orders' + (nOrd ? ` <span class="tb">${nOrd}</span>` : '')]], UI.invTab, (id) => { UI.invTab = id; UI.renderInventory(); });
+    const tb = $('.shop-tabs', m); tb.innerHTML = '';
+    for (const [id, label] of [['harvest', 'Harvested'], ['orders', 'Orders' + (nOrd ? ` <span class="tb">${nOrd}</span>` : '')]]) {
+      const b = el('button', 'stab' + (id === UI.invTab ? ' on' : ''), label);
+      b.onclick = () => { IP.Audio.play('click'); UI.invTab = id; UI.renderInventory(); };
+      tb.appendChild(b);
+    }
     if (UI.invTab === 'harvest') {
       const hot = G.hotItems().items;
       const keys = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && IP.RES[k]);
@@ -581,7 +637,7 @@
         c.innerHTML = `<div class="ct">${IP.RES[k].name}</div><div class="cimg"></div><div class="cnt">×${n}</div><div class="cd">${coinSpan(price)} each${hot.includes(k) ? ' <span class="up">+40%</span>' : ''}</div><div class="cf"></div>`;
         $('.cimg', c).appendChild(resIcon(k, 40));
         const b1 = el('button', 'btn small green', 'Sell 1'); b1.onclick = () => { G.sell(k, 1); };
-        const b2 = el('button', 'btn small orange', 'Sell all'); b2.onclick = () => { G.sell(k, n); };
+        const b2 = el('button', 'btn small orange', 'Sell all'); b2.onclick = () => UI.confirm(`Sell all ${n} ${IP.RES[k].name} for ${coinSpan(n * price)}?`, () => G.sell(k, n));
         $('.cf', c).append(b1, b2);
         grid.appendChild(c);
       }
@@ -627,73 +683,287 @@
   };
 
   // ---------------- COOKBOOK ----------------
+  // A book (layout from References/cooking-ui-design.png): All / Fast / Slow tabs down the left, four recipes a page,
+  // each with its level, dish, stars earned, ingredients, time, sell price and a Cook button; unknown recipes show a lock and Learn.
+  UI.cookTab = 'all'; UI.cookPage = 0;
+  const minsTxt = (sec) => (sec >= 3600 ? `${+(sec / 3600).toFixed(1)} hrs` : sec >= 60 ? `${Math.round(sec / 60)} min${sec >= 120 ? 's' : ''}` : `${sec} secs`);
   UI.openCookbook = function (potUid) {
-    UI.cookPot = potUid;
-    openModal('cook', 'My Cookbook', 'cook', () => UI.renderCookbook(), true);
+    UI.cookPot = potUid; UI.cookPage = 0;
+    const root = $('#modal-root');
+    root.innerHTML = '';
+    const m = el('div', 'modal cookm');
+    m.innerHTML = `<div class="cb-title">My Cookbook</div><button class="shop-x" title="Close">✕</button>
+      <div class="cb-tabs"></div><div class="cb-pots"></div><div class="cb-page"></div>
+      <button class="shop-arrow left" title="Previous page">${ARROW_L}</button><button class="shop-arrow right" title="Next page">${ARROW_R}</button>
+      <div class="cb-num"></div>`;
+    { const im = uiImg('x'); const b = $('.shop-x', m); if (im) { b.textContent = ''; b.appendChild(im); } }
+    $('.shop-x', m).onclick = () => { IP.Audio.play('click'); UI.closeModal(); };
+    $('.shop-arrow.left', m).onclick = () => { IP.Audio.play('click'); UI.cookPage--; UI.renderCookbook(); };
+    $('.shop-arrow.right', m).onclick = () => { IP.Audio.play('click'); UI.cookPage++; UI.renderCookbook(); };
+    root.appendChild(m);
+    root.style.display = 'flex';
+    UI.modal = 'cook';
+    $('#popover').style.display = 'none';
+    IP.Audio.play('open');
+    UI.renderCookbook();
+    clearInterval(UI.cookTimer);
+    UI.cookTimer = setInterval(() => { if (UI.modal !== 'cook') return clearInterval(UI.cookTimer); UI.renderCookPots(); }, 1000);
   };
+  UI.renderCookPots = function () {
+    const m = $('.modal.cookm'); if (!m) return;
+    const S = G.state(), pots = S.objs.filter((o) => o.id === 'pot');
+    const box = $('.cb-pots', m); box.innerHTML = '';
+    if (pots.length < 2) { const p = pots[0]; if (p && p.cook) box.appendChild(el('div', 'cb-pot on', potLabel(p, 0, true))); return; }
+    pots.forEach((p, i) => {
+      const b = el('button', 'cb-pot' + (p.uid === UI.cookPot ? ' on' : ''), potLabel(p, i));
+      b.onclick = () => { IP.Audio.play('click'); UI.cookPot = p.uid; UI.renderCookbook(); };
+      box.appendChild(b);
+    });
+  };
+  function potLabel(p, i, only) {
+    const who = only ? 'Your pot' : `Pot ${i + 1}`;
+    if (!p.cook) return `${who}: free`;
+    const name = IP.RES[p.cook.rid].name;
+    return G.isReady(p) ? `${who}: ${name} is ready!` : `${who}: ${name}, ${UI.fmtTime(p.cook.ready - Date.now())}`;
+  }
   UI.renderCookbook = function () {
-    const mb = $('.modal .mb'); if (!mb) return;
-    mb.innerHTML = '';
+    const m = $('.modal.cookm'); if (!m) return;
     const S = G.state();
     const pots = S.objs.filter((o) => o.id === 'pot');
     const pot = G.obj(UI.cookPot) || pots[0];
-    if (!pot) { mb.innerHTML = '<div class="empty">Build a Cooking Pot first.</div>'; return; }
-    const pbar = el('div', 'potbar');
-    pots.forEach((p, i) => {
-      const b = el('button', 'potbtn' + (p === pot ? ' on' : ''), `Pot ${i + 1}: ${p.cook ? (G.isReady(p) ? 'ready!' : UI.fmtTime(p.cook.ready - Date.now())) : 'free'}`);
-      b.onclick = () => { UI.cookPot = p.uid; UI.renderCookbook(); };
-      pbar.appendChild(b);
-    });
-    mb.appendChild(pbar);
-    if (pot.cook) {
-      const rec = IP.RES[pot.cook.rid];
-      mb.appendChild(el('div', 'note', G.isReady(pot) ? `<b>${rec.name}</b> is ready – click the pot on your island to collect it.` : `This pot is busy cooking <b>${rec.name}</b> (${UI.fmtTime(pot.cook.ready - Date.now())} left).`));
+    if (pot) UI.cookPot = pot.uid;
+    const tb = $('.cb-tabs', m); tb.innerHTML = '';
+    for (const [id, label] of [['all', 'All'], ['fast', 'Fast'], ['slow', 'Slow']]) {
+      const b = el('button', 'cb-tab' + (id === UI.cookTab ? ' on' : ''), label);
+      b.onclick = () => { IP.Audio.play('click'); UI.cookTab = id; UI.cookPage = 0; UI.renderCookbook(); };
+      tb.appendChild(b);
     }
-    const list = el('div', 'recipes');
-    for (const rec of IP.RECIPES) {
-      const locked = rec.lvl > S.lvl;
-      const can = !locked && G.canCook(rec) && !pot.cook;
-      const c = el('div', 'recipe' + (locked ? ' locked' : '') + (can ? ' can' : ''));
-      c.innerHTML = `<div class="rimg"></div><div class="rbody"><div class="rn">${IP.RES[rec.id].name}</div><div class="rneeds"></div></div><div class="rinfo">⏱ ${durTxt(rec.time)}<br>${coinSpan(IP.RES[rec.id].price)}<br><span class="cn"><i class="ic-xp"></i>${rec.xp}</span></div><div class="rbtn"></div>`;
-      $('.rimg', c).appendChild(resIcon(rec.id, 44));
-      const nd = $('.rneeds', c);
+    UI.renderCookPots();
+    const recs = IP.RECIPES.filter((r) => UI.cookTab === 'all' || (UI.cookTab === 'fast' ? r.time <= IP.FAST_COOK : r.time > IP.FAST_COOK));
+    const per = 4, pages = Math.max(1, Math.ceil(recs.length / per));
+    UI.cookPage = Math.max(0, Math.min(pages - 1, UI.cookPage));
+    $('.shop-arrow.left', m).style.visibility = UI.cookPage > 0 ? 'visible' : 'hidden';
+    $('.shop-arrow.right', m).style.visibility = UI.cookPage < pages - 1 ? 'visible' : 'hidden';
+    $('.cb-num', m).textContent = `${UI.cookPage + 1}/${pages}`;
+    const page = $('.cb-page', m); page.innerHTML = '';
+    for (const rec of recs.slice(UI.cookPage * per, UI.cookPage * per + per)) {
+      const res = IP.RES[rec.id], tooLow = rec.lvl > S.lvl, known = G.knows(rec) && !tooLow;
+      const stars = G.recipeStars(rec.id), cooked = (S.cooked || {})[rec.id] || 0;
+      const row = el('div', 'cb-row' + (known ? '' : ' locked'));
+      row.innerHTML = `<div class="cb-lv" title="Recipe level ${rec.lvl}">${rec.lvl}</div>
+        <div class="cb-dish"></div>
+        <div class="cb-mid"><div class="cb-name">${res.name}</div><div class="cb-needs"></div></div>
+        <div class="cb-right"><div class="cb-info"></div><div class="cb-btn"></div></div>`;
+      const dish = $('.cb-dish', row);
+      if (known) {
+        dish.appendChild(resIcon(rec.id, 64));
+        const st = el('div', 'cb-stars', [0, 1, 2].map((i) => `<i class="${i < stars ? 'on' : ''}"></i>`).join(''));
+        const nx = IP.RECIPE_STARS[stars];
+        st.title = nx ? `Cooked ${cooked} time${cooked === 1 ? '' : 's'}. Cook ${nx - cooked} more for the next star.` : `Cooked ${cooked} times. A master dish!`;
+        dish.appendChild(st);
+      } else { const lk = el('div', 'cb-lock'); lk.appendChild(lockCanvas()); dish.appendChild(lk); }
+      const nd = $('.cb-needs', row);
       for (const [r, q] of Object.entries(rec.needs)) {
         const have = G.invCount(r);
-        const s = el('span', 'need' + (have >= q ? ' ok' : ''));
-        s.appendChild(resIcon(r, 20)); s.appendChild(document.createTextNode(`${Math.min(have, q)}/${q}`));
-        s.title = IP.RES[r].name;
-        nd.appendChild(s);
+        const s2 = el('span', 'cb-need' + (have >= q ? ' ok' : ''));
+        s2.appendChild(resIcon(r, 38)); s2.appendChild(el('b', '', String(q)));
+        s2.title = `${IP.RES[r].name}: you have ${have}, need ${q}`;
+        nd.appendChild(s2);
       }
-      if (locked) $('.rbtn', c).innerHTML = `<span class="lock">🔒 Lv ${rec.lvl}</span>`;
-      else { const b = el('button', 'btn small green', 'Cook'); b.disabled = !can; b.onclick = () => { if (G.cook(pot.uid, rec.id)) { UI.toast(`${IP.RES[rec.id].name} is cooking!`, 'good'); UI.renderCookbook(); } }; $('.rbtn', c).appendChild(b); }
-      list.appendChild(c);
+      const info = $('.cb-info', row), btn = $('.cb-btn', row);
+      info.innerHTML = `<div>Time: ${minsTxt(rec.time)}</div>` + (known || tooLow
+        ? `<div>Sell: <i class="ic-coin"></i>${fmt(res.price)}</div>`
+        : `<div class="cost">Cost: <i class="ic-coin"></i>${fmt(rec.learn)}</div>`);
+      if (tooLow) {
+        btn.innerHTML = `<span class="cb-need-lv">Level ${rec.lvl}</span>`;
+      } else if (!known) {
+        const b = el('button', 'cb-learn', 'Learn');
+        b.onclick = () => {
+          if (G.state().coins < rec.learn) { UI.toast(`You need ${fmt(rec.learn)} coins to learn ${res.name}.`, 'bad'); return; }
+          if (G.learnRecipe(rec.id)) { UI.toast(`You learned ${res.name}!`, 'good'); UI.renderCookbook(); UI.refreshModalMoney(); }
+        };
+        btn.appendChild(b);
+      } else {
+        const missing = Object.entries(rec.needs).filter(([r, q]) => G.invCount(r) < q).map(([r, q]) => `${q - G.invCount(r)} ${IP.RES[r].name}`);
+        const why = !pot ? 'Build a Cooking Pot first.' : pot.cook ? (G.isReady(pot) ? 'Collect the dish in this pot first.' : 'This pot is busy cooking.') : missing.length ? `You still need ${missing.join(', ')}.` : '';
+        const b = el('button', 'cb-cook' + (why ? ' dis' : ''), 'Cook');
+        if (why) b.dataset.tip = why;
+        b.onclick = () => {
+          if (why) { UI.toast(why, 'info'); return; }
+          if (G.cook(pot.uid, rec.id)) { UI.toast(`${res.name} is cooking!`, 'good'); UI.renderCookbook(); }
+        };
+        btn.appendChild(b);
+      }
+      page.appendChild(row);
     }
-    mb.appendChild(list);
   };
 
   // ---------------- BARN ----------------
-  UI.openBarn = function () {
-    openModal('barn', 'Barn', null, (mb) => {
-      const S = G.state();
-      const cur = IP.BARN[S.barnLvl - 1], nx = IP.BARN[S.barnLvl];
-      const box = el('div', 'barnbox');
-      const img = document.createElement('canvas'); const dpr = 2; img.width = 220 * dpr; img.height = 150 * dpr; img.style.width = '220px'; img.style.height = '150px';
-      const x = img.getContext('2d'); x.scale(dpr, dpr); x.translate(110, 110); A.barn(x, S.barnLvl, 0);
-      box.appendChild(img);
-      const info = el('div', 'barninfo');
-      const animals = {};
-      S.objs.forEach((o) => { if (IP.ITEMS[o.id].cat === 'animal') animals[o.id] = (animals[o.id] || 0) + 1; });
-      info.innerHTML = `<h3>${cur.name}</h3><p>Houses <b>${G.animalCount()}/${cur.cap}</b> animals.</p><div class="alist">${Object.entries(animals).map(([id, n]) => `<span>${IP.ITEMS[id].name} ×${n}</span>`).join('') || '<i>No animals yet</i>'}</div>`;
-      if (nx) {
-        info.innerHTML += `<div class="up-next">Upgrade to <b>${nx.name}</b>: room for ${nx.cap} animals<br>Needs level ${nx.lvl} · ${coinSpan(nx.cost)}</div>`;
-        const b = el('button', 'btn green', S.lvl >= nx.lvl ? `Upgrade for ${fmt(nx.cost)}` : `Reach level ${nx.lvl}`);
-        b.disabled = S.lvl < nx.lvl;
-        b.onclick = () => { if (G.upgradeBarn()) UI.openBarn(); };
-        info.appendChild(b);
-      } else info.innerHTML += '<p>This is the grandest barn on the seven seas!</p>';
-      box.appendChild(info);
-      mb.appendChild(box);
-    });
+  UI.barnTab = 'out';
+  const fmtLeft = (ms) => { const sec = Math.ceil(ms / 1000); if (sec <= 0) return 'Ready to collect!'; const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s2 = sec % 60; return h ? `${h}h ${m}m` : m ? `${m}m ${s2}s` : `${s2}s`; };
+  const heartsHtml = (n) => [0, 1, 2].map((i) => `<i class="heart${i < n ? '' : ' off'}"></i>`).join('');
+  UI.heartsHtml = heartsHtml; UI.fmtLeft = fmtLeft;
+  function barnPic(lvl, size, grey) {
+    const dpr = 2, cv = document.createElement('canvas'); cv.width = size * dpr; cv.height = size * dpr; cv.style.width = cv.style.height = size + 'px';
+    const x = cv.getContext('2d'); x.scale(dpr, dpr); x.translate(size / 2, size * 0.62); x.scale(size / 140, size / 140);
+    A.barn(x, lvl, 0);
+    if (grey) cv.classList.add('grey');
+    return cv;
+  }
+  // the barn: "My Animals" (Outside / Barn tabs) and "Barn Upgrade" (materials)
+  const ARROW_L = '<svg viewBox="0 0 50 60"><path d="M44 20 H22 V6 L4 30 L22 54 V40 H44 Z" fill="#fff" stroke="#e07a22" stroke-width="4" stroke-linejoin="round"/></svg>';
+  const ARROW_R = '<svg viewBox="0 0 50 60"><path d="M6 20 H28 V6 L46 30 L28 54 V40 H6 Z" fill="#fff" stroke="#e07a22" stroke-width="4" stroke-linejoin="round"/></svg>';
+  UI.barnPage = 0;
+  UI.openBarn = function (tab) {
+    if (tab) { UI.barnTab = tab; UI.barnPage = 0; }
+    UI.barnRename = null;
+    const root = $('#modal-root');
+    root.innerHTML = '';
+    const m = el('div', 'modal barnm2');
+    m.innerHTML = `<div class="barn-top"><span>Need more room?</span><button class="obtn up">Upgrade</button></div>
+      <button class="shop-x" title="Close">✕</button>
+      <div class="barn-head"><div class="barn-pic"></div><h2></h2><div class="barn-tabs"></div></div>
+      <div class="barn-body"></div>
+      <button class="shop-arrow left" title="Previous page">${ARROW_L}</button><button class="shop-arrow right" title="Next page">${ARROW_R}</button>
+      <div class="barn-foot"><button class="whats">What's this <b>?</b></button><div class="total"></div></div>`;
+    { const im = uiImg('x'); const b = $('.shop-x', m); if (im) { b.textContent = ''; b.appendChild(im); } }
+    $('.shop-x', m).onclick = () => { IP.Audio.play('click'); UI.closeModal(); };
+    $('.barn-top .up', m).onclick = () => { IP.Audio.play('click'); UI.barnTab = 'up'; UI.renderBarn(); };
+    $('.shop-arrow.left', m).onclick = () => { IP.Audio.play('click'); UI.barnPage--; UI.renderBarn(); };
+    $('.shop-arrow.right', m).onclick = () => { IP.Audio.play('click'); UI.barnPage++; UI.renderBarn(); };
+    $('.whats', m).onclick = () => { IP.Audio.play('click'); UI.info(UI.barnTab === 'up' ? 'Barn Upgrade' : 'My Animals', UI.barnTab === 'up'
+      ? 'Collect every material to upgrade your barn. Each level gives you room for 2 more animals outside. Buy materials here or in the shop (Buildings), or find them washed up on the beach.'
+      : 'Animals inside the barn rest: their timers and hearts pause until you move them out. Only animals outside count toward your limit. Animals that are ready to collect have to be collected before they can go in.'); };
+    root.appendChild(m);
+    root.style.display = 'flex';
+    UI.modal = 'barn';
+    $('#popover').style.display = 'none';
+    IP.Audio.play('open');
+    UI.renderBarn();
+  };
+  UI.renderBarn = function () {
+    const m = $('.modal.barnm2'); if (!m) return;
+    const S = G.state(), nx = G.barnNext();
+    if (UI.barnTab === 'up' && !nx) UI.barnTab = 'out';
+    if (UI.barnTab !== 'in' && UI.barnTab !== 'up') UI.barnTab = 'out';
+    const up = UI.barnTab === 'up';
+    m.classList.toggle('upview', up);
+    $('.barn-top', m).style.display = nx && !up ? 'flex' : 'none';
+    const pic = $('.barn-pic', m); pic.innerHTML = ''; pic.appendChild(barnPic(S.barnLvl, 112));
+    $('.barn-head h2', m).textContent = up ? 'Barn Upgrade' : 'My Animals';
+    const tb = $('.barn-tabs', m); tb.innerHTML = '';
+    if (up) {
+      const back = el('button', 'obtn back', '‹ My Animals');
+      back.onclick = () => { IP.Audio.play('click'); UI.barnTab = 'out'; UI.renderBarn(); };
+      tb.appendChild(back);
+    } else for (const [id, label] of [['out', 'Outside'], ['in', 'Barn']]) {
+      const b = el('button', 'btab' + (id === UI.barnTab ? ' on' : ''), label);
+      b.onclick = () => { IP.Audio.play('click'); UI.barnTab = id; UI.barnPage = 0; UI.barnRename = null; UI.renderBarn(); };
+      tb.appendChild(b);
+    }
+    const body = $('.barn-body', m); body.innerHTML = '';
+    const L = $('.shop-arrow.left', m), R = $('.shop-arrow.right', m);
+    if (up) { L.style.visibility = R.style.visibility = 'hidden'; return renderUpgrades(m, body, S, nx); }
+    const outside = UI.barnTab === 'out';
+    const list = G.barnSort(outside ? S.objs.filter((o) => IP.ITEMS[o.id].cat === 'animal') : G.storedAnimals());
+    const per = 5, pages = Math.max(1, Math.ceil(list.length / per));
+    UI.barnPage = Math.max(0, Math.min(pages - 1, UI.barnPage));
+    L.style.visibility = UI.barnPage > 0 ? 'visible' : 'hidden';
+    R.style.visibility = UI.barnPage < pages - 1 ? 'visible' : 'hidden';
+    $('.total', m).innerHTML = outside ? `Total: ${G.animalCount()}/${G.barnCap()}` : `Total: ${list.length}`;
+    if (!list.length) { body.appendChild(el('div', 'empty', outside ? 'No animals on your island yet. Buy some in the shop, or move some out of the barn.' : 'The barn is empty. Move animals in to let them rest – their timers pause inside.')); return; }
+    for (const o of list.slice(UI.barnPage * per, UI.barnPage * per + per)) {
+      const it = IP.ITEMS[o.id];
+      const row = el('div', 'arow');
+      row.innerHTML = `<div class="a-pic"></div>
+        <div class="a-mid"><div class="a-name"></div>
+          <div class="a-lv" title="Experience: ${o.axp || 0} (level ${G.animalLevel(o)})"><span class="star">${G.animalLevel(o)}</span><div class="bar"><i style="width:${Math.max(6, Math.round(G.animalXpFrac(o) * 100))}%"></i></div></div></div>
+        <div class="hearts big">${heartsHtml(G.animalHearts(o))}</div>
+        <div class="a-btns"></div>`;
+      const p = $('.a-pic', row); p.appendChild(bigIcon('item', o.id, 70));
+      const timer = () => { p.title = (o.frozen != null ? 'Resting in the barn – paused at ' : 'Next harvest in ') + fmtLeft(G.animalLeft(o)); };
+      timer(); p.onmouseenter = timer;
+      if (!outside) p.appendChild(el('span', 'b-paused', '❚❚'));
+      const nameBox = $('.a-name', row), btns = $('.a-btns', row);
+      if (UI.barnRename === o.uid) {
+        // renaming: a text box with the painted yes / no buttons
+        nameBox.innerHTML = `<input class="b-name" maxlength="${IP.ANIMAL_NAME_MAX}" placeholder="${it.name}" aria-label="New name for this ${it.name.toLowerCase()}">`;
+        const inp = $('input', nameBox); inp.value = o.name || '';
+        inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') no.click(); };
+        const mk = (key, label, cls) => { const b = el('button', 'cbtn sm ' + cls); b.title = label; const im = uiImg(key); if (im) b.appendChild(im); else b.textContent = label; return b; };
+        const yes = mk('yes', 'Save name', 'yes'), no = mk('no', 'Cancel', 'no');
+        yes.onclick = () => { IP.Audio.play('click'); G.renameAnimal(o.uid, inp.value); G.save(); UI.barnRename = null; UI.renderBarn(); };
+        no.onclick = () => { IP.Audio.play('click'); UI.barnRename = null; UI.renderBarn(); };
+        btns.append(yes, no);
+        setTimeout(() => { inp.focus(); inp.select(); }, 0);
+      } else {
+        nameBox.textContent = G.animalName(o);
+        if (o.name) nameBox.appendChild(el('small', '', it.name));
+        const rn = el('button', 'obtn', 'Rename');
+        rn.onclick = () => { IP.Audio.play('click'); UI.barnRename = o.uid; UI.renderBarn(); };
+        const mv = el('button', 'obtn', 'Move');
+        mv.title = outside ? 'Move into the barn' : 'Move out onto the island';
+        let why = '';
+        if (outside && G.isReady(o)) why = `${G.animalName(o)} is ready to collect. Collect it first, then it can go into the barn.`;
+        else if (!outside && G.animalCount() >= G.barnCap()) why = `No room outside (${G.animalCount()}/${G.barnCap()}). Upgrade the barn or level up for more space.`;
+        if (why) { mv.classList.add('dis'); mv.dataset.tip = why; mv.removeAttribute('title'); }
+        mv.onclick = () => {
+          if (why) { IP.Audio.play('error'); UI.toast(why, 'info'); return; }
+          IP.Audio.play('click');
+          if (outside ? G.storeAnimal(o.uid) : G.releaseAnimal(o.uid)) UI.renderBarn();
+        };
+        btns.append(rn, mv);
+      }
+      body.appendChild(row);
+    }
+  };
+  function renderUpgrades(m, body, S, nx) {
+    $('.total', m).innerHTML = `Level ${S.barnLvl} → ${S.barnLvl + 1}`;
+    const pv = el('div', 'upbox');
+    const now = el('div', 'up-barn'), next = el('div', 'up-barn next');
+    now.appendChild(barnPic(S.barnLvl, 120)); now.appendChild(el('div', 'up-cap', `<b>${IP.BARN[S.barnLvl - 1].name}</b><br>+${IP.BARN_BONUS * S.barnLvl} animal slots`));
+    next.appendChild(barnPic(S.barnLvl + 1, 120, true)); next.appendChild(el('div', 'up-cap', `<b>${nx.name}</b><br>+${IP.BARN_BONUS * (S.barnLvl + 1)} animal slots`));
+    pv.append(now, el('div', 'up-arrow', '➜'), next);
+    body.appendChild(pv);
+    const grid = el('div', 'mat-grid');
+    for (const [k, mat] of Object.entries(IP.MATS)) {
+      const have = G.matCount(k), done = have >= nx.need;
+      const c = el('div', 'mcard' + (done ? ' done' : ''));
+      c.innerHTML = `<div class="mc-top">${mat.name}</div><div class="mc-pic"></div><div class="mc-count"><span class="star sm">★</span>${Math.min(have, nx.need)} of ${nx.need}</div>`;
+      $('.mc-pic', c).appendChild(bigIcon('res', 'mat_' + k, 54));
+      if (!done) {
+        const b = el('button', 'obtn buy', `Buy <i class="ic-pearl"></i>${mat.ducats}`);
+        b.title = `Buy 1 ${mat.name} for ${mat.ducats} Ducats`;
+        b.onclick = () => { IP.Audio.play('click'); if (G.buyMat(k)) UI.renderBarn(); };
+        c.appendChild(b);
+      }
+      grid.appendChild(c);
+    }
+    body.appendChild(grid);
+    if (G.canUpgradeBarn()) {
+      const pop = el('div', 'mat-pop');
+      pop.innerHTML = `<div class="mp-box"><p>Congratulations! You collected everything needed to upgrade your barn. Press <b>Redeem All</b> to build your ${nx.name}!</p></div>`;
+      const red = el('button', 'obtn big', 'Redeem All');
+      red.onclick = () => { IP.Audio.play('click'); if (G.upgradeBarn()) { UI.barnTab = G.barnNext() ? 'up' : 'out'; UI.renderBarn(); } };
+      $('.mp-box', pop).appendChild(red);
+      body.appendChild(pop);
+    }
+  }
+  // a small message box with just an OK button
+  UI.info = function (title, text) {
+    let root = $('#confirm-root');
+    if (!root) { root = el('div', 'confirm-root'); root.id = 'confirm-root'; document.body.appendChild(root); }
+    root.innerHTML = '';
+    const box = el('div', 'confirmbox');
+    box.innerHTML = `<button class="cx" title="Close">✕</button><h3>${title}</h3><p class="ctext">${text}</p><div class="crow"></div>`;
+    const close = () => { root.style.display = 'none'; root.innerHTML = ''; };
+    const ok = el('button', 'cbtn yes'); ok.title = 'OK'; const im = uiImg('yes'); if (im) ok.appendChild(im); else ok.textContent = 'OK';
+    ok.onclick = () => { IP.Audio.play('click'); close(); };
+    const x = $('.cx', box); const xi = uiImg('x'); if (xi) { x.textContent = ''; x.appendChild(xi); } x.onclick = ok.onclick;
+    $('.crow', box).append(ok);
+    root.appendChild(box);
+    root.onpointerdown = (e) => { if (e.target === root) close(); };
+    root.style.display = 'flex';
   };
 
   // ---------------- CUSTOMIZE ----------------
@@ -738,7 +1008,7 @@
             <li><b>Harvest</b> ripe crops before they wilt. Collect from <b>trees</b> and <b>animals</b> when they show fruit or a bubble.</li>
             <li><b>Sell</b> goods from the chest, or deliver <b>orders</b> for much better prices. Watch the <b>market buzz</b> for +40% items.</li>
             <li>Build a <b>Cooking Pot</b> (level 2) and cook recipes worth far more than their ingredients.</li>
-            <li>Comb the <b>beach</b> for shells, starfish, bottles and treasure. Green <b>Ducats</b> finish any timer instantly.</li>
+            <li>Comb the <b>beach</b> for shells, bottles, gems and treasure. Green <b>Ducats</b> finish any timer instantly.</li>
             <li><b>Expand</b> your island and upgrade your <b>barn</b> as you level up.</li>
           </ul>
           <h3>Controls</h3>
@@ -751,14 +1021,80 @@
   };
 
   // ---------------- confirm / level up ----------------
+  // yes / no question on top of whatever is open (a window underneath stays open)
   UI.confirm = function (text, onYes) {
-    openModal('confirm', 'Are you sure?', null, (mb) => {
-      mb.innerHTML = `<p class="ctext">${text}</p><div class="crow"></div>`;
-      const y = el('button', 'btn green', 'Yes'), n = el('button', 'btn grey', 'No');
-      y.onclick = () => { UI.closeModal(); onYes(); };
-      n.onclick = () => UI.closeModal();
-      $('.crow', mb).append(y, n);
-    });
+    let root = $('#confirm-root');
+    if (!root) { root = el('div', 'confirm-root'); root.id = 'confirm-root'; document.body.appendChild(root); }
+    root.innerHTML = '';
+    const box = el('div', 'confirmbox');
+    box.innerHTML = `<button class="cx" title="Close">✕</button><h3>Are you sure?</h3><p class="ctext">${text}</p><div class="crow"></div>`;
+    const close = () => { root.style.display = 'none'; root.innerHTML = ''; };
+    const mk = (key, label, cls) => { const b = el('button', 'cbtn ' + cls); b.title = label; const im = uiImg(key); if (im) b.appendChild(im); else b.textContent = label; return b; };
+    const y = mk('yes', 'Yes', 'yes'), n = mk('no', 'No', 'no');
+    y.onclick = () => { IP.Audio.play('click'); close(); onYes(); };
+    n.onclick = () => { IP.Audio.play('click'); close(); };
+    const x = $('.cx', box); const xi = uiImg('x'); if (xi) { x.textContent = ''; x.appendChild(xi); } x.onclick = n.onclick;
+    $('.crow', box).append(y, n);
+    root.appendChild(box);
+    root.onpointerdown = (e) => { if (e.target === root) close(); };
+    root.style.display = 'flex';
+    IP.Audio.play('open');
+  };
+
+  // ---------------- intro (plays while the island loads; click or any key skips) ----------------
+  // The title drops in under the painted sun, then the view sinks past the sky, the gulls and a little island on the
+  // horizon, down into the sea, and the island fades in. All drawn here; the beats follow References/intro-ip.mp4.
+  UI.playIntro = function (ready) {
+    const box = el('div', 'ipintro');
+    const palm = (flip) => `<svg class="ip-palm${flip ? ' f' : ''}" viewBox="0 0 120 160"><path d="M62 158 C58 120 60 80 70 46" fill="none" stroke="#7a4a1e" stroke-width="10" stroke-linecap="round"/><path d="M62 158 C58 120 60 80 70 46" fill="none" stroke="#b5793a" stroke-width="5" stroke-linecap="round"/>
+      <g stroke="#2a5a12" stroke-width="3" stroke-linejoin="round"><path d="M70 46 C50 30 24 32 6 50 C30 42 50 46 70 46Z" fill="#5cb82a"/><path d="M70 46 C80 24 104 16 118 26 C98 28 84 36 70 46Z" fill="#6cc834"/><path d="M70 46 C60 20 40 6 22 8 C42 16 56 28 70 46Z" fill="#4fa824"/><path d="M70 46 C92 40 110 52 116 74 C100 60 86 52 70 46Z" fill="#5cb82a"/></g>
+      <circle cx="66" cy="50" r="6" fill="#8a5424" stroke="#3a2414" stroke-width="2"/><circle cx="75" cy="52" r="6" fill="#9a6230" stroke="#3a2414" stroke-width="2"/></svg>`;
+    const isle = `<svg class="ip-isle" viewBox="0 0 220 90"><ellipse cx="110" cy="74" rx="104" ry="14" fill="#7fe0e8" opacity=".7"/><path d="M14 74 C40 58 70 52 110 52 C150 52 180 58 206 74 Z" fill="#f3d58a"/>
+      <path d="M40 66 C56 36 86 28 112 30 C142 32 166 44 178 66 Z" fill="#5fb52e" stroke="#3f8a1e" stroke-width="3"/>
+      <path d="M120 40 h30 v22 h-30z" fill="#c99a52" stroke="#6a4422" stroke-width="3"/><path d="M114 42 L135 24 L156 42 Z" fill="#8fc23a" stroke="#4f7a1e" stroke-width="3" stroke-linejoin="round"/><rect x="131" y="48" width="9" height="14" fill="#6a4422"/>
+      <path d="M78 64 C76 50 78 38 84 28" fill="none" stroke="#8a5424" stroke-width="5" stroke-linecap="round"/><g fill="#4fa824" stroke="#2a5a12" stroke-width="2"><path d="M84 28 C74 20 60 22 52 32 C64 28 74 28 84 28Z"/><path d="M84 28 C90 16 104 14 112 20 C100 20 92 24 84 28Z"/><path d="M84 28 C96 26 106 34 108 46 C100 38 92 32 84 28Z"/></g></svg>`;
+    const gull = '<svg class="ip-gull" viewBox="0 0 40 16"><path d="M2 12 Q11 2 20 10 Q29 2 38 12" fill="none" stroke="#2c5a8a" stroke-width="3" stroke-linecap="round"/></svg>';
+    box.innerHTML = `<div class="ip-world">
+        <div class="ip-sky"></div>
+        <div class="ip-title"><div class="ip-sun"></div><div class="ip-words">${palm(false)}<span class="ip-l1">Island</span><span class="ip-l2">Paradise</span>${palm(true)}</div></div>
+        <div class="ip-cloud c1"></div><div class="ip-cloud c2"></div><div class="ip-cloud c3"></div><div class="ip-cloud c4"></div>
+        <div class="ip-gulls">${gull}${gull}</div>
+        <div class="ip-sea"><div class="ip-glint g1"></div><div class="ip-glint g2"></div><div class="ip-glint g3"></div></div>
+        ${isle}
+      </div><div class="ip-skip">Click to skip</div>`;
+    const sun = $('.ip-sun', box), rays = uiImg('sun_rays', 'sun-rays'), face = uiImg('sun_face', 'sun-face');
+    if (rays && face) sun.append(rays, face); else sun.classList.add('plain');
+    document.body.appendChild(box);
+    let done = false, playing = true;
+    const finish = () => {
+      if (done) return; done = true;
+      box.classList.add('out'); setTimeout(() => box.remove(), 700);
+      window.removeEventListener('keydown', skip, true);
+    };
+    const tryFinish = () => { if (!playing) Promise.resolve(ready).then(finish); };
+    const skip = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } playing = false; box.classList.add('fast'); tryFinish(); };
+    box.addEventListener('pointerdown', skip);
+    window.addEventListener('keydown', skip, true);
+    setTimeout(() => { playing = false; tryFinish(); }, 7200);
+  };
+
+  // loading spinner: the painted sun with its rays turning
+  UI.showLoader = function (text) {
+    let l = $('#loader');
+    if (!l) {
+      l = el('div', 'loader'); l.id = 'loader';
+      const sun = el('div', 'sunspin');
+      const rays = uiImg('sun_rays', 'sun-rays'), face = uiImg('sun_face', 'sun-face');
+      if (rays && face) sun.append(rays, face); else sun.classList.add('plain');
+      l.append(sun, el('div', 'ltext', ''));
+      document.body.appendChild(l);
+    }
+    $('.ltext', l).textContent = text || 'Loading…';
+    l.classList.remove('out'); l.style.display = 'flex';
+  };
+  UI.hideLoader = function () {
+    const l = $('#loader'); if (!l) return;
+    l.classList.add('out'); setTimeout(() => { if (l.classList.contains('out')) l.style.display = 'none'; }, 450);
   };
   UI.levelUp = function (lvl, bonus) {
     IP.Audio.play('levelup');

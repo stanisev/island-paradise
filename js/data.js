@@ -93,16 +93,20 @@ window.IP = window.IP || {};
     barn: { name: 'Barn', cat: 'building', cost: 0, lvl: 1, zone: 'grass', size: 2, unique: true, desc: 'Houses your animals.' },
     pot: { name: 'Cooking Pot', cat: 'building', cost: 250, lvl: 2, zone: 'land', desc: 'Cook recipes from your cookbook.' },
 
-    hibiscus: { name: 'Hibiscus', cat: 'decor', cost: 15, lvl: 1, zone: 'grass', desc: 'Red tropical blooms.' },
+    rose_pot: { name: 'Potted Roses', cat: 'decor', cost: 15, lvl: 1, zone: 'land', desc: 'A round little rose tree in a clay pot.' },
+    marigolds: { name: 'Marigolds', cat: 'decor', cost: 12, lvl: 1, zone: 'grass', desc: 'Sunny orange blooms in a leafy clump.' },
     sunflowers: { name: 'Sunflowers', cat: 'decor', cost: 18, lvl: 1, zone: 'grass', desc: 'Always facing the sun.' },
     orchids: { name: 'Pink Moth Orchid', cat: 'decor', cost: 22, lvl: 2, zone: 'land', desc: 'Phalaenopsis: arching sprays of pink blooms.' },
     anthurium: { name: 'Red Anthurium', cat: 'decor', cost: 20, lvl: 1, zone: 'land', desc: 'Flamingo flower: glossy red hearts with a yellow spike.' },
     fern: { name: 'Tropical Fern', cat: 'decor', cost: 12, lvl: 1, zone: 'land', desc: 'Lush green fronds.' },
     bird_paradise: { name: 'Bird of Paradise', cat: 'decor', cost: 30, lvl: 3, zone: 'grass', desc: 'Orange flower shaped like a bird.' },
-    bamboo_fence: { name: 'Bamboo Fence', cat: 'decor', cost: 8, lvl: 1, zone: 'land', desc: 'Neat rustic fencing.' },
+    wood_fence: { name: 'Wooden Fence', cat: 'decor', cost: 10, lvl: 1, zone: 'land', walk: true, pen: true, desc: 'Pen your animals in: they can\'t get past it. Pieces join up on their own, corners too.' },
     stone_path: { name: 'Stone Path', cat: 'decor', cost: 5, lvl: 1, zone: 'land', walk: true, flat: true, desc: 'Stepping stones.' },
     umbrella: { name: 'Beach Umbrella', cat: 'decor', cost: 40, lvl: 1, zone: 'land', desc: 'Shade on a sunny day.' },
-    beach_chair: { name: 'Beach Chair', cat: 'decor', cost: 45, lvl: 1, zone: 'land', desc: 'Kick back and relax.' },
+    beach_chair: { name: 'Sun Lounger', cat: 'decor', cost: 45, lvl: 1, zone: 'land', desc: 'Striped deck chair. Kick back and relax.' },
+    chopping_stump: { name: 'Chopping Block', cat: 'decor', cost: 35, lvl: 1, zone: 'land', desc: 'An axe in a log, with a pile of coconuts.' },
+    conch_shell: { name: 'Conch Shell', cat: 'decor', cost: 15, lvl: 1, zone: 'land', desc: 'Hold it to your ear to hear the sea.' },
+    daisies: { name: 'Daisies', cat: 'decor', cost: 10, lvl: 1, zone: 'land', desc: 'A cheerful clump of white daisies.' },
     tiki_torch: { name: 'Tiki Torch', cat: 'decor', cost: 30, lvl: 1, zone: 'land', desc: 'Flickers all day long.' },
     campfire: { name: 'Campfire', cat: 'decor', cost: 50, lvl: 1, zone: 'land', desc: 'Crackling stone fire pit.' },
     crates: { name: 'Crates', cat: 'decor', cost: 25, lvl: 1, zone: 'land', desc: 'Stacked wooden crates.' },
@@ -123,19 +127,23 @@ window.IP = window.IP || {};
   };
 
   // ---------- Cookbook ----------
+  // learn: coins to learn the recipe once its level is reached (0 = known from the start)
+  // a recipe earns stars as it is cooked: 1 star at 1 dish, 2 at 5, 3 at 15
+  IP.RECIPE_STARS = [1, 5, 15];
+  IP.FAST_COOK = 3 * MIN; // the cookbook's Fast tab: dishes ready in this time or less
   IP.RECIPES = [
-    { id: 'jam', lvl: 2, time: 1 * MIN, xp: 8, needs: { raspberry: 4 } },
-    { id: 'onion_soup', lvl: 3, time: 2 * MIN, xp: 10, needs: { onion: 3, egg: 1 } },
-    { id: 'stew', lvl: 4, time: 3 * MIN, xp: 12, needs: { cabbage: 2, onion: 2 } },
-    { id: 'omelette', lvl: 4, time: 3 * MIN, xp: 15, needs: { truffle: 1, egg: 2 } },
-    { id: 'baked_egg', lvl: 5, time: 2 * MIN, xp: 12, needs: { egg: 2, tomato: 1 } },
-    { id: 'fruit_salad', lvl: 6, time: 3 * MIN, xp: 14, needs: { banana: 2, orange: 1, mango: 1 } },
-    { id: 'corn_bread', lvl: 6, time: 4 * MIN, xp: 16, needs: { corn: 3, egg: 1, milk: 1 } },
-    { id: 'colada', lvl: 7, time: 4 * MIN, xp: 18, needs: { pineapple: 1, coconut: 2, milk: 1 } },
-    { id: 'lemonade', lvl: 8, time: 2 * MIN, xp: 14, needs: { lemon: 3, sugarcane: 1 } },
-    { id: 'pumpkin_pie', lvl: 8, time: 6 * MIN, xp: 22, needs: { pumpkin: 1, egg: 2, sugarcane: 1 } },
-    { id: 'ice_cream', lvl: 10, time: 8 * MIN, xp: 28, needs: { vanilla: 1, milk: 2, sugarcane: 2 } },
-    { id: 'choc_cake', lvl: 10, time: 10 * MIN, xp: 32, needs: { cocoa: 2, egg: 2, milk: 1, sugarcane: 1 } },
+    { id: 'jam', learn: 0, lvl: 2, time: 1 * MIN, xp: 8, needs: { raspberry: 4 } },
+    { id: 'onion_soup', learn: 120, lvl: 3, time: 2 * MIN, xp: 10, needs: { onion: 3, egg: 1 } },
+    { id: 'stew', learn: 180, lvl: 4, time: 3 * MIN, xp: 12, needs: { cabbage: 2, onion: 2 } },
+    { id: 'omelette', learn: 220, lvl: 4, time: 3 * MIN, xp: 15, needs: { truffle: 1, egg: 2 } },
+    { id: 'baked_egg', learn: 250, lvl: 5, time: 2 * MIN, xp: 12, needs: { egg: 2, tomato: 1 } },
+    { id: 'fruit_salad', learn: 320, lvl: 6, time: 3 * MIN, xp: 14, needs: { banana: 2, orange: 1, mango: 1 } },
+    { id: 'corn_bread', learn: 350, lvl: 6, time: 4 * MIN, xp: 16, needs: { corn: 3, egg: 1, milk: 1 } },
+    { id: 'colada', learn: 420, lvl: 7, time: 4 * MIN, xp: 18, needs: { pineapple: 1, coconut: 2, milk: 1 } },
+    { id: 'lemonade', learn: 450, lvl: 8, time: 2 * MIN, xp: 14, needs: { lemon: 3, sugarcane: 1 } },
+    { id: 'pumpkin_pie', learn: 520, lvl: 8, time: 6 * MIN, xp: 22, needs: { pumpkin: 1, egg: 2, sugarcane: 1 } },
+    { id: 'ice_cream', learn: 700, lvl: 10, time: 8 * MIN, xp: 28, needs: { vanilla: 1, milk: 2, sugarcane: 2 } },
+    { id: 'choc_cake', learn: 800, lvl: 10, time: 10 * MIN, xp: 32, needs: { cocoa: 2, egg: 2, milk: 1, sugarcane: 1 } },
   ];
 
   // ---------- Island expansion ----------
@@ -154,13 +162,25 @@ window.IP = window.IP || {};
     { name: 'Island Paradise', r: 17.8, cost: 28000, lvl: 16 },
   ];
 
+  // Barn levels: each level lifts the animal limit by 2 above the normal limit for the player's level.
+  // Upgrades cost building materials (bought with Ducats in the shop's Buildings tab, or found on the beach).
   IP.BARN = [
-    { name: 'Driftwood Shack', cap: 4, cost: 0, lvl: 1 },
-    { name: 'Palm Leaf Barn', cap: 8, cost: 300, lvl: 3 },
-    { name: 'Timber Barn', cap: 12, cost: 800, lvl: 5 },
-    { name: 'Big Red Barn', cap: 18, cost: 2000, lvl: 8 },
-    { name: 'Grand Barn', cap: 26, cost: 4500, lvl: 11 },
+    { name: 'Driftwood Shack', need: 0 },
+    { name: 'Thatched Barn', need: 8 },
+    { name: 'Sunny Barn', need: 10 },
+    { name: 'Patchwork Barn', need: 12 },
+    { name: 'Big Red Barn', need: 14 },
   ];
+  IP.BARN_BONUS = 2; // extra animal slots per barn level
+  IP.baseAnimalLimit = (lvl) => 3 + lvl; // normal animal limit for a player level
+  IP.MATS = {
+    nails: { name: 'Nails', ducats: 15 },
+    leaf: { name: 'Giant Leaves', ducats: 15 },
+    paint: { name: 'Natural Paints', ducats: 15 },
+    rope: { name: 'Ropes', ducats: 15 },
+    wood: { name: 'Logs', ducats: 15 },
+  };
+  IP.ANIMAL_NAME_MAX = 30;
 
   IP.NPCS = [
     { name: 'Captain Barnaby', col: '#2b5d9b' },
@@ -189,6 +209,6 @@ window.IP = window.IP || {};
     { text: 'Build a Cooking Pot', ev: 'buy:pot', n: 1, coins: 80, xp: 20, hint: 'Shop → Buildings (level 2).' },
     { text: 'Cook a dish', ev: 'cook', n: 1, coins: 80, xp: 20, hint: 'Click your pot to open the cookbook.' },
     { text: 'Expand your island', ev: 'expand', n: 1, coins: 120, xp: 30, hint: 'Shop → Expand.' },
-    { text: 'Upgrade your barn', ev: 'barn', n: 1, coins: 150, xp: 30, hint: 'Click the barn.' },
+    { text: 'Rest an animal in the barn', ev: 'barn_in', n: 1, coins: 150, xp: 30, hint: 'Click the barn and press Move in, or pick an animal up with the Move tool and press the Barn button.' },
   ];
 })(window.IP);

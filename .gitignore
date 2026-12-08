@@ -6,6 +6,10 @@ References/IP_Chicken.webp
 References/Raspberry.webp
 References/sheep.webp
 References/treatmill-font/
+# screenshots of the original game's menus, used only as layout references
+References/barn-ui-design-1.png
+References/barn-upgrade-design-1.png
+References/cooking-ui-design.png
 # temporary files from tools/
 *.tmp.png
 *.raw

@@ -116,16 +116,19 @@
       if (!IP.inGrid(c, r) || G.tile(c, r) < 2) return false;
       if (G.pendingPlow && G.pendingPlow.has(r * IP.N + c)) return false;
       const blk = G.objAt(c, r);
-      return !blk || (IP.ITEMS[blk.id].walk && IP.ITEMS[blk.id].cat !== 'farm');
+      return !blk || (IP.ITEMS[blk.id].walk && IP.ITEMS[blk.id].cat !== 'farm' && !IP.ITEMS[blk.id].pen); // fences keep animals in
     }
     function lineOk(c0, r0, c1, r1) {
       const n = Math.ceil(Math.hypot(c1 - c0, r1 - r0) * 24);
-      let sc = Math.round(c0), sr = Math.round(r0);
+      let sc = Math.round(c0), sr = Math.round(r0), pc = sc, pr = sr;
       for (let i = 1; i <= n; i++) {
         const c = Math.round(c0 + (c1 - c0) * i / n), r = Math.round(r0 + (r1 - r0) * i / n);
         if (c === sc && r === sr) continue; // still on the starting tile
         sc = -1;
         if (!animalOk(c, r)) return false;
+        // a diagonal step may not slip between two fence pieces that touch at a corner
+        if (c !== pc && r !== pr && (!animalOk(pc, r) || !animalOk(c, pr))) return false;
+        pc = c; pr = r;
       }
       return true;
     }
