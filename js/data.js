@@ -1,0 +1,194 @@
+// Island Paradise — game data (all values are original balancing for this build)
+window.IP = window.IP || {};
+
+(function (IP) {
+  const MIN = 60;
+
+  // ---------- Resources (things that live in the inventory) ----------
+  // kind: crop | fruit | animal | dish | find
+  IP.RES = {
+    raspberry: { name: 'Raspberries', desc: 'Sweet berries on a thorny little bush.', price: 9, kind: 'crop' },
+    onion: { name: 'Onions', desc: 'Crisp onions. No tears, promise.', price: 11, kind: 'crop' },
+    cabbage: { name: 'Cabbage', desc: 'Big leafy heads for hearty stews.', price: 17, kind: 'crop' },
+    beans: { name: 'Green Beans', desc: 'Climbing vines full of crunchy pods.', price: 12, kind: 'crop' },
+    corn: { name: 'Corn', desc: 'Sweet wonderful corn.', price: 14, kind: 'crop' },
+    tomato: { name: 'Tomatoes', desc: 'Sun-ripened and juicy.', price: 17, kind: 'crop' },
+    pineapple: { name: 'Pineapple', desc: 'A spiky crown and a golden heart.', price: 36, kind: 'crop' },
+    pumpkin: { name: 'Pumpkin', desc: 'Round, orange and pie-ready.', price: 45, kind: 'crop' },
+    sugarcane: { name: 'Sugarcane', desc: 'Tall canes full of sweetness.', price: 20, kind: 'crop' },
+    vanilla: { name: 'Vanilla', desc: 'Rare orchids with fragrant pods.', price: 90, kind: 'crop' },
+
+    coconut: { name: 'Coconut', price: 14, kind: 'fruit' },
+    banana: { name: 'Bananas', price: 10, kind: 'fruit' },
+    orange: { name: 'Oranges', price: 13, kind: 'fruit' },
+    lemon: { name: 'Lemons', price: 14, kind: 'fruit' },
+    apple: { name: 'Apples', price: 15, kind: 'fruit' },
+    mango: { name: 'Mangoes', price: 20, kind: 'fruit' },
+    papaya: { name: 'Papaya', price: 25, kind: 'fruit' },
+    cocoa: { name: 'Cocoa Pods', price: 45, kind: 'fruit' },
+
+    egg: { name: 'Eggs', price: 18, kind: 'animal' },
+    duck_egg: { name: 'Duck Eggs', price: 15, kind: 'animal' },
+    truffle: { name: 'Truffles', price: 50, kind: 'animal' },
+    milk: { name: 'Milk', price: 45, kind: 'animal' },
+    goat_milk: { name: 'Goat Milk', price: 38, kind: 'animal' },
+    wool: { name: 'Wool', price: 40, kind: 'animal' },
+    feather: { name: 'Parrot Feather', price: 60, kind: 'animal' },
+
+    jam: { name: 'Raspberry Jam', price: 60, kind: 'dish' },
+    onion_soup: { name: 'Onion Soup', price: 80, kind: 'dish' },
+    stew: { name: 'Cabbage Stew', price: 100, kind: 'dish' },
+    omelette: { name: 'Truffle Omelette', price: 170, kind: 'dish' },
+    baked_egg: { name: 'Baked Eggs', price: 95, kind: 'dish' },
+    fruit_salad: { name: 'Fruit Salad', price: 115, kind: 'dish' },
+    corn_bread: { name: 'Corn Bread', price: 150, kind: 'dish' },
+    colada: { name: 'Coconut Colada', price: 180, kind: 'dish' },
+    lemonade: { name: 'Lemonade', price: 120, kind: 'dish' },
+    pumpkin_pie: { name: 'Pumpkin Pie', price: 230, kind: 'dish' },
+    ice_cream: { name: 'Vanilla Ice Cream', price: 340, kind: 'dish' },
+    choc_cake: { name: 'Chocolate Cake', price: 420, kind: 'dish' },
+  };
+
+  // ---------- Crops ----------
+  // look: drawing hints used by art.js
+  IP.CROPS = {
+    raspberry: { name: 'Raspberry Bush', seed: 10, time: 45, yield: 2, xp: 4, lvl: 1, look: 'bush', leaf: '#4f9e2c', fruit: '#e0245e' },
+    onion: { name: 'Onion', seed: 12, time: 90, yield: 2, xp: 5, lvl: 1, look: 'bulb', leaf: '#6fbf3a', fruit: '#f4e3b5' },
+    cabbage: { name: 'Cabbage', seed: 18, time: 3 * MIN, yield: 2, xp: 7, lvl: 2, look: 'head', leaf: '#8fd14f', fruit: '#b9ea7a' },
+    beans: { name: 'Bean Plant', seed: 22, time: 5 * MIN, yield: 3, xp: 9, lvl: 3, look: 'vine', leaf: '#3f9a33', fruit: '#86d23a' },
+    corn: { name: 'Corn', seed: 25, time: 8 * MIN, yield: 3, xp: 11, lvl: 4, look: 'stalk', leaf: '#5aae2e', fruit: '#ffd23f' },
+    tomato: { name: 'Tomato', seed: 30, time: 12 * MIN, yield: 3, xp: 14, lvl: 5, look: 'vine', leaf: '#3c8f2b', fruit: '#ec3b2a' },
+    pineapple: { name: 'Pineapple Plant', seed: 45, time: 20 * MIN, yield: 2, xp: 18, lvl: 6, look: 'pine', leaf: '#3f8f3a', fruit: '#f5b82e' },
+    pumpkin: { name: 'Pumpkin', seed: 55, time: 30 * MIN, yield: 2, xp: 22, lvl: 7, look: 'ground', leaf: '#4c9b2f', fruit: '#f58a1f' },
+    sugarcane: { name: 'Sugarcane', seed: 40, time: 45 * MIN, yield: 4, xp: 26, lvl: 8, look: 'cane', leaf: '#8ccf3c', fruit: '#c9e27a' },
+    vanilla: { name: 'Vanilla Orchid', seed: 80, time: 60 * MIN, yield: 2, xp: 35, lvl: 10, look: 'orchid', leaf: '#3e8a3a', fruit: '#fff4c9' },
+  };
+
+  // ---------- Placeable items ----------
+  // cat: tree | animal | decor | building | farm
+  // zone: grass | land (grass or sand) | sand | water
+  IP.ITEMS = {
+    plot: { name: 'Farm Plot', cat: 'farm', cost: 15, lvl: 1, zone: 'grass', walk: true, desc: 'Tilled soil, ready for seeds.' },
+
+    palm: { name: 'Coconut Palm', cat: 'tree', cost: 60, lvl: 1, zone: 'land', produce: { res: 'coconut', n: 2, time: 3 * MIN, xp: 6 }, desc: 'Drops fresh coconuts.' },
+    banana_tree: { name: 'Banana Tree', cat: 'tree', cost: 90, lvl: 2, zone: 'land', produce: { res: 'banana', n: 3, time: 4 * MIN, xp: 7 }, desc: 'Big leaves, sweet bunches.' },
+    orange_tree: { name: 'Orange Tree', cat: 'tree', cost: 120, lvl: 3, zone: 'grass', produce: { res: 'orange', n: 3, time: 5 * MIN, xp: 8 }, desc: 'Juicy island oranges.' },
+    lemon_tree: { name: 'Lemon Tree', cat: 'tree', cost: 130, lvl: 4, zone: 'grass', produce: { res: 'lemon', n: 3, time: 6 * MIN, xp: 9 }, desc: 'Bright and zesty.' },
+    apple_tree: { name: 'Apple Tree', cat: 'tree', cost: 150, lvl: 5, zone: 'grass', produce: { res: 'apple', n: 3, time: 7 * MIN, xp: 10 }, desc: 'Shiny red apples.' },
+    mango_tree: { name: 'Mango Tree', cat: 'tree', cost: 200, lvl: 6, zone: 'land', produce: { res: 'mango', n: 3, time: 9 * MIN, xp: 12 }, desc: 'Golden tropical mangoes.' },
+    papaya_tree: { name: 'Papaya Tree', cat: 'tree', cost: 260, lvl: 8, zone: 'land', produce: { res: 'papaya', n: 3, time: 12 * MIN, xp: 15 }, desc: 'Fruit hangs right off the trunk.' },
+    cocoa_tree: { name: 'Cocoa Tree', cat: 'tree', cost: 320, lvl: 9, zone: 'grass', produce: { res: 'cocoa', n: 2, time: 15 * MIN, xp: 18 }, desc: 'Pods for chocolate.' },
+    jungle_tree: { name: 'Jungle Tree', cat: 'tree', cost: 35, lvl: 1, zone: 'grass', desc: 'A leafy shade tree.' },
+    bamboo: { name: 'Bamboo Grove', cat: 'tree', cost: 30, lvl: 2, zone: 'grass', desc: 'Lime-green stalks.' },
+
+    chicken: { name: 'Chicken', cat: 'animal', cost: 80, lvl: 1, zone: 'grass', walk: true, produce: { res: 'egg', n: 1, time: 2 * MIN, xp: 5 }, desc: 'Lays an egg every couple of minutes.' },
+    duck: { name: 'Duck', cat: 'animal', cost: 100, lvl: 2, zone: 'land', walk: true, produce: { res: 'duck_egg', n: 2, time: 4 * MIN, xp: 6 }, desc: 'Happy on sand or grass.' },
+    pig: { name: 'Pig', cat: 'animal', cost: 140, lvl: 2, zone: 'grass', walk: true, produce: { res: 'truffle', n: 1, time: 5 * MIN, xp: 9 }, desc: 'Sniffs out truffles.' },
+    cow: { name: 'Cow', cat: 'animal', cost: 220, lvl: 3, zone: 'grass', walk: true, produce: { res: 'milk', n: 1, time: 6 * MIN, xp: 10 }, desc: 'Fresh island milk.' },
+    sheep: { name: 'Sheep', cat: 'animal', cost: 180, lvl: 4, zone: 'grass', walk: true, produce: { res: 'wool', n: 1, time: 5 * MIN, xp: 9 }, desc: 'Fluffy wool to sell.' },
+    goat: { name: 'Goat', cat: 'animal', cost: 200, lvl: 5, zone: 'land', walk: true, produce: { res: 'goat_milk', n: 2, time: 7 * MIN, xp: 11 }, desc: 'Climbs anything.' },
+    parrot: { name: 'Parrot', cat: 'animal', cost: 260, lvl: 6, zone: 'land', walk: true, produce: { res: 'feather', n: 1, time: 8 * MIN, xp: 12 }, desc: 'Drops bright feathers.' },
+    alpaca: { name: 'Alpaca', cat: 'animal', cost: 350, lvl: 7, zone: 'grass', walk: true, produce: { res: 'wool', n: 2, time: 8 * MIN, xp: 14 }, desc: 'Twice the wool, twice the fluff.' },
+
+    barn: { name: 'Barn', cat: 'building', cost: 0, lvl: 1, zone: 'grass', size: 2, unique: true, desc: 'Houses your animals.' },
+    pot: { name: 'Cooking Pot', cat: 'building', cost: 250, lvl: 2, zone: 'land', desc: 'Cook recipes from your cookbook.' },
+
+    hibiscus: { name: 'Hibiscus', cat: 'decor', cost: 15, lvl: 1, zone: 'grass', desc: 'Red tropical blooms.' },
+    sunflowers: { name: 'Sunflowers', cat: 'decor', cost: 18, lvl: 1, zone: 'grass', desc: 'Always facing the sun.' },
+    orchids: { name: 'Pink Moth Orchid', cat: 'decor', cost: 22, lvl: 2, zone: 'land', desc: 'Phalaenopsis: arching sprays of pink blooms.' },
+    anthurium: { name: 'Red Anthurium', cat: 'decor', cost: 20, lvl: 1, zone: 'land', desc: 'Flamingo flower: glossy red hearts with a yellow spike.' },
+    fern: { name: 'Tropical Fern', cat: 'decor', cost: 12, lvl: 1, zone: 'land', desc: 'Lush green fronds.' },
+    bird_paradise: { name: 'Bird of Paradise', cat: 'decor', cost: 30, lvl: 3, zone: 'grass', desc: 'Orange flower shaped like a bird.' },
+    bamboo_fence: { name: 'Bamboo Fence', cat: 'decor', cost: 8, lvl: 1, zone: 'land', desc: 'Neat rustic fencing.' },
+    stone_path: { name: 'Stone Path', cat: 'decor', cost: 5, lvl: 1, zone: 'land', walk: true, flat: true, desc: 'Stepping stones.' },
+    umbrella: { name: 'Beach Umbrella', cat: 'decor', cost: 40, lvl: 1, zone: 'land', desc: 'Shade on a sunny day.' },
+    beach_chair: { name: 'Beach Chair', cat: 'decor', cost: 45, lvl: 1, zone: 'land', desc: 'Kick back and relax.' },
+    tiki_torch: { name: 'Tiki Torch', cat: 'decor', cost: 30, lvl: 1, zone: 'land', desc: 'Flickers all day long.' },
+    campfire: { name: 'Campfire', cat: 'decor', cost: 50, lvl: 1, zone: 'land', desc: 'Crackling stone fire pit.' },
+    crates: { name: 'Crates', cat: 'decor', cost: 25, lvl: 1, zone: 'land', desc: 'Stacked wooden crates.' },
+    barrels: { name: 'Barrels', cat: 'decor', cost: 30, lvl: 1, zone: 'land', desc: 'Old supply barrels.' },
+    teddy: { name: 'Teddy Bear', cat: 'decor', cost: 75, lvl: 2, zone: 'land', desc: 'Washed ashore, still cuddly.' },
+    sandcastle: { name: 'Sandcastle', cat: 'decor', cost: 35, lvl: 2, zone: 'sand', desc: 'Built to last (until the tide).' },
+    boat_shelter: { name: 'Wrecked Boat', cat: 'decor', cost: 150, lvl: 1, zone: 'land', desc: 'An old upturned boat, now a cosy hut.' },
+    hammock: { name: 'Hammock', cat: 'decor', cost: 120, lvl: 3, zone: 'land', desc: 'Swing between two posts.' },
+    water_urn: { name: 'Water Urn', cat: 'decor', cost: 90, lvl: 3, zone: 'land', desc: 'Painted clay water jar.' },
+    stove: { name: 'Iron Stove', cat: 'decor', cost: 140, lvl: 4, zone: 'land', desc: 'A sturdy pot-bellied stove.' },
+    tiki_statue: { name: 'Totem Pole', cat: 'decor', cost: 200, lvl: 4, zone: 'land', desc: 'Bird, monkey and bull carved in island wood.' },
+    flag: { name: 'Island Flag', cat: 'decor', cost: 60, lvl: 3, zone: 'land', desc: 'Claim your paradise.' },
+    well: { name: 'Stone Well', cat: 'decor', cost: 180, lvl: 5, zone: 'grass', desc: 'Cool, fresh water.' },
+    chest: { name: 'Treasure Chest', cat: 'decor', cost: 250, lvl: 5, zone: 'land', desc: 'Gold not included.' },
+    rowboat: { name: 'Rowboat', cat: 'decor', cost: 160, lvl: 3, zone: 'water', desc: 'Bobs in the shallows.' },
+    lighthouse: { name: 'Lighthouse', cat: 'decor', cost: 1200, lvl: 9, zone: 'sand', desc: 'Guides ships home at night.' },
+    pirate_ship: { name: 'Pirate Ship', cat: 'decor', cost: 900, lvl: 8, zone: 'water', desc: 'Anchored, arr!' },
+  };
+
+  // ---------- Cookbook ----------
+  IP.RECIPES = [
+    { id: 'jam', lvl: 2, time: 1 * MIN, xp: 8, needs: { raspberry: 4 } },
+    { id: 'onion_soup', lvl: 3, time: 2 * MIN, xp: 10, needs: { onion: 3, egg: 1 } },
+    { id: 'stew', lvl: 4, time: 3 * MIN, xp: 12, needs: { cabbage: 2, onion: 2 } },
+    { id: 'omelette', lvl: 4, time: 3 * MIN, xp: 15, needs: { truffle: 1, egg: 2 } },
+    { id: 'baked_egg', lvl: 5, time: 2 * MIN, xp: 12, needs: { egg: 2, tomato: 1 } },
+    { id: 'fruit_salad', lvl: 6, time: 3 * MIN, xp: 14, needs: { banana: 2, orange: 1, mango: 1 } },
+    { id: 'corn_bread', lvl: 6, time: 4 * MIN, xp: 16, needs: { corn: 3, egg: 1, milk: 1 } },
+    { id: 'colada', lvl: 7, time: 4 * MIN, xp: 18, needs: { pineapple: 1, coconut: 2, milk: 1 } },
+    { id: 'lemonade', lvl: 8, time: 2 * MIN, xp: 14, needs: { lemon: 3, sugarcane: 1 } },
+    { id: 'pumpkin_pie', lvl: 8, time: 6 * MIN, xp: 22, needs: { pumpkin: 1, egg: 2, sugarcane: 1 } },
+    { id: 'ice_cream', lvl: 10, time: 8 * MIN, xp: 28, needs: { vanilla: 1, milk: 2, sugarcane: 2 } },
+    { id: 'choc_cake', lvl: 10, time: 10 * MIN, xp: 32, needs: { cocoa: 2, egg: 2, milk: 1, sugarcane: 1 } },
+  ];
+
+  // ---------- Island expansion ----------
+  IP.EXPANSIONS = [
+    { name: 'Castaway Cay', r: 5.6, cost: 0, lvl: 1 },
+    { name: 'Sunny Shoal', r: 6.6, cost: 300, lvl: 2 },
+    { name: 'Little Reef', r: 7.6, cost: 700, lvl: 3 },
+    { name: 'Coconut Key', r: 8.4, cost: 1300, lvl: 4 },
+    { name: 'Turtle Bay', r: 9.5, cost: 2200, lvl: 5 },
+    { name: 'Palm Haven', r: 10.6, cost: 3500, lvl: 6 },
+    { name: 'Coral Cove', r: 11.7, cost: 5200, lvl: 8 },
+    { name: 'Lagoon Isle', r: 12.8, cost: 7500, lvl: 9 },
+    { name: 'Grand Atoll', r: 14.0, cost: 10500, lvl: 10 },
+    { name: 'Mango Archipelago', r: 15.2, cost: 14500, lvl: 12 },
+    { name: 'Emerald Reach', r: 16.5, cost: 20000, lvl: 14 },
+    { name: 'Island Paradise', r: 17.8, cost: 28000, lvl: 16 },
+  ];
+
+  IP.BARN = [
+    { name: 'Driftwood Shack', cap: 4, cost: 0, lvl: 1 },
+    { name: 'Palm Leaf Barn', cap: 8, cost: 300, lvl: 3 },
+    { name: 'Timber Barn', cap: 12, cost: 800, lvl: 5 },
+    { name: 'Big Red Barn', cap: 18, cost: 2000, lvl: 8 },
+    { name: 'Grand Barn', cap: 26, cost: 4500, lvl: 11 },
+  ];
+
+  IP.NPCS = [
+    { name: 'Captain Barnaby', col: '#2b5d9b' },
+    { name: 'Granny Lani', col: '#c2417a' },
+    { name: 'Fisher Tomas', col: '#2f8a6e' },
+    { name: 'Chef Pua', col: '#d9682a' },
+    { name: 'Trader Iko', col: '#8b5a2b' },
+    { name: 'Professor Wren', col: '#6c4fb0' },
+    { name: 'Little Nalu', col: '#e0a21a' },
+  ];
+
+  IP.xpToNext = (lvl) => Math.round(45 * Math.pow(lvl, 1.55) + 35);
+
+  // Tutorial / goal chain. ev = event name, n = count needed
+  IP.GOALS = [
+    { text: 'Plow 3 farm plots', ev: 'plow', n: 3, coins: 30, xp: 5, hint: 'Pick the shovel tool and click on grass.' },
+    { text: 'Plant 3 crops', ev: 'plant', n: 3, coins: 25, xp: 10, hint: 'Buy seeds in the Shop (or click a plowed plot), then click plowed plots to plant.' },
+    { text: 'Harvest 3 crops', ev: 'harvest', n: 3, coins: 40, xp: 10, hint: 'Click crops when they are ripe.' },
+    { text: 'Sell 5 items', ev: 'sell', n: 5, coins: 30, xp: 5, hint: 'Open the chest (inventory) to sell.' },
+    { text: 'Buy a Coconut Palm', ev: 'buy:palm', n: 1, coins: 30, xp: 10, hint: 'Shop → Trees.' },
+    { text: 'Collect fruit from trees', ev: 'collect_tree', n: 2, coins: 40, xp: 10, hint: 'Click a tree with fruit on it.' },
+    { text: 'Buy a Chicken', ev: 'buy:chicken', n: 1, coins: 40, xp: 10, hint: 'Shop → Animals.' },
+    { text: 'Collect 2 eggs', ev: 'collect_animal', n: 2, coins: 50, xp: 15, hint: 'Click an animal when it shows a bubble.' },
+    { text: 'Deliver an order', ev: 'order', n: 1, coins: 60, xp: 15, hint: 'Orders are in the chest → Orders tab.' },
+    { text: 'Place 3 decorations', ev: 'decor', n: 3, coins: 50, xp: 15, hint: 'Shop → Decor.' },
+    { text: 'Build a Cooking Pot', ev: 'buy:pot', n: 1, coins: 80, xp: 20, hint: 'Shop → Buildings (level 2).' },
+    { text: 'Cook a dish', ev: 'cook', n: 1, coins: 80, xp: 20, hint: 'Click your pot to open the cookbook.' },
+    { text: 'Expand your island', ev: 'expand', n: 1, coins: 120, xp: 30, hint: 'Shop → Expand.' },
+    { text: 'Upgrade your barn', ev: 'barn', n: 1, coins: 150, xp: 30, hint: 'Click the barn.' },
+  ];
+})(window.IP);

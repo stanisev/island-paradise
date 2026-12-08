@@ -1,0 +1,12 @@
+.DS_Store
+.claude/
+# third-party reference material: gameplay videos and pictures from the original game, and the raw font download
+References/*.mp4
+References/IP_Chicken.webp
+References/Raspberry.webp
+References/sheep.webp
+References/treatmill-font/
+# temporary files from tools/
+*.tmp.png
+*.raw
+dist/test-small.html

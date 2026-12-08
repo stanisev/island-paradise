@@ -1,0 +1,686 @@
+// Island Paradise — game state, rules, actions
+(function (IP) {
+  const SAVE_KEY = 'island-paradise-save-v1';
+  const G = {};
+  IP.G = G;
+  const now = () => Date.now();
+  const N = IP.N;
+
+  let S = null;            // persistent state
+  let grid = null;         // tile types
+  let occ = new Map();     // tile key → obj
+  let byUid = new Map();
+  const listeners = {};
+  G.on = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
+  G.emit = (ev, a, b) => { (listeners[ev] || []).forEach((f) => f(a, b)); };
+
+  G.state = () => S;
+  G.grid = () => grid;
+  const key = (c, r) => r * N + c;
+  G.tile = (c, r) => (IP.inGrid(c, r) ? grid[key(c, r)] : 0);
+  G.objAt = (c, r) => occ.get(key(c, r));
+  G.obj = (uid) => byUid.get(uid);
+
+  let uidCounter = 1;
+  const newUid = () => 'o' + (Date.now() % 1e8).toString(36) + (uidCounter++).toString(36);
+
+  function footprint(id, c, r) {
+    const it = IP.ITEMS[id];
+    const s = (it && it.size) || 1;
+    const out = [];
+    for (let dr = 0; dr < s; dr++) for (let dc = 0; dc < s; dc++) out.push([c + dc, r + dr]);
+    return out;
+  }
+  G.footprint = footprint;
+
+  function reindex() {
+    occ = new Map(); byUid = new Map();
+    for (const o of S.objs) {
+      byUid.set(o.uid, o);
+      const it = IP.ITEMS[o.id];
+      if (it.cat === 'animal') continue; // animals roam, don't occupy
+      for (const [c, r] of footprint(o.id, o.c, o.r)) occ.set(key(c, r), o);
+    }
+  }
+  G.reindex = reindex;
+
+  function rebuildGrid() {
+    grid = IP.buildGrid(IP.EXPANSIONS[S.expand].r, S.expand);
+    G.emit('grid');
+  }
+
+  // ---------------- zones / placement ----------------
+  function zoneOk(zone, t) {
+    if (zone === 'grass') return t === 3;
+    if (zone === 'sand') return t === 2;
+    if (zone === 'water') return t === 1;
+    return t >= 2; // land
+  }
+  G.canPlace = function (id, c, r, ignoreUid) {
+    const it = IP.ITEMS[id];
+    for (const [x, y] of footprint(id, c, r)) {
+      if (!IP.inGrid(x, y)) return false;
+      if (!zoneOk(it.zone, G.tile(x, y))) return false;
+      if (it.cat === 'animal') {
+        const b = G.objAt(x, y);
+        if (b && (!IP.ITEMS[b.id].walk || IP.ITEMS[b.id].cat === 'farm')) return false;
+        if (pendingPlow.has(key(x, y))) return false;
+        continue;
+      }
+      const o = G.objAt(x, y);
+      if (o && o.uid !== ignoreUid) return false;
+      if (pendingPlow.has(key(x, y))) return false;
+      if (S.finds.some((f) => f.c === x && f.r === y)) return false;
+      if (it.cat !== 'animal' && !it.walk && G.avatarTile && G.avatarTile()[0] === x && G.avatarTile()[1] === y) return false;
+    }
+    return true;
+  };
+  G.passable = function (c, r) {
+    if (!IP.inGrid(c, r)) return false;
+    if (G.tile(c, r) < 2) return false;
+    const o = G.objAt(c, r);
+    if (o && !IP.ITEMS[o.id].walk) return false;
+    return true;
+  };
+
+  // ---------------- economy ----------------
+  G.animalCount = () => S.objs.filter((o) => IP.ITEMS[o.id].cat === 'animal').length;
+  G.barnCap = () => IP.BARN[S.barnLvl - 1].cap;
+  G.hasPot = () => S.objs.some((o) => o.id === 'pot');
+
+  G.addCoins = function (n) { S.coins = Math.max(0, S.coins + n); G.emit('hud'); };
+  G.spend = function (n) {
+    if (S.coins < n) { G.emit('toast', 'Not enough coins!', 'bad'); IP.Audio && IP.Audio.play('error'); return false; }
+    S.coins -= n; G.emit('hud'); return true;
+  };
+  G.addXp = function (n) {
+    S.xp += n;
+    let leveled = false;
+    while (S.xp >= IP.xpToNext(S.lvl)) {
+      S.xp -= IP.xpToNext(S.lvl);
+      S.lvl++;
+      S.pearls += 1;
+      const bonus = 20 * S.lvl;
+      S.coins += bonus;
+      leveled = true;
+      G.emit('levelup', S.lvl, bonus);
+    }
+    G.emit('hud');
+    return leveled;
+  };
+  G.addRes = function (res, n) { S.inv[res] = (S.inv[res] || 0) + n; G.emit('inv'); };
+  G.invCount = (res) => S.inv[res] || 0;
+
+  // Market: two "hot" resources rotate every 15 minutes
+  G.hotItems = function () {
+    const slot = Math.floor(now() / (15 * 60 * 1000));
+    const pool = Object.keys(IP.RES).filter((k) => IP.RES[k].kind !== 'dish');
+    const rnd = IP.rng(slot * 7919 + 13);
+    const a = pool[Math.floor(rnd() * pool.length)];
+    let b = a; while (b === a) b = pool[Math.floor(rnd() * pool.length)];
+    return { items: [a, b], until: (slot + 1) * 15 * 60 * 1000 };
+  };
+  G.sellPrice = function (res) {
+    const hot = G.hotItems().items.includes(res);
+    return Math.round(IP.RES[res].price * (hot ? 1.4 : 1));
+  };
+  G.sell = function (res, n) {
+    n = Math.min(n, G.invCount(res));
+    if (n <= 0) return 0;
+    const total = G.sellPrice(res) * n;
+    S.inv[res] -= n;
+    if (!S.inv[res]) delete S.inv[res];
+    S.coins += total;
+    S.stats.sold = (S.stats.sold || 0) + n;
+    G.event('sell', n);
+    G.emit('inv'); G.emit('hud');
+    IP.Audio && IP.Audio.play('coin');
+    return total;
+  };
+
+  // ---------------- goals ----------------
+  function currentGoal() {
+    if (S.goalIdx < IP.GOALS.length) return IP.GOALS[S.goalIdx];
+    // endless goals after the tutorial chain
+    const k = S.goalIdx - IP.GOALS.length;
+    const loop = [
+      { text: 'Harvest {n} crops', ev: 'harvest', base: 15 },
+      { text: 'Collect from trees {n} times', ev: 'collect_tree', base: 8 },
+      { text: 'Collect from animals {n} times', ev: 'collect_animal', base: 8 },
+      { text: 'Deliver {n} orders', ev: 'order', base: 3 },
+      { text: 'Cook {n} dishes', ev: 'cook', base: 2 },
+      { text: 'Sell {n} items', ev: 'sell', base: 40 },
+      { text: 'Find {n} beach treasures', ev: 'find', base: 4 },
+    ];
+    const g = loop[k % loop.length];
+    const tier = Math.floor(k / loop.length) + 1;
+    const n = Math.round(g.base * (1 + 0.5 * (tier - 1)));
+    return { text: g.text.replace('{n}', n), ev: g.ev, n, coins: 40 * n / g.base * 3 * tier | 0, xp: 15 * tier, pearls: tier % 2 === 0 ? 1 : 0 };
+  }
+  G.currentGoal = currentGoal;
+  G.event = function (ev, n = 1) {
+    S.stats[ev] = (S.stats[ev] || 0) + n;
+    const g = currentGoal();
+    if (g.ev === ev) {
+      S.goalProg += n;
+      if (S.goalProg >= g.n) {
+        S.goalIdx++; S.goalProg = 0;
+        S.coins += g.coins;
+        if (g.pearls) S.pearls += g.pearls;
+        G.emit('goal', g);
+        G.addXp(g.xp);
+      }
+      G.emit('goalprog');
+    }
+  };
+
+  // ---------------- orders ----------------
+  function producible() {
+    const L = S.lvl;
+    const owned = new Set(S.objs.map((o) => o.id));
+    const pool = [];
+    for (const [id, c] of Object.entries(IP.CROPS)) if (c.lvl <= L) pool.push({ res: id, w: 3 });
+    for (const [id, it] of Object.entries(IP.ITEMS)) {
+      if (!it.produce) continue;
+      const w = owned.has(id) ? 4 : (it.lvl <= L - 1 ? 0.6 : 0);
+      if (w > 0) pool.push({ res: it.produce.res, w });
+    }
+    if (G.hasPot()) for (const r of IP.RECIPES) if (r.lvl <= L) pool.push({ res: r.id, w: 1.2 });
+    // merge duplicates
+    const m = new Map();
+    for (const p of pool) m.set(p.res, Math.max(m.get(p.res) || 0, p.w));
+    return [...m.entries()].map(([res, w]) => ({ res, w }));
+  }
+  function makeOrder() {
+    const pool = producible();
+    const L = S.lvl;
+    const nItems = Math.min(pool.length, 1 + Math.floor(Math.random() * Math.min(3, 1 + Math.floor(L / 3))));
+    const items = {};
+    for (let i = 0; i < nItems; i++) {
+      let tot = 0; const cands = pool.filter((p) => !items[p.res]);
+      cands.forEach((p) => (tot += p.w));
+      let x = Math.random() * tot, pick = cands[0];
+      for (const p of cands) { x -= p.w; if (x <= 0) { pick = p; break; } }
+      const kind = IP.RES[pick.res].kind;
+      const q = kind === 'crop' ? 2 + Math.floor(Math.random() * (2 + L * 0.8)) :
+        kind === 'fruit' ? 2 + Math.floor(Math.random() * (2 + L * 0.4)) :
+          kind === 'animal' ? 1 + Math.floor(Math.random() * (1 + L * 0.25)) : 1 + Math.floor(Math.random() * 2);
+      items[pick.res] = q;
+    }
+    let value = 0;
+    for (const [r, q] of Object.entries(items)) value += IP.RES[r].price * q;
+    const npc = IP.NPCS[Math.floor(Math.random() * IP.NPCS.length)];
+    return { id: newUid(), npc: npc.name, items, coins: Math.round(value * 1.6 + 10), xp: Math.round(5 + value * 0.1) };
+  }
+  G.ensureOrders = function () {
+    while (S.orders.length < 3) S.orders.push(makeOrder());
+  };
+  G.canDeliver = (ord) => Object.entries(ord.items).every(([r, q]) => G.invCount(r) >= q);
+  G.deliver = function (id) {
+    const i = S.orders.findIndex((o) => o.id === id);
+    if (i < 0) return;
+    const ord = S.orders[i];
+    if (!G.canDeliver(ord)) return;
+    for (const [r, q] of Object.entries(ord.items)) { S.inv[r] -= q; if (!S.inv[r]) delete S.inv[r]; }
+    S.coins += ord.coins;
+    S.orders.splice(i, 1, makeOrder());
+    G.emit('toast', `${ord.npc} paid you ${ord.coins} coins!`, 'good');
+    IP.Audio && IP.Audio.play('cash');
+    G.addXp(ord.xp);
+    G.event('order');
+    G.emit('inv'); G.emit('hud');
+  };
+  G.skipOrder = function (id) {
+    if (now() < (S.skipReadyAt || 0)) return false;
+    const i = S.orders.findIndex((o) => o.id === id);
+    if (i < 0) return false;
+    S.orders.splice(i, 1, makeOrder());
+    S.skipReadyAt = now() + 30000;
+    G.emit('inv');
+    return true;
+  };
+
+  // ---------------- objects ----------------
+  function initObj(o) {
+    const it = IP.ITEMS[o.id];
+    if (it.produce) o.next = now() + it.produce.time * 1000;
+    if (o.id === 'plot') o.state = 'plowed';
+    o.v = Math.floor(Math.random() * 2);
+    return o;
+  }
+  G.buy = function (id, c, r) {
+    const it = IP.ITEMS[id];
+    if (it.lvl > S.lvl) return false;
+    if (!G.canPlace(id, c, r)) return false;
+    if (it.cat === 'animal' && G.animalCount() >= G.barnCap()) {
+      G.emit('toast', 'Your barn is full! Upgrade it to keep more animals.', 'bad'); IP.Audio && IP.Audio.play('error'); return false;
+    }
+    if (!G.spend(it.cost)) return false;
+    const o = initObj({ uid: newUid(), id, c, r });
+    S.objs.push(o);
+    reindex();
+    G.event('buy:' + id);
+    if (it.cat === 'decor') { G.event('decor'); G.addXp(Math.max(1, Math.ceil(it.cost / 15))); }
+    else G.addXp(Math.max(1, Math.ceil(it.cost / 25)));
+    G.emit('placed', o);
+    IP.Audio && IP.Audio.play('place');
+    return o;
+  };
+  G.moveObj = function (uid, c, r) {
+    const o = byUid.get(uid);
+    if (!o || !G.canPlace(o.id, c, r, uid)) return false;
+    o.c = c; o.r = r;
+    delete o._pos;
+    reindex();
+    G.emit('moved', o);
+    IP.Audio && IP.Audio.play('place');
+    return true;
+  };
+  G.refundOf = function (o) {
+    const it = IP.ITEMS[o.id];
+    if (o.id === 'plot' || o.id === 'barn') return 0;
+    if (it.cat === 'animal' || o.id === 'pot') return Math.floor(it.cost * 0.5);
+    return Math.floor(it.cost * 0.25);
+  };
+  G.removeObj = function (uid) {
+    const o = byUid.get(uid);
+    if (!o || o.id === 'barn') return false;
+    const refund = G.refundOf(o);
+    S.objs = S.objs.filter((x) => x.uid !== uid);
+    cancelActionsFor(uid);
+    S.coins += refund;
+    reindex();
+    G.emit('hud'); G.emit('removed', o);
+    IP.Audio && IP.Audio.play('remove');
+    return refund;
+  };
+
+  // ---------------- timers / status ----------------
+  G.cropStatus = function (o) {
+    if (!o.crop) return null;
+    const crop = IP.CROPS[o.crop.id];
+    const t = now();
+    const wither = o.crop.ready + Math.max(600, crop.time * 3) * 1000;
+    if (t >= wither) return { stage: 'withered', left: 0 };
+    if (t >= o.crop.ready) return { stage: 2, left: 0, witherIn: wither - t };
+    const p = (t - o.crop.at) / (o.crop.ready - o.crop.at);
+    return { stage: p < 0.33 ? 0 : 1, left: o.crop.ready - t, p };
+  };
+  G.isReady = function (o) {
+    const it = IP.ITEMS[o.id];
+    if (it.produce) return now() >= o.next;
+    if (o.id === 'pot') return o.cook && now() >= o.cook.ready;
+    return false;
+  };
+
+  // ---------------- action queue (the islander walks to do things) ----------------
+  const pendingPlow = new Map(); // tile key → action
+  G.pendingPlow = pendingPlow;
+  G.queue = [];
+  const MAXQ = 16;
+  function enqueue(a) {
+    if (G.queue.length >= MAXQ) { G.emit('toast', 'Your islander is busy! Wait a moment.', 'bad'); return false; }
+    a.id = newUid();
+    G.queue.push(a);
+    G.emit('queue');
+    return true;
+  }
+  function cancelActionsFor(uid) {
+    G.queue = G.queue.filter((a) => {
+      if (a.uid !== uid) return true;
+      if (a.type === 'plant') S.coins += IP.CROPS[a.crop].seed;
+      return false;
+    });
+    G.emit('queue');
+  }
+  G.queuedFor = (uid) => G.queue.find((a) => a.uid === uid);
+  G.cancelAll = function () {
+    for (const a of G.queue) {
+      if (a.type === 'plow') { S.coins += IP.ITEMS.plot.cost; pendingPlow.delete(key(a.c, a.r)); }
+      if (a.type === 'plant') S.coins += IP.CROPS[a.crop].seed;
+      if (a.uid) { const o = byUid.get(a.uid); if (o) delete o.pendingCrop; }
+    }
+    G.queue = [];
+    G.emit('queue'); G.emit('hud');
+  };
+
+  G.requestPlow = function (c, r) {
+    if (!G.canPlace('plot', c, r)) return false;
+    if (S.lvl < 1) return false;
+    if (!G.spend(IP.ITEMS.plot.cost)) return false;
+    const a = { type: 'plow', c, r };
+    if (!enqueue(a)) { S.coins += IP.ITEMS.plot.cost; return false; }
+    pendingPlow.set(key(c, r), a);
+    IP.Audio && IP.Audio.play('tick');
+    return true;
+  };
+  G.requestReplow = function (o) {
+    if (G.queuedFor(o.uid)) return false;
+    return enqueue({ type: 'replow', uid: o.uid, c: o.c, r: o.r });
+  };
+  G.requestPlant = function (o, cropId) {
+    const crop = IP.CROPS[cropId];
+    if (!crop || crop.lvl > S.lvl) return false;
+    if (o.crop || o.pendingCrop || o.state !== 'plowed' || G.queuedFor(o.uid)) return false;
+    if (!G.spend(crop.seed)) return false;
+    o.pendingCrop = cropId;
+    if (!enqueue({ type: 'plant', uid: o.uid, c: o.c, r: o.r, crop: cropId })) { S.coins += crop.seed; delete o.pendingCrop; return false; }
+    IP.Audio && IP.Audio.play('tick');
+    return true;
+  };
+  G.requestHarvest = function (o) {
+    if (G.queuedFor(o.uid)) return false;
+    return enqueue({ type: 'harvest', uid: o.uid, c: o.c, r: o.r });
+  };
+  G.requestCollect = function (o) {
+    if (G.queuedFor(o.uid)) return false;
+    return enqueue({ type: 'collect', uid: o.uid, c: o.c, r: o.r });
+  };
+  G.requestFind = function (f) {
+    if (G.queue.some((a) => a.type === 'find' && a.fid === f.id)) return false;
+    return enqueue({ type: 'find', fid: f.id, c: f.c, r: f.r });
+  };
+  G.requestWalk = function (c, r) {
+    // walking replaces any queued plain walks
+    G.queue = G.queue.filter((a) => a.type !== 'walk');
+    return enqueue({ type: 'walk', c, r });
+  };
+
+  // Called by the avatar when it reaches an action target
+  G.perform = function (a) {
+    const fx = (c, r, text, icon, color) => G.emit('fx', { c, r, text, icon, color });
+    switch (a.type) {
+      case 'plow': {
+        pendingPlow.delete(key(a.c, a.r));
+        if (!G.canPlace('plot', a.c, a.r)) { S.coins += IP.ITEMS.plot.cost; G.emit('hud'); return; }
+        const o = initObj({ uid: newUid(), id: 'plot', c: a.c, r: a.r });
+        S.objs.push(o); reindex();
+        G.event('plow'); G.addXp(1);
+        fx(a.c, a.r, '+1', 'xp');
+        IP.Audio && IP.Audio.play('dig');
+        break;
+      }
+      case 'replow': {
+        const o = byUid.get(a.uid); if (!o) return;
+        o.state = 'plowed';
+        G.event('plow'); G.addXp(1);
+        fx(a.c, a.r, '+1', 'xp');
+        IP.Audio && IP.Audio.play('dig');
+        break;
+      }
+      case 'plant': {
+        const o = byUid.get(a.uid); if (!o) return;
+        delete o.pendingCrop;
+        const crop = IP.CROPS[a.crop];
+        if (o.crop || o.state !== 'plowed') { S.coins += crop.seed; G.emit('hud'); return; }
+        const t = now();
+        o.crop = { id: a.crop, at: t, ready: t + crop.time * 1000 };
+        G.event('plant'); G.addXp(1);
+        fx(a.c, a.r, '+1', 'xp');
+        IP.Audio && IP.Audio.play('plant');
+        break;
+      }
+      case 'harvest': {
+        const o = byUid.get(a.uid); if (!o || !o.crop) return;
+        const st = G.cropStatus(o);
+        if (st.stage === 'withered') {
+          o.crop = null; o.state = 'fallow';
+          fx(a.c, a.r, 'Cleared', null, '#7a5a2a');
+          IP.Audio && IP.Audio.play('dig');
+        } else if (st.stage === 2) {
+          const crop = IP.CROPS[o.crop.id];
+          G.addRes(o.crop.id, crop.yield);
+          fx(a.c, a.r, '+' + crop.yield, o.crop.id);
+          o.crop = null; o.state = 'fallow';
+          G.event('harvest');
+          G.addXp(crop.xp);
+          IP.Audio && IP.Audio.play('harvest');
+        }
+        break;
+      }
+      case 'collect': {
+        const o = byUid.get(a.uid); if (!o) return;
+        const it = IP.ITEMS[o.id];
+        if (o.id === 'pot') {
+          if (!o.cook || now() < o.cook.ready) return;
+          const rec = IP.RECIPES.find((r) => r.id === o.cook.rid);
+          G.addRes(rec.id, 1);
+          fx(a.c, a.r, '+1', rec.id);
+          o.cook = null;
+          G.addXp(rec.xp);
+          IP.Audio && IP.Audio.play('harvest');
+          return;
+        }
+        if (!it.produce || now() < o.next) return;
+        G.addRes(it.produce.res, it.produce.n);
+        fx(a.c, a.r, '+' + it.produce.n, it.produce.res);
+        o.next = now() + it.produce.time * 1000;
+        o.grown = true; // trees show their mature look after the first harvest
+        G.event(it.cat === 'animal' ? 'collect_animal' : 'collect_tree');
+        G.addXp(it.produce.xp);
+        IP.Audio && IP.Audio.play(it.cat === 'animal' ? 'moo:' + o.id : 'harvest');
+        break;
+      }
+      case 'find': {
+        const i = S.finds.findIndex((f) => f.id === a.fid); if (i < 0) return;
+        const f = S.finds[i];
+        S.finds.splice(i, 1);
+        let msg;
+        if (f.kind === 'shell') { const n = 5 + Math.floor(Math.random() * 8); S.coins += n; fx(f.c, f.r, '+' + n, 'coin'); msg = null; }
+        else if (f.kind === 'star') { const n = 4 + Math.floor(Math.random() * 5); fx(f.c, f.r, '+' + n, 'xp'); G.addXp(n); }
+        else if (f.kind === 'bottle') {
+          if (Math.random() < 0.4) { S.pearls += 1; fx(f.c, f.r, '+1', 'pearl'); msg = 'A message in a bottle! It held a Ducat.'; }
+          else { const n = 25 + Math.floor(Math.random() * 16); S.coins += n; fx(f.c, f.r, '+' + n, 'coin'); msg = 'A message in a bottle! Someone sent you coins.'; }
+        } else { const n = 80 + Math.floor(Math.random() * 70); S.coins += n; S.pearls += 1; fx(f.c, f.r, '+' + n, 'coin'); msg = `Treasure! ${n} coins and a Ducat.`; }
+        if (msg) G.emit('toast', msg, 'good');
+        G.event('find');
+        IP.Audio && IP.Audio.play('coin');
+        G.emit('hud');
+        break;
+      }
+    }
+  };
+
+  // ---------------- cooking ----------------
+  G.canCook = (rec) => rec.lvl <= S.lvl && Object.entries(rec.needs).every(([r, q]) => G.invCount(r) >= q);
+  G.cook = function (potUid, rid) {
+    const pot = byUid.get(potUid);
+    const rec = IP.RECIPES.find((r) => r.id === rid);
+    if (!pot || pot.cook || !rec || !G.canCook(rec)) return false;
+    for (const [r, q] of Object.entries(rec.needs)) { S.inv[r] -= q; if (!S.inv[r]) delete S.inv[r]; }
+    pot.cook = { rid, at: now(), ready: now() + rec.time * 1000 };
+    G.event('cook');
+    G.emit('inv');
+    IP.Audio && IP.Audio.play('plant');
+    return true;
+  };
+
+  // ---------------- pearls: rush ----------------
+  G.rushCost = function (o) {
+    let left = 0;
+    if (o.crop) left = o.crop.ready - now();
+    else if (o.cook) left = o.cook.ready - now();
+    else if (o.next) left = o.next - now();
+    if (left <= 0) return 0;
+    return left > 30 * 60 * 1000 ? 2 : 1;
+  };
+  G.rush = function (o) {
+    const cost = G.rushCost(o);
+    if (!cost) return false;
+    if (S.pearls < cost) { G.emit('toast', 'Not enough Ducats. Level up or comb the beach to find more!', 'bad'); return false; }
+    S.pearls -= cost;
+    const t = now();
+    if (o.crop) { o.crop.ready = t; o.crop.at = Math.min(o.crop.at, t - 1); }
+    else if (o.cook) o.cook.ready = t;
+    else if (o.next) o.next = t;
+    G.emit('hud');
+    IP.Audio && IP.Audio.play('sparkle');
+    return true;
+  };
+
+  // ---------------- expansion & barn ----------------
+  G.expand = function () {
+    const nx = IP.EXPANSIONS[S.expand + 1];
+    if (!nx) return false;
+    if (S.lvl < nx.lvl) { G.emit('toast', `Reach level ${nx.lvl} to expand.`, 'bad'); return false; }
+    if (!G.spend(nx.cost)) return false;
+    const before = grid;
+    S.expand++;
+    rebuildGrid();
+    reindex();
+    // a little wild greenery on the newly revealed land
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const k = key(c, r);
+      if (before[k] >= 2 || grid[k] < 2 || occ.has(k)) continue;
+      const x = Math.random();
+      let id = null;
+      if (grid[k] === 3) id = x < 0.05 ? 'jungle_tree' : x < 0.08 ? 'fern' : x < 0.095 ? 'bamboo' : x < 0.11 ? 'hibiscus' : null;
+      else id = x < 0.05 ? 'palm' : x < 0.07 ? 'fern' : null;
+      if (id && G.canPlace(id, c, r)) { const o = initObj({ uid: newUid(), id, c, r }); if (id === 'palm') o.grown = true; S.objs.push(o); occ.set(k, o); byUid.set(o.uid, o); }
+    }
+    reindex();
+    G.event('expand');
+    G.addXp(10 + S.expand * 5);
+    G.emit('toast', `Welcome to ${nx.name}! Your island grew.`, 'good');
+    IP.Audio && IP.Audio.play('levelup');
+    return true;
+  };
+  G.upgradeBarn = function () {
+    const nx = IP.BARN[S.barnLvl];
+    if (!nx) return false;
+    if (S.lvl < nx.lvl) { G.emit('toast', `Reach level ${nx.lvl} first.`, 'bad'); return false; }
+    if (!G.spend(nx.cost)) return false;
+    S.barnLvl++;
+    const barn = S.objs.find((o) => o.id === 'barn'); if (barn) barn.lvl = S.barnLvl;
+    G.event('barn');
+    G.addXp(15 * S.barnLvl);
+    G.emit('toast', `Barn upgraded to ${nx.name}!`, 'good');
+    IP.Audio && IP.Audio.play('levelup');
+    return true;
+  };
+
+  // ---------------- beach finds ----------------
+  function spawnFind() {
+    const sand = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (grid[key(c, r)] === 2 && !occ.has(key(c, r))) sand.push([c, r]);
+    if (!sand.length) return;
+    const [c, r] = sand[Math.floor(Math.random() * sand.length)];
+    if (S.finds.some((f) => f.c === c && f.r === r)) return;
+    const x = Math.random();
+    const kind = x < 0.5 ? 'shell' : x < 0.8 ? 'star' : x < 0.95 ? 'bottle' : 'chest';
+    S.finds.push({ id: newUid(), c, r, kind });
+  }
+
+  // ---------------- tick ----------------
+  G.tick = function () {
+    const t = now();
+    if (S.finds.length < 3 && t >= S.nextFind) {
+      spawnFind();
+      S.nextFind = t + (40 + Math.random() * 50) * 1000;
+    }
+  };
+
+  // ---------------- save / load ----------------
+  G.save = function () {
+    if (!S) return;
+    try {
+      const data = JSON.parse(JSON.stringify(S, (k, v) => (k.startsWith('_') ? undefined : v)));
+      data.savedAt = now();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    } catch (e) { /* storage full or blocked */ }
+  };
+  // Starts a fresh island in place. (Reloading the page used to re-save the old island on unload,
+  // and reloads can be blocked when the game is embedded, so the reset never stuck.)
+  G.reset = function () {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage blocked */ }
+    G.queue.length = 0; pendingPlow.clear();
+    newGame();
+    G.isNew = true; G.offlineSeconds = 0;
+    G.save();
+    G.emit('reset');
+  };
+
+  function nearestFree(id, c0, r0, used) {
+    let best = null, bd = 1e9;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (used && footprint(id, c, r).some(([x, y]) => used.has(key(x, y)))) continue;
+      if (!G.canPlace(id, c, r)) continue;
+      const d = Math.hypot(c - c0, r - r0);
+      if (d < bd) { bd = d; best = [c, r]; }
+    }
+    return best;
+  }
+
+  function newGame() {
+    S = {
+      v: 1, coins: 250, pearls: 5, xp: 0, lvl: 1, expand: 0, barnLvl: 1,
+      objs: [], inv: { raspberry: 2 }, orders: [], goalIdx: 0, goalProg: 0, stats: {},
+      finds: [], nextFind: now() + 15000, player: { c: 28, r: 29 },
+      look: { skin: '#f2c49b', hair: '#2b1d14', shirt: '#e8582a', pants: '#3f6fb5' },
+      settings: { music: true, sfx: true }, created: now(),
+    };
+    rebuildGrid();
+    reindex();
+    const C = 28;
+    const t = now();
+    const add = (id, c, r, extra) => {
+      const p = nearestFree(id, c, r);
+      if (!p) return null;
+      const o = initObj({ uid: newUid(), id, c: p[0], r: p[1], ...extra });
+      S.objs.push(o); reindex();
+      return o;
+    };
+    add('barn', C - 3, C - 3, { lvl: 1 });
+    const p1 = add('palm', C - 4, C + 1); if (p1) { p1.next = t - 1000; p1.v = 0; p1.grown = true; }
+    const p2 = add('palm', C + 1, C - 4); if (p2) { p2.next = t + 60000; p2.v = 1; p2.grown = true; }
+    add('jungle_tree', C - 1, C - 4);
+    add('boat_shelter', C + 4, C - 2);
+    add('campfire', C + 3, C + 3);
+    add('hibiscus', C - 2, C + 2);
+    add('umbrella', C + 1, C + 5);
+    // farm plots
+    const plots = [[C, C], [C + 1, C], [C, C + 1], [C + 1, C + 1], [C + 2, C], [C + 2, C + 1]];
+    plots.forEach(([c, r], i) => {
+      if (!G.canPlace('plot', c, r)) return;
+      const o = initObj({ uid: newUid(), id: 'plot', c, r });
+      if (i < 2) o.crop = { id: 'raspberry', at: t - 60000, ready: t - 1000 };
+      else if (i < 4) o.crop = { id: 'raspberry', at: t, ready: t + 30000 };
+      else o.state = 'fallow';
+      S.objs.push(o); reindex();
+    });
+    const ch = add('chicken', C - 1, C + 1); if (ch) ch.next = t + 20000;
+    S.player = { c: C - 1, r: C + 2 };
+    G.ensureOrders();
+  }
+
+  G.init = function () {
+    let raw = null;
+    try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { raw = null; }
+    if (raw) {
+      try {
+        S = JSON.parse(raw);
+        S.finds = S.finds || []; S.stats = S.stats || {}; S.inv = S.inv || {}; S.orders = S.orders || [];
+        S.settings = S.settings || { music: true, sfx: true };
+        rebuildGrid(); reindex();
+        // remove anything that is no longer valid
+        S.objs = S.objs.filter((o) => IP.ITEMS[o.id]);
+        S.objs.forEach((o) => delete o.pendingCrop);
+        reindex();
+        // the island's shape may have changed since this save: move anything left in the water back onto land
+        for (const o of S.objs.slice()) {
+          const it = IP.ITEMS[o.id];
+          if (footprint(o.id, o.c, o.r).every(([x, y]) => IP.inGrid(x, y) && zoneOk(it.zone, G.tile(x, y)))) continue;
+          S.objs.splice(S.objs.indexOf(o), 1); reindex();
+          const p = nearestFree(o.id, o.c, o.r);
+          if (p) { o.c = p[0]; o.r = p[1]; S.objs.push(o); }
+          reindex();
+        }
+        G.ensureOrders();
+        G.offlineSeconds = S.savedAt ? Math.max(0, (now() - S.savedAt) / 1000) : 0;
+        return;
+      } catch (e) { console.warn('Bad save, starting new game', e); }
+    }
+    newGame();
+    G.isNew = true;
+  };
+})(window.IP);
