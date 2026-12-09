@@ -325,6 +325,13 @@
     const p = (t - o.crop.at) / (o.crop.ready - o.crop.at);
     return { stage: p < 0.33 ? 0 : 1, left: o.crop.ready - t, p };
   };
+  // a tree's look: young for the first half of its first crop, then grown (fruit shows once it is ready)
+  G.treeGrown = function (o) {
+    if (o.grown) return true;
+    const it = IP.ITEMS[o.id];
+    if (!it || !it.produce || o.next == null) return false;
+    return (now() - (o.next - it.produce.time * 1000)) / (it.produce.time * 1000) >= 0.5;
+  };
   G.isReady = function (o) {
     const it = IP.ITEMS[o.id];
     if (it.produce) return now() >= o.next;
@@ -575,7 +582,7 @@
       if (before[k] >= 2 || grid[k] < 2 || occ.has(k)) continue;
       const x = Math.random();
       let id = null;
-      if (grid[k] === 3) id = x < 0.05 ? 'jungle_tree' : x < 0.08 ? 'fern' : x < 0.095 ? 'bamboo' : x < 0.11 ? 'marigolds' : null;
+      if (grid[k] === 3) id = x < 0.095 ? 'fern' : x < 0.11 ? 'marigolds' : null;
       else id = x < 0.05 ? 'palm' : x < 0.07 ? 'fern' : null;
       if (id && G.canPlace(id, c, r)) { const o = initObj({ uid: newUid(), id, c, r }); if (id === 'palm') o.grown = true; S.objs.push(o); occ.set(k, o); byUid.set(o.uid, o); }
     }
@@ -758,7 +765,6 @@
     add('barn', C - 3, C - 3, { lvl: 1 });
     const p1 = add('palm', C - 4, C + 1); if (p1) { p1.next = t - 1000; p1.v = 0; p1.grown = true; }
     const p2 = add('palm', C + 1, C - 4); if (p2) { p2.next = t + 60000; p2.v = 1; p2.grown = true; }
-    add('jungle_tree', C - 1, C - 4);
     add('boat_shelter', C + 4, C - 2);
     add('campfire', C + 3, C + 3);
     add('rose_pot', C - 2, C + 2);
@@ -790,6 +796,11 @@
         // recipes learned so far: older saves already knew every recipe up to their level
         if (!S.learned) S.learned = IP.RECIPES.filter((r) => !r.learn || r.lvl <= S.lvl).map((r) => r.id);
         S.cooked = S.cooked || {};
+        for (const o of S.objs || []) {
+          // sugarcane moved from the fields to the trees, replacing the bamboo grove: planted cane is harvested on load
+          if (o.crop && !IP.CROPS[o.crop.id]) { S.inv[o.crop.id] = (S.inv[o.crop.id] || 0) + 2; o.crop = null; o.state = 'plowed'; }
+          if (o.id === 'bamboo') { o.id = 'sugarcane_grove'; o.next = Date.now() + IP.ITEMS.sugarcane_grove.produce.time * 1000; }
+        }
         for (const o of S.objs || []) if (o.id === 'hibiscus') o.id = 'rose_pot'; else if (o.id === 'bamboo_fence') o.id = 'wood_fence'; // the hibiscus became the painted potted roses
         S.settings = S.settings || { music: true, sfx: true };
         rebuildGrid(); reindex();

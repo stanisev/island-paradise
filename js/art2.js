@@ -704,13 +704,15 @@
       c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
     };
   }
+  // where a plant's foot stands below the plot's centre: bushy plants stand nearer the middle so they look centred
+  const LIFT = { raspberry: 2, onion: 5, tomato: 3, pineapple: 4, cabbage: 7, pumpkin: 5, vanilla: 4 };
   const prevCrop = A.crop;
   A.crop = function (ctx, cropId, stage, t) {
     const pc = P[cropId], im = pc && pc[stage];
     if (!ok(im) || !ok(pc[2])) return prevCrop(ctx, cropId, stage, t);
     // all three plants share one scale (the ready plant spans 42 px), standing on the middle of the plot
     const k = 42 / pc[2].naturalWidth, w = im.naturalWidth * k, h = im.naturalHeight * k;
-    ctx.save(); ctx.translate(0, 9);
+    ctx.save(); ctx.translate(0, LIFT[cropId] != null ? LIFT[cropId] : 9);
     // a gentle sway from the soil up; withered plants hang still
     if (stage !== 'withered') ctx.transform(1, 0, Math.sin(t * 1.6 + cropId.length) * 0.035, 1, 0, 0);
     ctx.drawImage(im, -w / 2, -h + 2, w, h);
@@ -1094,4 +1096,43 @@
       ctx.restore();
     }
   };
+})(window.IP);
+
+// ================= PAINTED TREES: the person's painted trees in 3 stages (img/tree_<name>_1..3.webp) and their harvest icon =================
+// 1 young (first half of its first crop) · 2 grown, no fruit · 3 ready to pick. bx, by = foot of the trunk in each picture.
+(function (IP) {
+  const A = IP.ART, U = IP.ASSET_URLS || {};
+  const load = (u) => { if (!u) return null; const i = new Image(); i.onload = () => A.iconCache && A.iconCache.clear(); i.src = u; return i; };
+  const ok = (i) => i && i.complete && i.naturalWidth;
+  const TREES = {
+    apple_tree: { pic: 'tree_apple', K: 0.52, sh: 26, feet: [[44, 85], [67.9, 136], [68.5, 136]], icon: ['apple', 'icon_apple'] },
+    banana_tree: { pic: 'tree_banana', K: 0.5, sh: 20, feet: [[52.2, 113.4], [69, 138.2], [68.9, 138.2]], icon: ['banana', 'icon_banana'] },
+    orange_tree: { pic: 'tree_orange', K: 0.55, sh: 24, feet: [[31.8, 94.1], [57.3, 125.1], [56.8, 124.6]], icon: ['orange', 'icon_orange'] },
+    lemon_tree: { pic: 'tree_lemon', K: 0.5, sh: 24, feet: [[31.4, 87], [63.4, 147.6], [64, 146.4]], icon: ['lemon', 'icon_lemon'] },
+    sugarcane_grove: { pic: 'tree_sugarcane', K: 0.6, sh: 20, feet: [[28.5, 58.5], [39.4, 88.1], [63.3, 134.4]], icon: ['sugarcane', 'icon_sugarcane'] },
+  };
+  for (const T of Object.values(TREES)) T.st = T.feet.map(([bx, by], i) => ({ im: load(U[T.pic + '_' + (i + 1)]), bx, by }));
+  const prevItem = A.drawItem;
+  A.drawItem = function (ctx, o, t, preview, extra) {
+    const T = TREES[o.id];
+    if (!T) return prevItem.call(this, ctx, o, t, preview, extra);
+    const placing = !!(extra && extra.placing); // the shop picture is the fruiting tree; placing shows the young one
+    const ready = preview && !placing ? true : !!(extra && extra.ready), grown = (preview && !placing) || !!(extra && extra.grown);
+    const st = T.st[ready ? 2 : grown ? 1 : 0];
+    if (!ok(st.im)) return prevItem.call(this, ctx, o, t, preview, extra);
+    ctx.save();
+    ctx.fillStyle = 'rgba(40,60,20,0.18)'; ctx.beginPath(); ctx.ellipse(0, 1, ready || grown ? T.sh : 13, ready || grown ? T.sh * 0.42 : 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    if ((o.v || 0) % 2) ctx.scale(-1, 1); // every other tree mirrored for variety
+    ctx.transform(1, 0, Math.sin(t * 0.8 + (o.v || 0) * 1.9) * 0.012, 1, 0, 0); // a slight breeze
+    ctx.drawImage(st.im, -st.bx * T.K, -st.by * T.K + 2, st.im.naturalWidth * T.K, st.im.naturalHeight * T.K);
+    ctx.restore();
+  };
+  for (const T of Object.values(TREES)) {
+    const [res, url] = T.icon, im = load(U[url]), prevIcon = A.ICON[res];
+    A.ICON[res] = (c) => {
+      if (!ok(im)) return prevIcon && prevIcon(c);
+      const k = 34 / Math.max(im.naturalWidth, im.naturalHeight);
+      c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
+    };
+  }
 })(window.IP);

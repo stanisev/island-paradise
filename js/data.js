@@ -60,7 +60,6 @@ window.IP = window.IP || {};
     tomato: { name: 'Tomato', seed: 30, time: 12 * MIN, yield: 3, xp: 14, lvl: 5, look: 'vine', leaf: '#3c8f2b', fruit: '#ec3b2a' },
     pineapple: { name: 'Pineapple Plant', seed: 45, time: 20 * MIN, yield: 2, xp: 18, lvl: 6, look: 'pine', leaf: '#3f8f3a', fruit: '#f5b82e' },
     pumpkin: { name: 'Pumpkin', seed: 55, time: 30 * MIN, yield: 2, xp: 22, lvl: 7, look: 'ground', leaf: '#4c9b2f', fruit: '#f58a1f' },
-    sugarcane: { name: 'Sugarcane', seed: 40, time: 45 * MIN, yield: 4, xp: 26, lvl: 8, look: 'cane', leaf: '#8ccf3c', fruit: '#c9e27a' },
     vanilla: { name: 'Vanilla Orchid', seed: 80, time: 60 * MIN, yield: 2, xp: 35, lvl: 10, look: 'orchid', leaf: '#3e8a3a', fruit: '#fff4c9' },
   };
 
@@ -78,8 +77,7 @@ window.IP = window.IP || {};
     mango_tree: { name: 'Mango Tree', cat: 'tree', cost: 200, lvl: 6, zone: 'land', produce: { res: 'mango', n: 3, time: 9 * MIN, xp: 12 }, desc: 'Golden tropical mangoes.' },
     papaya_tree: { name: 'Papaya Tree', cat: 'tree', cost: 260, lvl: 8, zone: 'land', produce: { res: 'papaya', n: 3, time: 12 * MIN, xp: 15 }, desc: 'Fruit hangs right off the trunk.' },
     cocoa_tree: { name: 'Cocoa Tree', cat: 'tree', cost: 320, lvl: 9, zone: 'grass', produce: { res: 'cocoa', n: 2, time: 15 * MIN, xp: 18 }, desc: 'Pods for chocolate.' },
-    jungle_tree: { name: 'Jungle Tree', cat: 'tree', cost: 35, lvl: 1, zone: 'grass', desc: 'A leafy shade tree.' },
-    bamboo: { name: 'Bamboo Grove', cat: 'tree', cost: 30, lvl: 2, zone: 'grass', desc: 'Lime-green stalks.' },
+    sugarcane_grove: { name: 'Sugarcane', cat: 'tree', cost: 240, lvl: 7, zone: 'grass', produce: { res: 'sugarcane', n: 3, time: 10 * MIN, xp: 13 }, desc: 'Tall sweet canes for cakes, pies and lemonade.' },
 
     chicken: { name: 'Chicken', cat: 'animal', cost: 80, lvl: 1, zone: 'grass', walk: true, produce: { res: 'egg', n: 1, time: 2 * MIN, xp: 5 }, desc: 'Lays an egg every couple of minutes.' },
     duck: { name: 'Duck', cat: 'animal', cost: 100, lvl: 2, zone: 'land', walk: true, produce: { res: 'duck_egg', n: 2, time: 4 * MIN, xp: 6 }, desc: 'Happy on sand or grass.' },

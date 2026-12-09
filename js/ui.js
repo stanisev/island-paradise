@@ -590,14 +590,19 @@
   // ---------------- INVENTORY ----------------
   UI.invTab = 'harvest';
   // same frame as the Island Shop: painted chest in the corner, big title, orange tab buttons, white body
+  UI.invPage = 0;
   UI.openInventory = function (tab) {
     if (tab) UI.invTab = tab;
+    UI.invPage = 0;
     const root = $('#modal-root');
     root.innerHTML = '';
     const m = el('div', 'modal shopm invm');
     m.innerHTML = `<div class="shop-head"><div class="shop-tiki inv-pic"></div><h2>My Inventory</h2><div class="shop-money"></div></div>
       <button class="shop-x" title="Close">✕</button>
-      <div class="shop-tabs"></div><div class="shop-body mb"></div>`;
+      <div class="shop-tabs"></div><div class="shop-body mb"></div>
+      <button class="shop-arrow left" title="Previous page">${ARROW_L}</button><button class="shop-arrow right" title="Next page">${ARROW_R}</button>`;
+    $('.shop-arrow.left', m).onclick = () => { IP.Audio.play('click'); UI.invPage--; UI.renderInventory(); };
+    $('.shop-arrow.right', m).onclick = () => { IP.Audio.play('click'); UI.invPage++; UI.renderInventory(); };
     const chest = uiImg('chest', 'tikiimg');
     $('.inv-pic', m).appendChild(chest || toolIcon('inv'));
     { const im = uiImg('x'); const b = $('.shop-x', m); if (im) { b.textContent = ''; b.appendChild(im); } }
@@ -619,7 +624,7 @@
     const tb = $('.shop-tabs', m); tb.innerHTML = '';
     for (const [id, label] of [['harvest', 'Harvested'], ['orders', 'Orders' + (nOrd ? ` <span class="tb">${nOrd}</span>` : '')]]) {
       const b = el('button', 'stab' + (id === UI.invTab ? ' on' : ''), label);
-      b.onclick = () => { IP.Audio.play('click'); UI.invTab = id; UI.renderInventory(); };
+      b.onclick = () => { IP.Audio.play('click'); UI.invTab = id; UI.invPage = 0; UI.renderInventory(); };
       tb.appendChild(b);
     }
     if (UI.invTab === 'harvest') {
@@ -629,10 +634,17 @@
       keys.sort((a, b) => order.indexOf(IP.RES[a].kind) - order.indexOf(IP.RES[b].kind) || a.localeCompare(b));
       const grid = el('div', 'grid inv');
       if (!keys.length) grid.innerHTML = '<div class="empty">Nothing here yet. Harvest crops, collect from trees and animals, or cook dishes!</div>';
+      // two rows a page, turned with the side arrows like the shop and barn
+      mb.appendChild(grid);
+      const cols = Math.max(1, Math.floor((grid.clientWidth + 16) / (150 + 16)));
+      const per = cols * 2, pages = Math.max(1, Math.ceil(keys.length / per));
+      UI.invPage = Math.max(0, Math.min(pages - 1, UI.invPage));
+      $('.shop-arrow.left', m).style.visibility = UI.invPage > 0 ? 'visible' : 'hidden';
+      $('.shop-arrow.right', m).style.visibility = UI.invPage < pages - 1 ? 'visible' : 'hidden';
       let total = 0;
-      for (const k of keys) {
+      for (const k of keys) total += S.inv[k] * G.sellPrice(k);
+      for (const k of keys.slice(UI.invPage * per, UI.invPage * per + per)) {
         const n = S.inv[k], price = G.sellPrice(k);
-        total += n * price;
         const c = el('div', 'card inv' + (hot.includes(k) ? ' hot' : ''));
         c.innerHTML = `<div class="ct">${IP.RES[k].name}</div><div class="cimg"></div><div class="cnt">×${n}</div><div class="cd">${coinSpan(price)} each${hot.includes(k) ? ' <span class="up">+40%</span>' : ''}</div><div class="cf"></div>`;
         $('.cimg', c).appendChild(resIcon(k, 40));
@@ -641,7 +653,7 @@
         $('.cf', c).append(b1, b2);
         grid.appendChild(c);
       }
-      mb.appendChild(grid);
+      if (pages > 1) mb.appendChild(el('div', 'inv-pages', `Page ${UI.invPage + 1} of ${pages}`));
       if (keys.length) {
         const foot = el('div', 'invfoot');
         foot.innerHTML = `<span>Everything is worth ${coinSpan(total)}</span>`;
@@ -651,6 +663,7 @@
         mb.appendChild(foot);
       }
     } else {
+      $('.shop-arrow.left', m).style.visibility = $('.shop-arrow.right', m).style.visibility = 'hidden';
       const list = el('div', 'orders');
       for (const ord of S.orders) {
         const npc = IP.NPCS.find((n) => n.name === ord.npc) || IP.NPCS[0];

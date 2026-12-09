@@ -350,7 +350,8 @@ body.sbimg .camctl #b-home { width: 44px; justify-self: center; }
 .invm .invfoot .btn { font-family: var(--hand); font-weight: 400; font-size: 20px; padding: 5px 18px; }
 .invm .stab .tb { display: inline-block; min-width: 22px; padding: 0 6px; margin-left: 4px; border-radius: 11px; background: #e8322c; font-size: 16px; line-height: 22px; vertical-align: 3px; }
 .invm .shop-body { min-height: 360px; }
-.invm .grid { max-height: 52vh; gap: 16px; }
+.invm .grid { max-height: none; overflow: visible; gap: 16px; }
+.invm .inv-pages { margin-top: 8px; text-align: center; font-family: var(--hand); font-size: 18px; color: #9a6a3a; }
 .invm .card { border: 3px solid #eba45a; box-shadow: 0 3px 0 rgba(200,130,60,.25); padding: 0 8px 10px; }
 .invm .card .ct { background: #fbdcb0; border-radius: 9px 9px 0 0; border-bottom: 3px solid #eba45a; margin: 0 -8px 4px; width: calc(100% + 16px); padding: 4px 8px; font-family: var(--hand); font-weight: 400; font-size: 19px; color: #1e1208; }
 .invm .card .cnt { top: 40px; }
@@ -382,7 +383,7 @@ body.sbimg .camctl #b-home { width: 44px; justify-self: center; }
 .flipbtn.sprite img { width: 100%; height: 100%; display: block; pointer-events: none; }
 .flipbtn.sprite:active { transform: translate(0, calc(-50% + 2px)) scale(.94); box-shadow: none; }
 /* Plant tool: the painted seed bag following the mouse, with the crop's picture on its label */
-#seedbag { position: fixed; left: 0; top: 0; transform-origin: 0 0; width: 76px; height: 86px; pointer-events: none; z-index: 40; display: none; filter: drop-shadow(0 3px 3px rgba(0,0,0,.25)); }
+#seedbag { position: fixed; left: 0; top: 0; transform-origin: 0 0; width: 53px; height: 60px; pointer-events: none; z-index: 40; display: none; filter: drop-shadow(0 3px 3px rgba(0,0,0,.25)); }
 #seedbag .bag { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* the label sits at 21% / 33% and spans 65% × 46% of the bag, tilted with it */
 #seedbag .pic { position: absolute; left: 24%; top: 33%; width: 58%; height: 46%; object-fit: contain; transform: rotate(-6deg); animation: bagbob 1.6s ease-in-out infinite; }

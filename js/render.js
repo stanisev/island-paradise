@@ -417,13 +417,15 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     const edgeList = [];
     const circ = (q, rad, dy = 0) => { g.moveTo(q[0] + rad, q[1] + dy); g.arc(q[0], q[1] + dy, rad, 0, Math.PI * 2); };
     // turf tops
+    // one path for every tile, filled once: tiles filled one by one leave hairline seams where their edges meet
     g.fillStyle = GRASS.top;
+    g.beginPath();
     for (const [cc, r] of tiles) {
       const p = IP.tileToWorld(cc, r, k);
-      g.beginPath(); g.moveTo(p.x, p.y - 16.6); g.lineTo(p.x + 32.8, p.y); g.lineTo(p.x, p.y + 16.6); g.lineTo(p.x - 32.8, p.y); g.closePath();
-      g.fill();
+      g.moveTo(p.x, p.y - 16.6); g.lineTo(p.x + 32.8, p.y); g.lineTo(p.x, p.y + 16.6); g.lineTo(p.x - 32.8, p.y); g.closePath();
       for (const e of edgesOf(cc, r, p)) edgeList.push(e);
     }
+    g.fill();
     // carve each open edge into its wave: erase a strip inside the straight edge, then refill up to the wavy line
     for (const e of edgeList) {
       const { pts, nx, ny } = e.w, D = AMP + 0.8;
@@ -635,12 +637,14 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       if (gi.x < view.x0 - 40 || gi.x > view.x1 + 40 || gi.y < view.y0 - 30 || gi.y > view.y1 + 30) continue;
       ctx.save(); ctx.translate(gi.x, gi.y); if (R.flipped(gi.o)) ctx.scale(-1, 1);
       if (gi.o.id === 'plot' && targetObj(gi.o.uid)) {
-        const m = ctx.getTransform(), sc = Math.hypot(m.a, m.b), w = Math.ceil(80 * sc), h = Math.ceil(50 * sc);
+        // copied back 1:1 at whole pixels, so nothing is resampled and no stray row from the scratch canvas shows as a line
+        const m = ctx.getTransform(), sc = Math.hypot(m.a, m.b), w = Math.ceil(80 * sc) + 2, h = Math.ceil(50 * sc) + 2;
+        const dx = Math.floor(m.e - 40 * sc), dy = Math.floor(m.f - 25 * sc);
         if (hiCv.width < w) hiCv.width = w; if (hiCv.height < h) hiCv.height = h;
         const hx = hiCv.getContext('2d');
-        hx.setTransform(1, 0, 0, 1, 0, 0); hx.clearRect(0, 0, w, h); hx.setTransform(m.a, m.b, m.c, m.d, 40 * sc, 25 * sc);
+        hx.setTransform(1, 0, 0, 1, 0, 0); hx.clearRect(0, 0, hiCv.width, hiCv.height); hx.setTransform(m.a, m.b, m.c, m.d, m.e - dx, m.f - dy);
         A.plot(hx, gi.o.state, t); hiWash(hx, w, h);
-        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(hiCv, 0, 0, w, h, m.e - 40 * sc, m.f - 25 * sc, w, h);
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(hiCv, 0, 0, w, h, dx, dy, w, h);
       } else if (gi.o.id === 'plot') A.plot(ctx, gi.o.state, t); else A.drawItem(ctx, gi.o, t);
       ctx.restore();
     }
@@ -682,15 +686,16 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       const tgt = s.kind === 'find' ? targetFind(s.f.id) : s.o && s.kind !== 'ghost' ? targetObj(s.o.uid) : false;
       // a target is drawn on its own small canvas first, then brightened in one step: a canvas filter applied to every
       // line and fill of a drawing is very heavy and, with many jobs queued, could bring the whole page down
-      let mainCtx = null, hm = null, hs = 1;
+      let mainCtx = null, hm = null, hs = 1, hiBox = null;
       if (tgt) {
         hm = ctx.getTransform(); hs = Math.hypot(hm.a, hm.b);
-        const w = Math.ceil(HI.w * hs), h = Math.ceil((HI.up + HI.down) * hs);
+        const w = Math.ceil(HI.w * hs) + 2, h = Math.ceil((HI.up + HI.down) * hs) + 2;
+        hiBox = { w, h, dx: Math.floor(hm.e - HI.w / 2 * hs), dy: Math.floor(hm.f - HI.up * hs) };
         if (w <= 2048 && h <= 2048) {
           if (hiCv.width < w) hiCv.width = w; if (hiCv.height < h) hiCv.height = h;
           const hx = hiCv.getContext('2d');
-          hx.setTransform(1, 0, 0, 1, 0, 0); hx.clearRect(0, 0, w, h);
-          hx.setTransform(hs, 0, 0, hs, HI.w / 2 * hs, HI.up * hs);
+          hx.setTransform(1, 0, 0, 1, 0, 0); hx.clearRect(0, 0, hiCv.width, hiCv.height);
+          hx.setTransform(hm.a, hm.b, hm.c, hm.d, hm.e - hiBox.dx, hm.f - hiBox.dy);
           mainCtx = ctx; ctx = hx; ctx.save();
         } else ctx.globalAlpha = 0.85;
       }
@@ -701,7 +706,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         if (hovered) { ctx.shadowColor = 'rgba(255,255,200,0.9)'; ctx.shadowBlur = 12; }
         if (R.flipped(o)) ctx.scale(-1, 1);
         if (o.id === 'pot') A.pot(ctx, o.cook ? (ready ? 'ready' : 'cooking') : 'idle', t);
-        else A.drawItem(ctx, o, t, false, { ready, grown: !!o.grown });
+        else A.drawItem(ctx, o, t, false, { ready, grown: G.treeGrown(o) });
         ctx.shadowBlur = 0;
         if (o.id === 'pot' && ready) bubbles.push({ x: s.x, y: s.y - 48, icon: o.cook.rid, t });
         if (it.cat === 'tree' && it.produce && ready && !G.queuedFor(o.uid)) bubbles.push({ x: s.x, y: s.y - (o.id === 'palm' ? 108 : 92), icon: it.produce.res, t, small: true });
@@ -731,14 +736,14 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         ctx.globalAlpha = 0.72;
         if (!s.ok) { ctx.filter = 'grayscale(0.6) brightness(1.1)'; }
         if (IP.ITEMS[s.o.id].cat === 'animal') A.animal(ctx, s.o.id, t, 0, false, 1);
-        else if (s.o._real) { if (R.flipped(s.o._real)) ctx.scale(-1, 1); A.drawItem(ctx, s.o, t, false, { ready: G.isReady(s.o._real), grown: !!s.o._real.grown }); }
-        else A.drawItem(ctx, s.o, t, true);
+        else if (s.o._real) { if (R.flipped(s.o._real)) ctx.scale(-1, 1); A.drawItem(ctx, s.o, t, false, { ready: G.isReady(s.o._real), grown: G.treeGrown(s.o._real) }); }
+        else A.drawItem(ctx, s.o, t, true, { placing: true }); // a tree being placed shows the young tree it will be
         ctx.filter = 'none';
       }
       if (mainCtx) {
-        ctx.restore(); hiWash(ctx, Math.ceil(HI.w * hs), Math.ceil((HI.up + HI.down) * hs)); ctx = mainCtx;
+        ctx.restore(); hiWash(ctx, hiBox.w, hiBox.h); ctx = mainCtx;
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.drawImage(hiCv, 0, 0, Math.ceil(HI.w * hs), Math.ceil((HI.up + HI.down) * hs), hm.e - HI.w / 2 * hs, hm.f - HI.up * hs, Math.ceil(HI.w * hs), Math.ceil((HI.up + HI.down) * hs));
+        ctx.drawImage(hiCv, 0, 0, hiBox.w, hiBox.h, hiBox.dx, hiBox.dy, hiBox.w, hiBox.h);
         ctx.restore();
       }
       ctx.restore();
@@ -866,7 +871,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         if (d.o.id === 'barn') { w = 100; h = 90; }
         if (d.o.id === 'lighthouse') { w = 40; h = 100; }
         if (d.o.id === 'pirate_ship') { w = 90; h = 90; }
-        if (it.cat === 'tree' && (d.o.id === 'jungle_tree' || d.o.id === 'bamboo')) h = 70;
+        if (it.cat === 'tree' && (d.o.id === 'banana_tree' || d.o.id === 'sugarcane_grove')) h = 70;
       } else if (d.kind === 'animal') {
         // idle animals shouldn't steal clicks meant for the plot they wander over
         if (tileObj && !G.isReady(d.o) && R.pickAnimalsAlways !== true && IP.UI.tool === 'hand') continue;
