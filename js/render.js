@@ -723,9 +723,14 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       } else if (s.kind === 'animal') {
         const o = s.o;
         if (hovered) { ctx.shadowColor = 'rgba(255,255,200,0.9)'; ctx.shadowBlur = 10; }
+        const stg = G.animalStage(o);
+        A.animalStage = stg; // animals painted in stages (the llama) draw the matching picture
+        if (stg === 'baby' && !(A.STAGED && A.STAGED[o.id])) { ctx.save(); ctx.scale(0.62, 0.62); }
         A.animal(ctx, o.id, t, o._phase || 0, !!o._moving, o._dir || 1, seedOf(o.uid));
+        if (stg === 'baby' && !(A.STAGED && A.STAGED[o.id])) ctx.restore();
+        A.animalStage = null;
         ctx.shadowBlur = 0;
-        if (G.isReady(o) && !G.queuedFor(o.uid)) bubbles.push({ x: s.x, y: s.y - (o.id === 'alpaca' ? 44 : o.id === 'pig' ? 38 : 30), icon: IP.ITEMS[o.id].produce.res, t });
+        if (G.isReady(o) && !G.queuedFor(o.uid)) bubbles.push({ x: s.x, y: s.y - (o.id === 'alpaca' || o.id === 'goat' ? 52 : o.id === 'cow' ? 52 : o.id === 'parrot' ? 40 : o.id === 'sheep' || o.id === 'black_sheep' || o.id === 'duck' ? 44 : o.id === 'pig' ? 38 : 30), icon: IP.ITEMS[o.id].produce.res, t });
       } else if (s.kind === 'find') {
         if (A.findSparkles) { ctx.save(); A.findSparkles(ctx, s.f.kind, t + s.x * 0.01, false); ctx.restore(); }
         A.find(ctx, s.f.kind, t + s.x);
@@ -873,17 +878,17 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         const it = IP.ITEMS[d.o.id];
         [w, h] = BOX[it.cat] || [44, 50];
         if (d.o.id === 'barn') { w = 100; h = 90; }
-        if (d.o.id === 'lighthouse') { w = 76; h = 170; }
-        if (d.o.id === 'well') { w = 96; h = 96; }
+        if (d.o.id === 'lighthouse') { w = 64; h = 145; }
+        if (d.o.id === 'well') { w = 78; h = 80; }
         if (d.o.id === 'pirate_ship') { w = 90; h = 90; }
-        if (d.o.id === 'shipwreck') { w = 92; h = 62; }
+        if (d.o.id === 'shipwreck') { w = 122; h = 82; }
         if (d.o.id === 'hammock') { w = 84; h = 56; }
         if (it.cat === 'tree' && (d.o.id === 'banana_tree' || d.o.id === 'sugarcane_grove')) h = 70;
         if (d.o.id === 'mango_tree' || d.o.id === 'cocoa_tree') h = 80;
       } else if (d.kind === 'animal') {
         // idle animals shouldn't steal clicks meant for the plot they wander over
         if (tileObj && !G.isReady(d.o) && R.pickAnimalsAlways !== true && IP.UI.tool === 'hand') continue;
-        [w, h] = BOX.animal; w *= 1.3; h *= 1.4; if (d.o.id === 'alpaca' || d.o.id === 'cow') h = 58;
+        [w, h] = BOX.animal; w *= 1.3; h *= 1.4; if (d.o.id === 'cow') h = 58; if (d.o.id === 'alpaca') { w = 46; h = 52; }
       }
       else if (d.kind === 'find') { w = 26; h = 22; }
       else continue;

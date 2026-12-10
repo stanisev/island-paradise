@@ -79,7 +79,7 @@
         if (id === 'cow') tone(150, 0.6, 'sawtooth', 0.06, 0, 0.8);
         else if (id === 'chicken' || id === 'duck') { tone(900, 0.06, 'square', 0.05); tone(1100, 0.08, 'square', 0.05, 0.08); }
         else if (id === 'pig') tone(260, 0.25, 'sawtooth', 0.06, 0, 0.6);
-        else if (id === 'sheep' || id === 'goat' || id === 'alpaca') tone(380, 0.4, 'sawtooth', 0.05, 0, 0.9);
+        else if (id === 'sheep' || id === 'black_sheep' || id === 'goat' || id === 'alpaca') tone(380, 0.4, 'sawtooth', 0.05, 0, 0.9);
         else tone(1400, 0.1, 'square', 0.05, 0, 1.3);
         tone(660, 0.08, 'triangle', 0.14, 0.15); tone(990, 0.12, 'triangle', 0.12, 0.21);
         break;

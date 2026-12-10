@@ -1208,28 +1208,22 @@
   };
 
   // ---------------- intro (plays while the island loads; click or any key skips) ----------------
-  // The title drops in under the painted sun, then the view sinks past the sky, the gulls and a little island on the
-  // horizon, down into the sea, and the island fades in. All drawn here; the beats follow References/intro-ip.mp4.
+  // The person's painted title drops in, then the view sinks to their painted horizon (layers cut by
+  // tools/split-intro.js), and the island fades in.
   UI.playIntro = function (ready) {
-    const box = el('div', 'ipintro');
-    const palm = (flip) => `<svg class="ip-palm${flip ? ' f' : ''}" viewBox="0 0 120 160"><path d="M62 158 C58 120 60 80 70 46" fill="none" stroke="#7a4a1e" stroke-width="10" stroke-linecap="round"/><path d="M62 158 C58 120 60 80 70 46" fill="none" stroke="#b5793a" stroke-width="5" stroke-linecap="round"/>
-      <g stroke="#2a5a12" stroke-width="3" stroke-linejoin="round"><path d="M70 46 C50 30 24 32 6 50 C30 42 50 46 70 46Z" fill="#5cb82a"/><path d="M70 46 C80 24 104 16 118 26 C98 28 84 36 70 46Z" fill="#6cc834"/><path d="M70 46 C60 20 40 6 22 8 C42 16 56 28 70 46Z" fill="#4fa824"/><path d="M70 46 C92 40 110 52 116 74 C100 60 86 52 70 46Z" fill="#5cb82a"/></g>
-      <circle cx="66" cy="50" r="6" fill="#8a5424" stroke="#3a2414" stroke-width="2"/><circle cx="75" cy="52" r="6" fill="#9a6230" stroke="#3a2414" stroke-width="2"/></svg>`;
-    const isle = `<svg class="ip-isle" viewBox="0 0 220 90"><ellipse cx="110" cy="74" rx="104" ry="14" fill="#7fe0e8" opacity=".7"/><path d="M14 74 C40 58 70 52 110 52 C150 52 180 58 206 74 Z" fill="#f3d58a"/>
-      <path d="M40 66 C56 36 86 28 112 30 C142 32 166 44 178 66 Z" fill="#5fb52e" stroke="#3f8a1e" stroke-width="3"/>
-      <path d="M120 40 h30 v22 h-30z" fill="#c99a52" stroke="#6a4422" stroke-width="3"/><path d="M114 42 L135 24 L156 42 Z" fill="#8fc23a" stroke="#4f7a1e" stroke-width="3" stroke-linejoin="round"/><rect x="131" y="48" width="9" height="14" fill="#6a4422"/>
-      <path d="M78 64 C76 50 78 38 84 28" fill="none" stroke="#8a5424" stroke-width="5" stroke-linecap="round"/><g fill="#4fa824" stroke="#2a5a12" stroke-width="2"><path d="M84 28 C74 20 60 22 52 32 C64 28 74 28 84 28Z"/><path d="M84 28 C90 16 104 14 112 20 C100 20 92 24 84 28Z"/><path d="M84 28 C96 26 106 34 108 46 C100 38 92 32 84 28Z"/></g></svg>`;
-    const gull = '<svg class="ip-gull" viewBox="0 0 40 16"><path d="M2 12 Q11 2 20 10 Q29 2 38 12" fill="none" stroke="#2c5a8a" stroke-width="3" stroke-linecap="round"/></svg>';
+    const box = el('div', 'ipintro'), U = IP.ASSET_URLS || {};
+    const img = (k, cls) => (U[k] ? `<img class="${cls}" src="${U[k]}" alt="" draggable="false">` : '');
     box.innerHTML = `<div class="ip-world">
         <div class="ip-sky"></div>
-        <div class="ip-title"><div class="ip-sun"></div><div class="ip-words">${palm(false)}<span class="ip-l1">Island</span><span class="ip-l2">Paradise</span>${palm(true)}</div></div>
-        <div class="ip-cloud c1"></div><div class="ip-cloud c2"></div><div class="ip-cloud c3"></div><div class="ip-cloud c4"></div>
-        <div class="ip-gulls">${gull}${gull}</div>
-        <div class="ip-sea"><div class="ip-glint g1"></div><div class="ip-glint g2"></div><div class="ip-glint g3"></div></div>
-        ${isle}
+        <div class="ip-logo">${img('intro_logo', 'ip-logoimg')}<span class="ip-shine"></span></div>
+        <div class="ip-scenebox"><div class="ip-scene">
+          <div class="ip-seafill"></div>
+          ${img('intro_cloud_l', 'ip-cl')}${img('intro_cloud_r', 'ip-cr')}${img('intro_sea', 'ip-seaimg')}
+          <div class="ip-glint g1"></div><div class="ip-glint g2"></div><div class="ip-glint g3"></div><div class="ip-glint g4"></div>
+          <div class="ip-gl">${img('intro_gulls', '')}</div>
+        </div></div>
       </div><div class="ip-skip">Click to skip</div>`;
-    const sun = $('.ip-sun', box), rays = uiImg('sun_rays', 'sun-rays'), face = uiImg('sun_face', 'sun-face');
-    if (rays && face) sun.append(rays, face); else sun.classList.add('plain');
+    if (U.intro_logo) box.style.setProperty('--logo', `url(${U.intro_logo})`);
     document.body.appendChild(box);
     let done = false, playing = true;
     const finish = () => {

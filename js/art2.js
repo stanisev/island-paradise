@@ -851,10 +851,10 @@
     barrels: { im: load(U.deco_barrel), gx: 42.6, gy: 106, W: 27, sh: [13, 5] },
     flag: { im: load(U.deco_pirate_flag), gx: 35.8, gy: 130.8, W: 28, sh: [7, 2.8], sway: 0.05 },
     hammock: { im: load(U.deco_hammock), gx: 119.4, gy: 138, W: 84, sh: [34, 12], sway: 0.012 },
-    shipwreck: { im: load(U.deco_shipwreck), gx: 147.4, gy: 140, W: 92, sh: [0, 0] },
-    // References/decorations-v2.png
-    well: { im: load(U.deco_well), gx: 52.2, gy: 104, W: 96, sh: [40, 15] },
-    lighthouse: { im: load(U.deco_tiki_lighthouse), gx: 38.9, gy: 147, W: 74, sh: [0, 0] },
+    shipwreck: { im: load(U.deco_shipwreck), gx: 147.4, gy: 140, W: 122, sh: [0, 0] },
+    // References/decorations-v3.png (tools/split-sheet.js at 0.5)
+    well: { im: load(U.deco_well), gx: 95, gy: 189, W: 78, sh: [32, 12] },
+    lighthouse: { im: load(U.deco_tiki_lighthouse), gx: 74.6, gy: 259.6, W: 62, sh: [0, 0] },
   };
   const torchFlame = load(U.deco_torch_flame);
   const flame = load(U.deco_flame);
@@ -875,16 +875,16 @@
   const wreck = D.shipwreck;
   D.shipwreck = (ctx, t) => {
     const p = ((t || 0) * 0.5) % 1;
-    for (const q of [p, (p + 0.5) % 1]) { ctx.beginPath(); ctx.ellipse(-10, 1, 40 + q * 14, 11 + q * 4.5, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.55 * (1 - q)})`; ctx.lineWidth = 2; ctx.stroke(); }
-    ctx.beginPath(); ctx.ellipse(-10, 1, 40, 11, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fill();
+    for (const q of [p, (p + 0.5) % 1]) { ctx.beginPath(); ctx.ellipse(-13, 1, 53 + q * 16, 15 + q * 5, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.55 * (1 - q)})`; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(-13, 1, 53, 15, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fill();
     wreck(ctx, t);
   };
   // the Tiki Lighthouse stands on rocks out in the water: the same lapping foam
   const light = D.lighthouse;
   D.lighthouse = (ctx, t) => {
     const p = ((t || 0) * 0.5) % 1;
-    for (const q of [p, (p + 0.5) % 1]) { ctx.beginPath(); ctx.ellipse(0, 0, 44 + q * 14, 17 + q * 5, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.55 * (1 - q)})`; ctx.lineWidth = 2; ctx.stroke(); }
-    ctx.beginPath(); ctx.ellipse(0, 0, 44, 17, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fill();
+    for (const q of [p, (p + 0.5) % 1]) { ctx.beginPath(); ctx.ellipse(0, 0, 38 + q * 13, 15 + q * 5, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.55 * (1 - q)})`; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(0, 0, 38, 15, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fill();
     light(ctx, t);
   };
   // tiki torch: the painted flame flickers and leans from the cup, with a soft glow and a few sparks
@@ -1165,7 +1165,7 @@
     };
   }
 
-  // ================= PIRATES (References/decorations-v2.png, pirates-attack.png) =================
+  // ================= PIRATES (References/decorations-v3.png, pirates-attack.png) =================
   {
     const U = IP.ASSET_URLS || {};
     const ld = (u) => { if (!u) return null; const i = new Image(); i.src = u; return i; };
@@ -1188,7 +1188,7 @@
       ctx.translate(0, Math.sin(t * 1.3) * 1.4); ctx.rotate(Math.sin(t * 1.05) * 0.035);
       ctx.scale(-1, 1);
       const k = 122 / shipIm.naturalWidth;
-      ctx.drawImage(shipIm, -113.4 * k, -244 * k, shipIm.naturalWidth * k, shipIm.naturalHeight * k);
+      ctx.drawImage(shipIm, -194.4 * k, -418.3 * k, shipIm.naturalWidth * k, shipIm.naturalHeight * k);
       ctx.restore();
     };
     if (A.decor && A.decor.pirate_ship) A.decor.pirate_ship = (ctx, t) => { ctx.scale(0.95, 0.95); A.ship(ctx, t, 1, false); };
@@ -1212,4 +1212,164 @@
       ctx.restore();
     };
   }
+})(window.IP);
+
+// ================= STAGED ANIMALS: the person's paintings in three stages =================
+// References/llama-sprites.png, cow-sprites.png, goat-sprites.png (cut by tools/split-sheet.js):
+// baby · grown · ready to collect, plus the product's icon. The pictures face right.
+// Each is drawn in two parts so it can move: four leg strips below the hip line swing when it walks, and the
+// body above them tips forward from the back hip to graze, which lowers the head with no cut in the picture
+// (the front legs simply slide up behind the belly, like bent knees).
+(function (IP) {
+  const A = IP.ART, U = IP.ASSET_URLS || {};
+  const load = (u) => { if (!u) return null; const i = new Image(); i.onload = () => A.iconCache && A.iconCache.clear(); i.src = u; return i; };
+  const ok = (i) => i && i.complete && i.naturalWidth;
+  // per picture: [image, ground x, ground y, hip line, four leg strips [x0, x1]] in picture pixels
+  const DEF = {
+    alpaca: { graze: 0.34, pics: {
+      baby: ['llama_1', 33.4, 76.1, 60, [[7, 19], [19, 26], [26, 38], [38, 48]]],
+      grown: ['llama_2', 48, 113.3, 84, [[8, 27], [27, 38], [38, 56], [56, 70]]],
+      ready: ['llama_3', 57.3, 118.7, 100, [[19, 37], [37, 47], [47, 67], [67, 80]]] }, icon: ['llama_fur', 'icon_llama_fur'] },
+    cow: { graze: 0.22, big: 1.25, pics: {
+      baby: ['cow_1', 22.8, 61, 40, [[3, 16], [16, 30], [30, 31], [31, 45]]],
+      grown: ['cow_2', 46.3, 93, 66, [[7, 31], [31, 36], [36, 57], [57, 80]]],
+      ready: ['cow_3', 46.3, 94.1, 66, [[7, 31], [31, 36], [36, 57], [57, 80]]] }, icon: ['milk', 'icon_milk'] },
+    goat: { graze: 0.28, pics: {
+      baby: ['goat_1', 30.4, 74.2, 55, [[5, 18], [18, 24], [24, 36], [36, 46]]],
+      grown: ['goat_2', 48.6, 113.4, 80, [[5, 24], [24, 38], [38, 57], [57, 76]]],
+      ready: ['goat_3', 49.3, 114.8, 82, [[5, 25], [25, 38], [38, 58], [58, 77]]] }, icon: ['goat_milk', 'icon_goat_milk'] },
+    sheep: { graze: 0.2, pics: {
+      baby: ['sheep_1', 27.7, 63.7, 52, [[6, 19], [19, 20], [20, 35], [35, 51]]],
+      grown: ['sheep_2', 40.6, 82, 67, [[9, 26], [26, 31], [31, 51], [51, 71]]],
+      ready: ['sheep_3', 50.9, 91, 79, [[16, 34], [34, 41], [41, 63], [63, 83]]] }, icon: ['wool', 'icon_wool'] },
+    black_sheep: { graze: 0.2, pics: {
+      baby: ['black_sheep_1', 32.5, 68.1, 56, [[8, 23], [23, 25], [25, 41], [41, 56]]],
+      grown: ['black_sheep_2', 45.5, 94.1, 77, [[11, 31], [31, 35], [35, 57], [57, 78]]],
+      ready: ['black_sheep_3', 52.6, 102.7, 87, [[17, 37], [37, 42], [42, 63], [63, 90]]] }, icon: ['black_wool', 'icon_black_wool'] },
+    // swimmers: [image, ring centre x, ring centre y, waterline, duck body x0, x1]
+    duck: { swim: true, pics: {
+      baby: ['duck_1', 33, 40, 43, 13, 67],
+      grown: ['duck_2', 51, 64, 68, 14, 103],
+      ready: ['duck_3', 51, 62, 66, 17, 103] }, icon: ['duck_feather', 'icon_duck_feather'] },
+    // birds: [image, feet x, feet y, wing outline, shoulder]
+    parrot: { bird: true, pics: {
+      baby: ['parrot_1', 25, 63, [[27, 20], [31, 35], [19, 51], [8, 72], [0, 72], [0, 38], [13, 26]], [26, 26]],
+      grown: ['parrot_2', 45, 98, [[42, 32], [48, 55], [30, 80], [12, 112], [0, 112], [0, 60], [20, 40]], [40, 40]],
+      ready: ['parrot_3', 45, 98, [[42, 32], [48, 55], [30, 80], [12, 112], [0, 112], [0, 60], [20, 40]], [40, 40]] }, icon: ['feather', 'icon_feather'] },
+  };
+  const K = 0.4, LEG_PH = [0, Math.PI, Math.PI, 0]; // diagonal pairs step together
+  const ease = (x) => x * x * (3 - 2 * x);
+  A.STAGED = A.STAGED || {};
+  for (const [id, D] of Object.entries(DEF)) {
+    if (!U[D.pics.grown[0]]) continue;
+    A.STAGED[id] = true;
+    for (const k in D.pics) D.pics[k] = [load(U[D.pics[k][0]])].concat(D.pics[k].slice(1));
+    const [res, url] = D.icon, im = load(U[url]), prevIcon = A.ICON[res];
+    A.ICON[res] = (c) => { if (!ok(im)) return prevIcon && prevIcon(c); const s = 32 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * s / 2, -im.naturalHeight * s / 2, im.naturalWidth * s, im.naturalHeight * s); };
+  }
+  // the duck paddles on its painted ring of water: now and then it dives under (tipping forward, then popping
+  // back up) or rises to flap, shaking off drops
+  function swim(ctx, p, t, moving, dir, sd) {
+    const [im, gx, gy, wl, x0, x1] = p, W = im.naturalWidth, H = im.naturalHeight;
+    const cyc = (t * 0.9 + sd * 5.1) % 12;
+    let dive = 0, flap = 0;
+    if (!moving && cyc < 2.4) dive = Math.sin(cyc / 2.4 * Math.PI); // down and back up
+    else if (!moving && cyc > 6 && cyc < 7.4) flap = Math.sin((cyc - 6) / 1.4 * Math.PI);
+    const bob = Math.sin(t * 2.4 + sd) * 1.2 + (moving ? Math.sin(t * 7) * 0.6 : 0);
+    ctx.save();
+    ctx.scale(-dir * K, K);
+    ctx.translate(-gx, -gy);
+    // the water ring (everything except the duck above the waterline)
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(x1, 0, x0 - x1, wl); ctx.clip('evenodd');
+    ctx.drawImage(im, 0, 0);
+    ctx.restore();
+    // ripples spreading while it swims or dives
+    const rp = (t * 0.8 + sd) % 1, rx = (x1 - x0) * 0.55, ry = rx * 0.32;
+    if (moving || dive > 0.05) for (const q of [rp, (rp + 0.5) % 1]) { ctx.beginPath(); ctx.ellipse(gx, wl - 2, rx * (0.8 + q * 0.6), ry * (0.8 + q * 0.6), 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.7 * (1 - q)})`; ctx.lineWidth = 2.5; ctx.stroke(); }
+    // the duck, cut off at the waterline so it sinks out of sight when diving
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0 - 4, -40, x1 - x0 + 8, wl + 40); ctx.clip();
+    const cx = (x0 + x1) / 2;
+    ctx.translate(cx, wl); ctx.rotate(dive * 0.45 + flap * Math.sin(t * 30) * 0.06); ctx.translate(-cx, -wl);
+    ctx.translate(0, dive * (wl + 30) - bob - flap * 10);
+    ctx.drawImage(im, 0, 0);
+    ctx.restore();
+    // splash drops while flapping, a ring of foam as it goes under
+    if (flap > 0.1) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + t * 2, r = rx * (0.7 + flap * 0.5); ctx.beginPath(); ctx.arc(gx + Math.cos(a) * r, wl - 6 - Math.abs(Math.sin(a + t * 9)) * 14 * flap, 3, 0, Math.PI * 2); ctx.fill(); } }
+    if (dive > 0.4) { ctx.beginPath(); ctx.ellipse(gx, wl - 2, rx * 0.7, ry * 0.7, 0, 0, Math.PI * 2); ctx.fillStyle = `rgba(255,255,255,${(dive - 0.4) * 0.8})`; ctx.fill(); }
+    ctx.restore();
+  }
+  // the parrot waddles from foot to foot, and every so often tries to fly: it crouches, flaps hard and lifts off
+  // a little, then flutters back down. Its near wing is cut out and raised from the shoulder to flap.
+  const BIRD_K = K * 0.72; // the parrot is drawn smaller than the farm animals
+  function bird(ctx, p, t, phase, moving, dir, sd) {
+    const [im, gx, gy, wing, sh] = p, W = im.naturalWidth, K = BIRD_K;
+    const cyc = (t + sd * 4.7) % 9;
+    let lift = 0, flapping = 0, crouch = 0;
+    if (!moving && cyc < 2.6) {
+      if (cyc < 0.3) crouch = Math.sin(cyc / 0.3 * Math.PI);
+      else { const u = (cyc - 0.3) / 2.3; lift = Math.sin(u * Math.PI); flapping = 1; }
+    }
+    const wingA = flapping ? (0.55 + 0.45 * Math.sin(t * 28)) * 1.5 : moving ? Math.abs(Math.sin(phase * 2)) * 0.15 : 0;
+    const rock = moving ? Math.sin(phase * 2.2) * 0.12 : 0, hop = moving ? Math.abs(Math.sin(phase * 2.2)) * 3 : 0;
+    ctx.save();
+    const sz = 1 - lift * 0.35;
+    ctx.beginPath(); ctx.ellipse(0, 0, W * K * 0.28 * sz, W * K * 0.09 * sz, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(40,60,20,0.16)'; ctx.fill();
+    ctx.translate(0, -lift * 16);
+    ctx.scale(-dir * K, K);
+    ctx.translate(-gx, -gy - hop);
+    ctx.translate(gx, gy); ctx.rotate(rock); ctx.scale(1 + crouch * 0.06, 1 - crouch * 0.12); ctx.translate(-gx, -gy);
+    ctx.drawImage(im, 0, 0);
+    if (wingA) { // the near wing, opened up and back from the shoulder over the folded one
+      ctx.save();
+      ctx.translate(sh[0], sh[1]); ctx.rotate(wingA); ctx.translate(-sh[0], -sh[1]);
+      ctx.beginPath(); wing.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.clip();
+      ctx.drawImage(im, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  // painted product icons with no animal sheet of their own: References/egg-truffel.png
+  for (const [res, url] of [['duck_egg', 'icon_duck_egg'], ['egg', 'icon_egg'], ['truffle', 'icon_truffle']]) {
+    const im = load(U[url]), prevIcon = A.ICON[res];
+    if (!im) continue;
+    A.ICON[res] = (c) => { if (!ok(im)) return prevIcon && prevIcon(c); const s = 30 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * s / 2, -im.naturalHeight * s / 2, im.naturalWidth * s, im.naturalHeight * s); };
+  }
+  const prev = A.animal;
+  A.animal = function (ctx, id, t, phase, moving, dir, seed) {
+    const D = A.STAGED[id] && DEF[id], p = D && D.pics[A.animalStage || 'grown'];
+    if (!p || !ok(p[0])) return prev(ctx, id, t, phase, moving, dir, seed);
+    const sd = seed != null ? seed : 0;
+    if (D.swim) return swim(ctx, p, t, moving, dir, sd);
+    if (D.bird) return bird(ctx, p, t, phase, moving, dir, sd);
+    const [im, gx, gy, hip, legs] = p, W = im.naturalWidth, H = im.naturalHeight;
+    const KK = K * (D.big && A.animalStage !== 'baby' ? D.big : 1);
+    const ph = moving ? phase * 2.2 : 0;
+    const bob = moving ? Math.abs(Math.sin(ph)) * 0.8 : 0;
+    const breathe = moving ? 0 : Math.sin(t * 2 + sd) * 0.012;
+    // standing: now and then it grazes for a few seconds, nibbling
+    const cyc = (t + sd * 7.3) % 11; let graze = 0;
+    if (!moving && cyc < 4) graze = cyc < 0.7 ? ease(cyc / 0.7) : cyc > 3.3 ? ease((4 - cyc) / 0.7) : 1;
+    const tip = graze * D.graze + (graze > 0.95 ? Math.sin(t * 9) * 0.025 : 0);
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, 0, W * KK * 0.32, W * KK * 0.1, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(40,60,20,0.16)'; ctx.fill();
+    ctx.scale(-dir * KK, KK); // the paintings face right, the game's dir 1 faces left
+    ctx.translate(-gx, -gy);
+    legs.forEach(([x0, x1], i) => {
+      const a = moving ? Math.sin(ph + LEG_PH[i]) * 0.22 : 0, lift = moving ? Math.max(0, -Math.cos(ph + LEG_PH[i])) * 2.5 : 0;
+      const cx = (x0 + x1) / 2;
+      ctx.save();
+      ctx.translate(cx, hip - 6 - lift); ctx.rotate(a); ctx.translate(-cx, -(hip - 6));
+      ctx.beginPath(); ctx.rect(x0, hip - 6, x1 - x0, H - hip + 6); ctx.clip();
+      ctx.drawImage(im, 0, 0);
+      ctx.restore();
+    });
+    const bx = (legs[0][0] + legs[1][1]) / 2; // the back hip
+    ctx.translate(0, -bob);
+    ctx.translate(bx, hip); ctx.rotate(tip); ctx.scale(1, 1 + breathe); ctx.translate(-bx, -hip);
+    ctx.beginPath(); ctx.rect(0, 0, W, hip + 2); ctx.clip();
+    ctx.drawImage(im, 0, 0);
+    ctx.restore();
+  };
 })(window.IP);

@@ -112,7 +112,9 @@
 
     // --- animals ---
     // animals stay on open sand and grass: never on farm plots or blocking objects
+    let swimmer = false; // set per animal below: ducks keep to the shallows
     function animalOk(c, r) {
+      if (swimmer) return G.shoreWater(c, r) && !G.objAt(c, r);
       if (!IP.inGrid(c, r) || G.tile(c, r) < 2) return false;
       if (G.pendingPlow && G.pendingPlow.has(r * IP.N + c)) return false;
       const blk = G.objAt(c, r);
@@ -135,6 +137,7 @@
     for (const o of S.objs) {
       const it = IP.ITEMS[o.id];
       if (it.cat !== 'animal') continue;
+      swimmer = it.zone === 'shore';
       if (!o._pos) { o._pos = { c: o.c, r: o.r }; o._wait = Math.random() * 3; o._dir = Math.random() < 0.5 ? 1 : -1; o._phase = Math.random() * 6; }
       if (o._hold) { o._moving = false; continue; }
       if (o._tgt) {

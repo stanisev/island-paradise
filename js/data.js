@@ -29,10 +29,13 @@ window.IP = window.IP || {};
 
     egg: { name: 'Eggs', price: 18, kind: 'animal' },
     duck_egg: { name: 'Duck Eggs', price: 15, kind: 'animal' },
+    duck_feather: { name: 'Duck Feathers', price: 15, kind: 'animal' },
     truffle: { name: 'Truffles', price: 50, kind: 'animal' },
     milk: { name: 'Milk', price: 45, kind: 'animal' },
     goat_milk: { name: 'Goat Milk', price: 38, kind: 'animal' },
     wool: { name: 'Wool', price: 40, kind: 'animal' },
+    black_wool: { name: 'Black Wool', price: 90, kind: 'animal' },
+    llama_fur: { name: 'Llama Fur', price: 45, kind: 'animal' },
     feather: { name: 'Parrot Feather', price: 60, kind: 'animal' },
 
     jam: { name: 'Raspberry Jam', price: 60, kind: 'dish' },
@@ -80,13 +83,14 @@ window.IP = window.IP || {};
     sugarcane_grove: { name: 'Sugarcane', cat: 'tree', cost: 240, lvl: 7, zone: 'grass', produce: { res: 'sugarcane', n: 3, time: 10 * MIN, xp: 13 }, desc: 'Tall sweet canes for cakes, pies and lemonade.' },
 
     chicken: { name: 'Chicken', cat: 'animal', cost: 80, lvl: 1, zone: 'grass', walk: true, produce: { res: 'egg', n: 1, time: 2 * MIN, xp: 5 }, desc: 'Lays an egg every couple of minutes.' },
-    duck: { name: 'Duck', cat: 'animal', cost: 100, lvl: 2, zone: 'land', walk: true, produce: { res: 'duck_egg', n: 2, time: 4 * MIN, xp: 6 }, desc: 'Happy on sand or grass.' },
+    duck: { name: 'Duck', cat: 'animal', cost: 100, lvl: 2, zone: 'shore', walk: true, produce: { res: 'duck_feather', n: 2, time: 4 * MIN, xp: 6 }, desc: 'Paddles in the shallows by the beach.' },
     pig: { name: 'Pig', cat: 'animal', cost: 140, lvl: 2, zone: 'grass', walk: true, produce: { res: 'truffle', n: 1, time: 5 * MIN, xp: 9 }, desc: 'Sniffs out truffles.' },
     cow: { name: 'Cow', cat: 'animal', cost: 220, lvl: 3, zone: 'grass', walk: true, produce: { res: 'milk', n: 1, time: 6 * MIN, xp: 10 }, desc: 'Fresh island milk.' },
     sheep: { name: 'Sheep', cat: 'animal', cost: 180, lvl: 4, zone: 'grass', walk: true, produce: { res: 'wool', n: 1, time: 5 * MIN, xp: 9 }, desc: 'Fluffy wool to sell.' },
+    black_sheep: { name: 'Black Sheep', cat: 'animal', cost: 0, d: 300, lvl: 5, zone: 'grass', walk: true, produce: { res: 'black_wool', n: 1, time: 6 * MIN, xp: 14 }, desc: 'A rare sheep with soft black wool, worth twice as much.' },
     goat: { name: 'Goat', cat: 'animal', cost: 200, lvl: 5, zone: 'land', walk: true, produce: { res: 'goat_milk', n: 2, time: 7 * MIN, xp: 11 }, desc: 'Climbs anything.' },
     parrot: { name: 'Parrot', cat: 'animal', cost: 260, lvl: 6, zone: 'land', walk: true, produce: { res: 'feather', n: 1, time: 8 * MIN, xp: 12 }, desc: 'Drops bright feathers.' },
-    alpaca: { name: 'Alpaca', cat: 'animal', cost: 350, lvl: 7, zone: 'grass', walk: true, produce: { res: 'wool', n: 2, time: 8 * MIN, xp: 14 }, desc: 'Twice the wool, twice the fluff.' },
+    alpaca: { name: 'Llama', cat: 'animal', cost: 350, lvl: 7, zone: 'grass', walk: true, produce: { res: 'llama_fur', n: 2, time: 8 * MIN, xp: 14 }, desc: 'Grows a fluffy coat of llama fur.' }, // id kept from the old alpaca so saves carry over
 
     barn: { name: 'Barn', cat: 'building', cost: 0, lvl: 1, zone: 'grass', size: 2, unique: true, desc: 'Houses your animals.' },
     pot: { name: 'Cooking Pot', cat: 'building', cost: 250, lvl: 2, zone: 'land', desc: 'Cook recipes from your cookbook.' },

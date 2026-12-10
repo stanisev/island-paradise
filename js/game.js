@@ -60,11 +60,18 @@
     if (zone === 'water') return t === 1;
     return t >= 2; // land
   }
+  // shallow water: a water tile right next to the beach (ducks paddle there, still in reach of the islander)
+  G.shoreWater = (c, r) => {
+    if (!IP.inGrid(c, r) || G.tile(c, r) !== 1) return false;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (IP.inGrid(c + dc, r + dr) && G.tile(c + dc, r + dr) >= 2) return true;
+    return false;
+  };
+  const zoneAt = (zone, x, y) => (zone === 'shore' ? G.shoreWater(x, y) : zoneOk(zone, G.tile(x, y)));
   G.canPlace = function (id, c, r, ignoreUid) {
     const it = IP.ITEMS[id];
     for (const [x, y] of footprint(id, c, r)) {
       if (!IP.inGrid(x, y)) return false;
-      if (!zoneOk(it.zone, G.tile(x, y))) return false;
+      if (!zoneAt(it.zone, x, y)) return false;
       if (it.cat === 'animal') {
         const b = G.objAt(x, y);
         if (b && (!IP.ITEMS[b.id].walk || IP.ITEMS[b.id].cat === 'farm')) return false;
@@ -252,6 +259,8 @@
   function initObj(o) {
     const it = IP.ITEMS[o.id];
     if (it.produce) o.next = now() + it.produce.time * 1000;
+    // animals arrive as babies: they grow up over one production time, then start producing
+    if (it.cat === 'animal' && it.produce) { o.grownAt = o.next; o.next = o.grownAt + it.produce.time * 1000; }
     if (o.id === 'plot') o.state = 'plowed';
     o.v = Math.floor(Math.random() * 2);
     return o;
@@ -616,6 +625,11 @@
   };
   // ---------------- barn: storing animals, names, animal XP, hearts, materials, upgrades ----------------
   const isAnimal = (o) => o && IP.ITEMS[o.id] && IP.ITEMS[o.id].cat === 'animal';
+  // 'baby' until grown up, then 'grown' while producing, 'ready' when there is something to collect
+  G.animalStage = (o) => {
+    if (o.frozenGrow != null ? o.frozenGrow > 0 : o.grownAt && now() < o.grownAt) return 'baby';
+    return o.frozen == null && G.isReady(o) ? 'ready' : 'grown';
+  };
   G.animalName = (o) => (o.name && o.name.trim()) || IP.ITEMS[o.id].name;
   G.animalLevel = (o) => 1 + Math.floor((o.axp || 0) / 10); // a star level every 10 harvests
   G.animalXpFrac = (o) => ((o.axp || 0) % 10) / 10;
@@ -637,6 +651,7 @@
     S.objs = S.objs.filter((x) => x.uid !== uid);
     o.hearts = G.animalHearts(o);
     o.frozen = Math.max(0, o.next - now());
+    if (o.grownAt) o.frozenGrow = Math.max(0, o.grownAt - now());
     delete o._moving; delete o._hold;
     S.barnStore.push(o);
     reindex();
@@ -664,7 +679,8 @@
     S.barnStore.splice(i, 1);
     // the clock carries on from where it stopped (animals can't go in while ready, so their hearts are full)
     o.next = now() + o.frozen;
-    delete o.frozen; delete o.hearts;
+    if (o.frozenGrow != null) o.grownAt = now() + o.frozenGrow;
+    delete o.frozen; delete o.hearts; delete o.frozenGrow;
     o.c = spot[0]; o.r = spot[1];
     S.objs.push(o);
     reindex();
@@ -893,7 +909,7 @@
         // the island's shape may have changed since this save: move anything left in the water back onto land
         for (const o of S.objs.slice()) {
           const it = IP.ITEMS[o.id];
-          if (footprint(o.id, o.c, o.r).every(([x, y]) => IP.inGrid(x, y) && zoneOk(it.zone, G.tile(x, y)))) continue;
+          if (footprint(o.id, o.c, o.r).every(([x, y]) => IP.inGrid(x, y) && zoneAt(it.zone, x, y))) continue;
           S.objs.splice(S.objs.indexOf(o), 1); reindex();
           const p = nearestFree(o.id, o.c, o.r);
           if (p) { o.c = p[0]; o.r = p[1]; S.objs.push(o); }
