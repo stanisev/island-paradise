@@ -598,10 +598,14 @@ body.sbimg .camctl #b-home { width: 44px; justify-self: center; }
   background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.75) 48%, rgba(255,255,255,.9) 50%, transparent 60%) no-repeat; background-size: 300% 100%; background-position: 150% 0; animation: ipshine 1.1s ease-in-out 1.7s both; }
 @keyframes ipshine { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 .ip-scenebox { position: absolute; left: 0; right: 0; top: 100vh; height: 100vh; overflow: hidden; }
-.ip-scene { position: absolute; left: 50%; bottom: 0; width: max(118vw, 170vh); aspect-ratio: 1589 / 990; transform: translateX(-50%); }
-@media (orientation: portrait) { .ip-scene { width: max(118vw, 110vh); } }
+.ip-scenebox { --sw: min(92vw, 118vh); }
+@media (orientation: portrait) { .ip-scenebox { --sw: 150vw; } }
+/* zoomed out: the painted scene sits in the middle, a flat sea band carries it out to the screen edges */
+.ip-scenebox::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--sw) * 990 / 1589 * .27 + 12vh); background: linear-gradient(#2aa8ee, #1690dc); }
+.ip-scene { position: absolute; left: 50%; bottom: 12vh; width: var(--sw); aspect-ratio: 1589 / 990; transform: translateX(-50%); z-index: 1;
+  -webkit-mask: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%); mask: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%); }
 .ip-scene img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.ip-seafill { position: absolute; left: 0; right: 0; top: 74%; bottom: -2px; background: #1e9fe8; }
+.ip-seafill { position: absolute; left: 0; right: 0; top: 74%; bottom: -12vh; background: linear-gradient(#2aa8ee, #1690dc); }
 .ip-cl { animation: ipcloudl 2.4s cubic-bezier(.2,.7,.3,1) 3.2s both, ipdrift 7s ease-in-out 5.6s infinite alternate; }
 .ip-cr { animation: ipcloudr 2.4s cubic-bezier(.2,.7,.3,1) 3.3s both, ipdriftr 8s ease-in-out 5.7s infinite alternate; }
 @keyframes ipcloudl { from { transform: translateX(-45%); opacity: 0; } 30% { opacity: 1; } to { transform: none; } }

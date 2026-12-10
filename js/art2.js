@@ -1257,6 +1257,8 @@
       grown: ['parrot_2', 45, 98, [[42, 32], [48, 55], [30, 80], [12, 112], [0, 112], [0, 60], [20, 40]], [40, 40]],
       ready: ['parrot_3', 45, 98, [[42, 32], [48, 55], [30, 80], [12, 112], [0, 112], [0, 60], [20, 40]], [40, 40]] }, icon: ['feather', 'icon_feather'] },
   };
+  // shop head crops on the grown picture: [x, y, w, h]
+  const HEADS = { alpaca: [42, 0, 50, 62], cow: [48, 0, 60, 64], goat: [40, 0, 70, 76], sheep: [22, 0, 78, 64], black_sheep: [26, 0, 82, 74], duck: [46, 0, 52, 45], parrot: [34, 0, 50, 48] };
   const K = 0.4, LEG_PH = [0, Math.PI, Math.PI, 0]; // diagonal pairs step together
   const ease = (x) => x * x * (3 - 2 * x);
   A.STAGED = A.STAGED || {};
@@ -1264,6 +1266,7 @@
     if (!U[D.pics.grown[0]]) continue;
     A.STAGED[id] = true;
     for (const k in D.pics) D.pics[k] = [load(U[D.pics[k][0]])].concat(D.pics[k].slice(1));
+    const H = HEADS[id]; if (H) (A.SHOP_HEAD = A.SHOP_HEAD || {})[id] = { img: D.pics.grown[0], sx: H[0], sy: H[1], sw: H[2], sh: H[3], flip: true }; // head close-up for the shop, facing left like the chicken and pig
     const [res, url] = D.icon, im = load(U[url]), prevIcon = A.ICON[res];
     A.ICON[res] = (c) => { if (!ok(im)) return prevIcon && prevIcon(c); const s = 32 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * s / 2, -im.naturalHeight * s / 2, im.naturalWidth * s, im.naturalHeight * s); };
   }
@@ -1331,7 +1334,8 @@
     ctx.restore();
   }
   // painted product icons with no animal sheet of their own: References/egg-truffel.png
-  for (const [res, url] of [['duck_egg', 'icon_duck_egg'], ['egg', 'icon_egg'], ['truffle', 'icon_truffle']]) {
+  const DISHES = ['jam', 'stew', 'egg_toast', 'crab_dip', 'omelette', 'fruit_salad', 'bruschetta', 'colada', 'lemonade', 'pumpkin_pie', 'ice_cream', 'choc_cake'].map((d) => [d, 'dish_' + d]); // References/recipes-v1.png
+  for (const [res, url] of [['duck_egg', 'icon_duck_egg'], ['egg', 'icon_egg'], ['truffle', 'icon_truffle']].concat(DISHES)) {
     const im = load(U[url]), prevIcon = A.ICON[res];
     if (!im) continue;
     A.ICON[res] = (c) => { if (!ok(im)) return prevIcon && prevIcon(c); const s = 30 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * s / 2, -im.naturalHeight * s / 2, im.naturalWidth * s, im.naturalHeight * s); };

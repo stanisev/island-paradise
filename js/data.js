@@ -38,18 +38,23 @@ window.IP = window.IP || {};
     llama_fur: { name: 'Llama Fur', price: 45, kind: 'animal' },
     feather: { name: 'Parrot Feather', price: 60, kind: 'animal' },
 
-    jam: { name: 'Raspberry Jam', price: 60, kind: 'dish' },
+    // dishes from References/recipes-v1.png (the person's list; ingredients the island doesn't grow yet are left out)
+    jam: { name: 'Raspberry Jam', desc: 'Spread it thick on anything.', price: 12, kind: 'dish' },
+    stew: { name: 'Cabbage Soup', desc: 'A big warm bowl of island greens.', price: 110, kind: 'dish' },
+    egg_toast: { name: 'Truffled Egg Toast', desc: 'A fancy breakfast for a lazy morning.', price: 162, kind: 'dish' },
+    crab_dip: { name: 'Blue Crab Dip', desc: 'Creamy dip with crunchy chips on the side.', price: 588, kind: 'dish' },
+    omelette: { name: 'Small Omelette', desc: 'Two eggs, a little onion, done.', price: 40, kind: 'dish' },
+    fruit_salad: { name: 'Fruit Salad', desc: 'A bowl of every sweet thing in season.', price: 284, kind: 'dish' },
+    bruschetta: { name: 'Bruschetta', desc: 'Toasted and topped with ripe tomato.', price: 300, kind: 'dish' },
+    colada: { name: 'Colada Morada', desc: 'A fruity drink served in a coconut.', price: 375, kind: 'dish' },
+    lemonade: { name: 'Lemonade', desc: 'Squeezed fresh, served ice cold.', price: 115, kind: 'dish' },
+    pumpkin_pie: { name: 'Pumpkin Pie', desc: 'A golden slice with a puff of cream.', price: 387, kind: 'dish' },
+    ice_cream: { name: 'Cherimoya Ice Cream', desc: 'Cool and creamy for the hottest days.', price: 162, kind: 'dish' },
+    choc_cake: { name: 'Decadent Chocolate Cake', desc: 'Rich, dark and topped with a berry.', price: 360, kind: 'dish' },
+    // dishes no longer in the cookbook: kept so any left in a save can still be sold
     onion_soup: { name: 'Onion Soup', price: 80, kind: 'dish' },
-    stew: { name: 'Cabbage Stew', price: 100, kind: 'dish' },
-    omelette: { name: 'Truffle Omelette', price: 170, kind: 'dish' },
     baked_egg: { name: 'Baked Eggs', price: 95, kind: 'dish' },
-    fruit_salad: { name: 'Fruit Salad', price: 115, kind: 'dish' },
     corn_bread: { name: 'Corn Bread', price: 150, kind: 'dish' },
-    colada: { name: 'Coconut Colada', price: 180, kind: 'dish' },
-    lemonade: { name: 'Lemonade', price: 120, kind: 'dish' },
-    pumpkin_pie: { name: 'Pumpkin Pie', price: 230, kind: 'dish' },
-    ice_cream: { name: 'Vanilla Ice Cream', price: 340, kind: 'dish' },
-    choc_cake: { name: 'Chocolate Cake', price: 420, kind: 'dish' },
   };
 
   // ---------- Crops ----------
@@ -128,21 +133,23 @@ window.IP = window.IP || {};
   // learn: coins to learn the recipe once its level is reached (0 = known from the start)
   // a recipe earns stars as it is cooked: 1 star at 1 dish, 2 at 5, 3 at 15
   IP.RECIPE_STARS = [1, 5, 15];
-  IP.FAST_COOK = 3 * MIN; // the cookbook's Fast tab: dishes ready in this time or less
+  IP.FAST_COOK = 5 * MIN; // the cookbook's Fast tab: dishes ready in this time or less
+  // the person's recipe list (References/recipes-v1.png): ingredients the island doesn't have yet are left out
   IP.RECIPES = [
-    { id: 'jam', learn: 0, lvl: 2, time: 1 * MIN, xp: 8, needs: { raspberry: 4 } },
-    { id: 'onion_soup', learn: 120, lvl: 3, time: 2 * MIN, xp: 10, needs: { onion: 3, egg: 1 } },
-    { id: 'stew', learn: 180, lvl: 4, time: 3 * MIN, xp: 12, needs: { cabbage: 2, onion: 2 } },
-    { id: 'omelette', learn: 220, lvl: 4, time: 3 * MIN, xp: 15, needs: { truffle: 1, egg: 2 } },
-    { id: 'baked_egg', learn: 250, lvl: 5, time: 2 * MIN, xp: 12, needs: { egg: 2, tomato: 1 } },
-    { id: 'fruit_salad', learn: 320, lvl: 6, time: 3 * MIN, xp: 14, needs: { banana: 2, orange: 1, mango: 1 } },
-    { id: 'corn_bread', learn: 350, lvl: 6, time: 4 * MIN, xp: 16, needs: { corn: 3, egg: 1, milk: 1 } },
-    { id: 'colada', learn: 420, lvl: 7, time: 4 * MIN, xp: 18, needs: { pineapple: 1, coconut: 2, milk: 1 } },
-    { id: 'lemonade', learn: 450, lvl: 8, time: 2 * MIN, xp: 14, needs: { lemon: 3, sugarcane: 1 } },
-    { id: 'pumpkin_pie', learn: 520, lvl: 8, time: 6 * MIN, xp: 22, needs: { pumpkin: 1, egg: 2, sugarcane: 1 } },
-    { id: 'ice_cream', learn: 700, lvl: 10, time: 8 * MIN, xp: 28, needs: { vanilla: 1, milk: 2, sugarcane: 2 } },
-    { id: 'choc_cake', learn: 800, lvl: 10, time: 10 * MIN, xp: 32, needs: { cocoa: 2, egg: 2, milk: 1, sugarcane: 1 } },
+    { id: 'jam', learn: 0, lvl: 1, time: 3 * MIN, xp: 6, needs: { raspberry: 3 } },
+    { id: 'stew', learn: 0, lvl: 1, time: 5 * MIN, xp: 8, needs: { cabbage: 5 } },
+    { id: 'omelette', learn: 0, lvl: 1, time: 3 * MIN, xp: 6, needs: { egg: 2, onion: 2 } },
+    { id: 'colada', learn: 3000, lvl: 1, time: 4 * MIN, xp: 16, needs: { pineapple: 3, sugarcane: 4 } },
+    { id: 'lemonade', learn: 0, lvl: 2, time: 5 * MIN, xp: 10, needs: { lemon: 5 } },
+    { id: 'ice_cream', learn: 700, lvl: 2, time: 4 * MIN, xp: 12, needs: { milk: 1 } },
+    { id: 'egg_toast', learn: 0, lvl: 3, time: 6 * MIN, xp: 14, needs: { egg: 1, truffle: 3 } },
+    { id: 'fruit_salad', learn: 620, lvl: 3, time: 5 * MIN, xp: 16, needs: { pineapple: 6, apple: 5, mango: 3, papaya: 2, orange: 3 } },
+    { id: 'crab_dip', learn: 3800, lvl: 4, time: 9 * MIN, xp: 24, needs: { onion: 2, goat_milk: 3 } },
+    { id: 'bruschetta', learn: 2300, lvl: 4, time: 5 * MIN, xp: 18, needs: { tomato: 3, goat_milk: 2 } },
+    { id: 'pumpkin_pie', learn: 6000, lvl: 5, time: 13 * MIN, xp: 30, needs: { egg: 5, pumpkin: 2 } },
+    { id: 'choc_cake', learn: 6000, lvl: 5, time: 11 * MIN, xp: 28, needs: { raspberry: 1, cocoa: 3 } },
   ];
+
 
   // ---------- Island expansion ----------
   // Island sizes from the person's table: coins (from the player level shown) or Ducats (any level).

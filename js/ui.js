@@ -426,7 +426,7 @@
     const dpr = Math.min(3, (window.devicePixelRatio || 1) * 1.5);
     const paint = (c) => {
       const head = kind === 'item' && A.SHOP_HEAD && A.SHOP_HEAD[id];
-      if (head && head.img.complete && head.img.naturalWidth) { c.drawImage(head.img, head.sx, head.sy, head.sw, head.sh, -head.sw / 2, -head.sh * 0.62, head.sw, head.sh); return; }
+      if (head && head.img.complete && head.img.naturalWidth) { if (head.flip) c.scale(-1, 1); c.drawImage(head.img, head.sx, head.sy, head.sw, head.sh, -head.sw / 2, -head.sh * 0.62, head.sw, head.sh); return; }
       const pic = kind === 'item' && A.SHOP_PIC && A.SHOP_PIC[id];
       if (pic && pic.complete && pic.naturalWidth) c.drawImage(pic, -pic.naturalWidth / 2, -pic.naturalHeight * 0.62, pic.naturalWidth, pic.naturalHeight);
       else if (kind === 'res') A.icon(c, id);

@@ -381,7 +381,10 @@
     });
     G.emit('queue');
   }
-  G.queuedFor = (uid) => G.queue.find((a) => a.uid === uid);
+  // a job counts as taken from the moment it is queued until the islander has done it, so a quick double click
+  // can't queue the same job twice while the islander is already walking over to it
+  const doing = () => { const av = IP.SIM && IP.SIM.avatar; return (av && av.action && av.action.type !== 'walk' && av.action) || null; };
+  G.queuedFor = (uid) => G.queue.find((a) => a.uid === uid) || (doing() && doing().uid === uid ? doing() : undefined);
   G.cancelAll = function () {
     for (const a of G.queue) {
       if (a.type === 'plow') { S.coins += IP.ITEMS.plot.cost; pendingPlow.delete(key(a.c, a.r)); }
@@ -425,7 +428,7 @@
     return enqueue({ type: 'collect', uid: o.uid, c: o.c, r: o.r });
   };
   G.requestFind = function (f) {
-    if (G.queue.some((a) => a.type === 'find' && a.fid === f.id)) return false;
+    if (G.queue.some((a) => a.type === 'find' && a.fid === f.id) || (doing() && doing().fid === f.id)) return false;
     return enqueue({ type: 'find', fid: f.id, c: f.c, r: f.r });
   };
   G.requestWalk = function (c, r) {
@@ -493,7 +496,7 @@
         const it = IP.ITEMS[o.id];
         if (o.id === 'pot') {
           if (!o.cook || now() < o.cook.ready) return;
-          const rec = IP.RECIPES.find((r) => r.id === o.cook.rid);
+          const rec = IP.RECIPES.find((r) => r.id === o.cook.rid) || { id: o.cook.rid, xp: 5 }; // a dish since taken out of the cookbook still comes out
           G.addRes(rec.id, 1);
           fx(a.c, a.r, '+1', rec.id);
           o.cook = null;
