@@ -846,6 +846,15 @@
     sunflowers: { im: load(U.deco_sunflower), gx: 58.4, gy: 234, W: 26, sh: [10, 3.8], sway: 0.035 },
     marigolds: { im: load(U.deco_marigolds), gx: 82.7, gy: 134, W: 42, sh: [15, 5.5], sway: 0.04 },
     rose_pot: { im: load(U.deco_rose_pot), gx: 79.6, gy: 238, W: 34, sh: [11, 4.2] },
+    // References/decorations-v1.png
+    crates: { im: load(U.deco_crate), gx: 59.4, gy: 112, W: 36, sh: [18, 7] },
+    barrels: { im: load(U.deco_barrel), gx: 42.6, gy: 106, W: 27, sh: [13, 5] },
+    flag: { im: load(U.deco_pirate_flag), gx: 35.8, gy: 130.8, W: 28, sh: [7, 2.8], sway: 0.05 },
+    hammock: { im: load(U.deco_hammock), gx: 119.4, gy: 138, W: 84, sh: [34, 12], sway: 0.012 },
+    shipwreck: { im: load(U.deco_shipwreck), gx: 147.4, gy: 140, W: 92, sh: [0, 0] },
+    // References/decorations-v2.png
+    well: { im: load(U.deco_well), gx: 52.2, gy: 104, W: 46, sh: [19, 7.5] },
+    lighthouse: { im: load(U.deco_tiki_lighthouse), gx: 38.9, gy: 147, W: 34, sh: [0, 0] },
   };
   const torchFlame = load(U.deco_torch_flame);
   const flame = load(U.deco_flame);
@@ -862,6 +871,14 @@
       if (id === 'tiki_torch') torch(ctx, t || 0, s);
     };
   }
+  // the shipwreck sits on rocks in the shallows: a ring of foam laps around it
+  const wreck = D.shipwreck;
+  D.shipwreck = (ctx, t) => {
+    const p = ((t || 0) * 0.5) % 1;
+    for (const q of [p, (p + 0.5) % 1]) { ctx.beginPath(); ctx.ellipse(-10, 1, 40 + q * 14, 11 + q * 4.5, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.55 * (1 - q)})`; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(-10, 1, 40, 11, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fill();
+    wreck(ctx, t);
+  };
   // tiki torch: the painted flame flickers and leans from the cup, with a soft glow and a few sparks
   function torch(ctx, t, s) {
     if (!ok(torchFlame)) return;
@@ -1107,11 +1124,14 @@
   const TREES = {
     apple_tree: { pic: 'tree_apple', K: 0.52, sh: 26, feet: [[44, 85], [67.9, 136], [68.5, 136]], icon: ['apple', 'icon_apple'] },
     banana_tree: { pic: 'tree_banana', K: 0.5, sh: 20, feet: [[52.2, 113.4], [69, 138.2], [68.9, 138.2]], icon: ['banana', 'icon_banana'] },
-    orange_tree: { pic: 'tree_orange', K: 0.55, sh: 24, feet: [[31.8, 94.1], [57.3, 125.1], [56.8, 124.6]], icon: ['orange', 'icon_orange'] },
+    orange_tree: { pic: 'tree_orange', K: 0.48, ks: [0.75], sh: 24, feet: [[44.8, 121.9], [74.4, 165.8], [76.2, 168.8]], icon: ['orange', 'icon_orange'] },
     lemon_tree: { pic: 'tree_lemon', K: 0.5, sh: 24, feet: [[31.4, 87], [63.4, 147.6], [64, 146.4]], icon: ['lemon', 'icon_lemon'] },
+    mango_tree: { pic: 'tree_mango', K: 0.5, ks: [0.6], sh: 24, feet: [[59, 140.6], [63.9, 168], [63.1, 167.1]], icon: ['mango', 'icon_mango'] },
+    papaya_tree: { pic: 'tree_papaya', K: 0.52, ks: [0.6], sh: 20, feet: [[45.8, 96.7], [86, 142.5], [86.2, 144]], icon: ['papaya', 'icon_papaya'] },
+    cocoa_tree: { pic: 'tree_cocoa', K: 0.46, ks: [1.15], sh: 24, feet: [[40.4, 70.5], [76.4, 197.4], [72.2, 191.2]], icon: ['cocoa', 'icon_cocoa'] },
     sugarcane_grove: { pic: 'tree_sugarcane', K: 0.6, sh: 20, feet: [[28.5, 58.5], [39.4, 88.1], [63.3, 134.4]], icon: ['sugarcane', 'icon_sugarcane'] },
   };
-  for (const T of Object.values(TREES)) T.st = T.feet.map(([bx, by], i) => ({ im: load(U[T.pic + '_' + (i + 1)]), bx, by }));
+  for (const T of Object.values(TREES)) T.st = T.feet.map(([bx, by], i) => ({ im: load(U[T.pic + '_' + (i + 1)]), bx, by, k: (T.ks && T.ks[i]) || 1 })); // ks: optional per-stage size
   const prevItem = A.drawItem;
   A.drawItem = function (ctx, o, t, preview, extra) {
     const T = TREES[o.id];
@@ -1124,7 +1144,8 @@
     ctx.fillStyle = 'rgba(40,60,20,0.18)'; ctx.beginPath(); ctx.ellipse(0, 1, ready || grown ? T.sh : 13, ready || grown ? T.sh * 0.42 : 5.5, 0, 0, Math.PI * 2); ctx.fill();
     if ((o.v || 0) % 2) ctx.scale(-1, 1); // every other tree mirrored for variety
     ctx.transform(1, 0, Math.sin(t * 0.8 + (o.v || 0) * 1.9) * 0.012, 1, 0, 0); // a slight breeze
-    ctx.drawImage(st.im, -st.bx * T.K, -st.by * T.K + 2, st.im.naturalWidth * T.K, st.im.naturalHeight * T.K);
+    const K = T.K * st.k;
+    ctx.drawImage(st.im, -st.bx * K, -st.by * K + 2, st.im.naturalWidth * K, st.im.naturalHeight * K);
     ctx.restore();
   };
   for (const T of Object.values(TREES)) {
@@ -1133,6 +1154,54 @@
       if (!ok(im)) return prevIcon && prevIcon(c);
       const k = 34 / Math.max(im.naturalWidth, im.naturalHeight);
       c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
+    };
+  }
+
+  // ================= PIRATES (References/decorations-v2.png, pirates-attack.png) =================
+  {
+    const U = IP.ASSET_URLS || {};
+    const ld = (u) => { if (!u) return null; const i = new Image(); i.src = u; return i; };
+    const ok = (i) => i && i.complete && i.naturalWidth;
+    const shipIm = ld(U.deco_pirate_ship), scene = ld(U.pirate_scene), sword = ld(U.pirate_sword);
+    // the painted pirate ship: it faces right, so it is mirrored when sailing left; it bobs and rolls on the swell
+    const prevShip = A.ship;
+    A.ship = function (ctx, t, dir, wake = true) {
+      if (!ok(shipIm)) return prevShip.call(this, ctx, t, dir, wake);
+      ctx.save();
+      ctx.scale(dir, 1);
+      if (wake) {
+        for (let i = 0; i < 5; i++) {
+          const p = (t * 0.6 + i / 5) % 1;
+          ctx.globalAlpha = 0.55 * (1 - p);
+          ctx.beginPath(); ctx.ellipse(46 + p * 60, 4 + p * 4, 8 + p * 14, 2 + p * 2.5, 0, 0, Math.PI * 2); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.translate(0, Math.sin(t * 1.3) * 1.4); ctx.rotate(Math.sin(t * 1.05) * 0.035);
+      ctx.scale(-1, 1);
+      const k = 122 / shipIm.naturalWidth;
+      ctx.drawImage(shipIm, -113.4 * k, -244 * k, shipIm.naturalWidth * k, shipIm.naturalHeight * k);
+      ctx.restore();
+    };
+    if (A.decor && A.decor.pirate_ship) A.decor.pirate_ship = (ctx, t) => { ctx.scale(0.95, 0.95); A.ship(ctx, t, 1, false); };
+    // the raiders on the beach: the pirate girl swings her cutlass while her mate hauls the loot
+    A.pirateRaid = function (ctx, t, fade) {
+      if (!ok(scene)) return;
+      const K = 0.36; // the scene is stored at a quarter of the painting's size
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.beginPath(); ctx.ellipse(4, 0, 70, 17, 0, 0, Math.PI * 2); ctx.fillStyle = "rgba(40,30,10,0.2)"; ctx.fill();
+      ctx.scale(K, K);
+      ctx.translate(-241, -200);
+      ctx.drawImage(scene, 0, 0);
+      if (ok(sword)) {
+        // a chop: quick raise, quick strike, short rest
+        const ph = (t * 1.6) % 1, a = ph < 0.35 ? -Math.sin(ph / 0.35 * Math.PI / 2) * 0.7 : ph < 0.55 ? -0.7 + (ph - 0.35) / 0.2 * 0.95 : 0.25 * (1 - (ph - 0.55) / 0.45);
+        ctx.translate(86.25, 91.25 + 40);
+        ctx.rotate(a);
+        ctx.drawImage(sword, -86.25, -40);
+      }
+      ctx.restore();
     };
   }
 })(window.IP);

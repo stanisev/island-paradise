@@ -91,37 +91,33 @@ window.IP = window.IP || {};
     barn: { name: 'Barn', cat: 'building', cost: 0, lvl: 1, zone: 'grass', size: 2, unique: true, desc: 'Houses your animals.' },
     pot: { name: 'Cooking Pot', cat: 'building', cost: 250, lvl: 2, zone: 'land', desc: 'Cook recipes from your cookbook.' },
 
-    rose_pot: { name: 'Potted Roses', cat: 'decor', cost: 15, lvl: 1, zone: 'land', desc: 'A round little rose tree in a clay pot.' },
-    marigolds: { name: 'Marigolds', cat: 'decor', cost: 12, lvl: 1, zone: 'grass', desc: 'Sunny orange blooms in a leafy clump.' },
-    sunflowers: { name: 'Sunflowers', cat: 'decor', cost: 18, lvl: 1, zone: 'grass', desc: 'Always facing the sun.' },
-    orchids: { name: 'Pink Moth Orchid', cat: 'decor', cost: 22, lvl: 2, zone: 'land', desc: 'Phalaenopsis: arching sprays of pink blooms.' },
-    anthurium: { name: 'Red Anthurium', cat: 'decor', cost: 20, lvl: 1, zone: 'land', desc: 'Flamingo flower: glossy red hearts with a yellow spike.' },
-    fern: { name: 'Tropical Fern', cat: 'decor', cost: 12, lvl: 1, zone: 'land', desc: 'Lush green fronds.' },
-    bird_paradise: { name: 'Bird of Paradise', cat: 'decor', cost: 30, lvl: 3, zone: 'grass', desc: 'Orange flower shaped like a bird.' },
-    wood_fence: { name: 'Wooden Fence', cat: 'decor', cost: 10, lvl: 1, zone: 'land', walk: true, pen: true, desc: 'Pen your animals in: they can\'t get past it. Pieces join up on their own, corners too.' },
-    stone_path: { name: 'Stone Path', cat: 'decor', cost: 5, lvl: 1, zone: 'land', walk: true, flat: true, desc: 'Stepping stones.' },
-    umbrella: { name: 'Beach Umbrella', cat: 'decor', cost: 40, lvl: 1, zone: 'land', desc: 'Shade on a sunny day.' },
-    beach_chair: { name: 'Sun Lounger', cat: 'decor', cost: 45, lvl: 1, zone: 'land', desc: 'Striped deck chair. Kick back and relax.' },
-    chopping_stump: { name: 'Chopping Block', cat: 'decor', cost: 35, lvl: 1, zone: 'land', desc: 'An axe in a log, with a pile of coconuts.' },
-    conch_shell: { name: 'Conch Shell', cat: 'decor', cost: 15, lvl: 1, zone: 'land', desc: 'Hold it to your ear to hear the sea.' },
-    daisies: { name: 'Daisies', cat: 'decor', cost: 10, lvl: 1, zone: 'land', desc: 'A cheerful clump of white daisies.' },
-    tiki_torch: { name: 'Tiki Torch', cat: 'decor', cost: 30, lvl: 1, zone: 'land', desc: 'Flickers all day long.' },
-    campfire: { name: 'Campfire', cat: 'decor', cost: 50, lvl: 1, zone: 'land', desc: 'Crackling stone fire pit.' },
-    crates: { name: 'Crates', cat: 'decor', cost: 25, lvl: 1, zone: 'land', desc: 'Stacked wooden crates.' },
-    barrels: { name: 'Barrels', cat: 'decor', cost: 30, lvl: 1, zone: 'land', desc: 'Old supply barrels.' },
-    teddy: { name: 'Teddy Bear', cat: 'decor', cost: 75, lvl: 2, zone: 'land', desc: 'Washed ashore, still cuddly.' },
-    sandcastle: { name: 'Sandcastle', cat: 'decor', cost: 35, lvl: 2, zone: 'sand', desc: 'Built to last (until the tide).' },
-    boat_shelter: { name: 'Wrecked Boat', cat: 'decor', cost: 150, lvl: 1, zone: 'land', desc: 'An old upturned boat, now a cosy hut.' },
-    hammock: { name: 'Hammock', cat: 'decor', cost: 120, lvl: 3, zone: 'land', desc: 'Swing between two posts.' },
-    water_urn: { name: 'Water Urn', cat: 'decor', cost: 90, lvl: 3, zone: 'land', desc: 'Painted clay water jar.' },
-    stove: { name: 'Iron Stove', cat: 'decor', cost: 140, lvl: 4, zone: 'land', desc: 'A sturdy pot-bellied stove.' },
-    tiki_statue: { name: 'Totem Pole', cat: 'decor', cost: 200, lvl: 4, zone: 'land', desc: 'Bird, monkey and bull carved in island wood.' },
-    flag: { name: 'Island Flag', cat: 'decor', cost: 60, lvl: 3, zone: 'land', desc: 'Claim your paradise.' },
-    well: { name: 'Stone Well', cat: 'decor', cost: 180, lvl: 5, zone: 'grass', desc: 'Cool, fresh water.' },
-    chest: { name: 'Treasure Chest', cat: 'decor', cost: 250, lvl: 5, zone: 'land', desc: 'Gold not included.' },
-    rowboat: { name: 'Rowboat', cat: 'decor', cost: 160, lvl: 3, zone: 'water', desc: 'Bobs in the shallows.' },
-    lighthouse: { name: 'Lighthouse', cat: 'decor', cost: 1200, lvl: 9, zone: 'sand', desc: 'Guides ships home at night.' },
-    pirate_ship: { name: 'Pirate Ship', cat: 'decor', cost: 900, lvl: 8, zone: 'water', desc: 'Anchored, arr!' },
+    rose_pot: { name: 'Potted Roses', cat: 'decor', cost: 60, lvl: 1, zone: 'land', desc: 'A round little rose tree in a clay pot.' },
+    marigolds: { name: 'Marigolds', cat: 'decor', cost: 50, lvl: 1, zone: 'grass', desc: 'Sunny orange blooms in a leafy clump.' },
+    sunflowers: { name: 'Sunflowers', cat: 'decor', cost: 70, lvl: 1, zone: 'grass', desc: 'Always facing the sun.' },
+    orchids: { name: 'Pink Moth Orchid', cat: 'decor', cost: 90, lvl: 2, zone: 'land', desc: 'Phalaenopsis: arching sprays of pink blooms.' },
+    anthurium: { name: 'Red Anthurium', cat: 'decor', cost: 80, lvl: 1, zone: 'land', desc: 'Flamingo flower: glossy red hearts with a yellow spike.' },
+    fern: { name: 'Tropical Fern', cat: 'decor', cost: 50, lvl: 1, zone: 'land', desc: 'Lush green fronds.' },
+    bird_paradise: { name: 'Bird of Paradise', cat: 'decor', cost: 120, lvl: 3, zone: 'grass', desc: 'Orange flower shaped like a bird.' },
+    wood_fence: { name: 'Wooden Fence', cat: 'decor', cost: 25, lvl: 1, zone: 'land', walk: true, pen: true, desc: 'Pen your animals in: they can\'t get past it. Pieces join up on their own, corners too.' },
+    stone_path: { name: 'Stone Path', cat: 'decor', noshop: true, cost: 5, lvl: 1, zone: 'land', walk: true, flat: true, desc: 'Stepping stones.' },
+    umbrella: { name: 'Beach Umbrella', cat: 'decor', cost: 180, lvl: 1, zone: 'land', desc: 'Shade on a sunny day.' },
+    beach_chair: { name: 'Sun Lounger', cat: 'decor', cost: 200, lvl: 1, zone: 'land', desc: 'Striped deck chair. Kick back and relax.' },
+    chopping_stump: { name: 'Chopping Block', cat: 'decor', cost: 150, lvl: 1, zone: 'land', desc: 'An axe in a log, with a pile of coconuts.' },
+    conch_shell: { name: 'Conch Shell', cat: 'decor', cost: 60, lvl: 1, zone: 'land', desc: 'Hold it to your ear to hear the sea.' },
+    daisies: { name: 'Daisies', cat: 'decor', cost: 40, lvl: 1, zone: 'land', desc: 'A cheerful clump of white daisies.' },
+    tiki_torch: { name: 'Tiki Torch', cat: 'decor', cost: 120, lvl: 1, zone: 'land', desc: 'Flickers all day long.' },
+    campfire: { name: 'Campfire', cat: 'decor', cost: 220, lvl: 1, zone: 'land', desc: 'Crackling stone fire pit.' },
+    crates: { name: 'Crate', cat: 'decor', cost: 100, lvl: 1, zone: 'land', desc: 'A sturdy old shipping crate.' },
+    barrels: { name: 'Barrel', cat: 'decor', cost: 120, lvl: 1, zone: 'land', desc: 'An old supply barrel.' },
+    boat_shelter: { name: 'Wrecked Boat', cat: 'decor', cost: 700, lvl: 1, zone: 'land', desc: 'An old upturned boat, now a cosy hut.' },
+    hammock: { name: 'Hammock', cat: 'decor', cost: 550, lvl: 3, zone: 'land', desc: 'Swing between two palms.' },
+    tiki_statue: { name: 'Totem Pole', cat: 'decor', cost: 900, lvl: 4, zone: 'land', desc: 'Bird, monkey and bull carved in island wood.' },
+    flag: { name: 'Pirate Flag', cat: 'decor', cost: 280, lvl: 3, zone: 'land', desc: 'Claim your island, arr!' },
+    well: { name: 'Stone Well', cat: 'decor', cost: 0, d: 100, lvl: 5, zone: 'grass', desc: 'Lucky water: crops sometimes give 1 or 2 extra, and wither 20% slower.' },
+    chest: { name: 'Treasure Chest', cat: 'decor', cost: 1200, lvl: 5, zone: 'land', desc: 'Gold not included.' },
+    shipwreck: { name: 'Shipwreck', cat: 'decor', cost: 800, lvl: 3, zone: 'water', desc: 'Run aground on the rocks long ago.' },
+    lighthouse: { name: 'Tiki Lighthouse', cat: 'decor', cost: 0, d: 100, lvl: 5, zone: 'sand', desc: 'Its fire keeps pirate ships from raiding your island.' },
+    pirate_ship: { name: 'Pirate Ship', cat: 'decor', noshop: true, cost: 900, lvl: 8, zone: 'water', desc: 'Anchored, arr!' },
   };
 
   // ---------- Cookbook ----------
@@ -145,19 +141,22 @@ window.IP = window.IP || {};
   ];
 
   // ---------- Island expansion ----------
+  // Island sizes from the person's table: coins (from the player level shown) or Ducats (any level).
+  // pots = cooking pots that can cook at once; whirl = fishing whirlpools (for fishing, coming later).
+  // r is the island's reach in tiles; for sizes 3 and up world.js measures it from the generated shape.
   IP.EXPANSIONS = [
-    { name: 'Castaway Cay', r: 5.6, cost: 0, lvl: 1 },
-    { name: 'Sunny Shoal', r: 6.6, cost: 300, lvl: 2 },
-    { name: 'Little Reef', r: 7.6, cost: 700, lvl: 3 },
-    { name: 'Coconut Key', r: 8.4, cost: 1300, lvl: 4 },
-    { name: 'Turtle Bay', r: 9.5, cost: 2200, lvl: 5 },
-    { name: 'Palm Haven', r: 10.6, cost: 3500, lvl: 6 },
-    { name: 'Coral Cove', r: 11.7, cost: 5200, lvl: 8 },
-    { name: 'Lagoon Isle', r: 12.8, cost: 7500, lvl: 9 },
-    { name: 'Grand Atoll', r: 14.0, cost: 10500, lvl: 10 },
-    { name: 'Mango Archipelago', r: 15.2, cost: 14500, lvl: 12 },
-    { name: 'Emerald Reach', r: 16.5, cost: 20000, lvl: 14 },
-    { name: 'Island Paradise', r: 17.8, cost: 28000, lvl: 16 },
+    { name: 'Basic Island', r: 5.6, cost: 0, pearls: 0, lvl: 1, pots: 1, whirl: 3, desc: 'Where every castaway starts.' },
+    { name: 'Sunny Isle', r: 6.6, cost: 2000, pearls: 10, lvl: 3, pots: 1, whirl: 3, desc: 'A little more beach to sun on.' },
+    { name: 'Little Reef', r: 7.6, cost: 4200, pearls: 18, lvl: 6, pots: 2, whirl: 3, desc: 'Coral shallows and a wider shore.' },
+    { name: 'Sandy Atoll', r: 8.4, cost: 9000, pearls: 30, lvl: 9, pots: 2, whirl: 3, desc: 'Sand as far as the eye can see.' },
+    { name: 'Tropical Haven', r: 9.5, cost: 19000, pearls: 45, lvl: 12, pots: 3, whirl: 4, desc: 'Room for a proper farm.' },
+    { name: 'Windswept Cay', r: 10.6, cost: 40000, pearls: 65, lvl: 15, pots: 3, whirl: 4, desc: 'Breezy headlands on both sides.' },
+    { name: 'Tranquil Bay', r: 11.7, cost: 85000, pearls: 95, lvl: 18, pots: 4, whirl: 4, desc: 'Calm water and quiet beaches.' },
+    { name: 'Grand Isle', r: 12.8, cost: 175000, pearls: 140, lvl: 21, pots: 4, whirl: 4, desc: 'Now that is an island.' },
+    { name: 'Jumbo Barrier Reef', r: 14.0, cost: 375000, pearls: 200, lvl: 24, pots: 5, whirl: 4, desc: 'A reef big enough to get lost on.' },
+    { name: 'Colossal Cove', r: 15.2, cost: 800000, pearls: 300, lvl: 28, pots: 5, whirl: 5, desc: 'Coves, capes and acres of grass.' },
+    { name: 'Luxury Lagoon', r: 16.5, cost: 1650000, pearls: 420, lvl: 31, pots: 6, whirl: 5, desc: 'Only the finest sand.' },
+    { name: 'Prosperous Peninsula', r: 17.8, cost: 3500000, pearls: 600, lvl: 35, pots: 7, whirl: 5, desc: "It's prosperous!" },
   ];
 
   // Barn levels: each level lifts the animal limit by 2 above the normal limit for the player's level.
@@ -179,6 +178,10 @@ window.IP = window.IP || {};
     wood: { name: 'Logs', ducats: 15 },
   };
   IP.ANIMAL_NAME_MAX = 30;
+  IP.ISLAND_NAME_MAX = 22;
+  // pirate raids: about once a day. After a raid (or a new game) none can come for 20–28 hours; after that the game
+  // rolls every 10–30 minutes of play with a 50% chance. Only from level 5, and never with a Tiki Lighthouse.
+  IP.PIRATES = { lvl: 5, gapH: [20, 28], every: [10, 30], chance: 0.5, steal: 1000, stay: 30 };
 
   IP.NPCS = [
     { name: 'Captain Barnaby', col: '#2b5d9b' },

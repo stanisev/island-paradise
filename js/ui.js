@@ -64,7 +64,7 @@
     root.innerHTML = `
       <div class="topbar panel-wood">
         <div class="portrait" title="Your islander"></div>
-        <div class="islandname">My Island</div>
+        <div class="islandname" title="Rename your island" role="button" tabindex="0">My Island</div>
         <div class="lvl" title="Level"><span class="star"></span><b id="lvl">1</b></div>
         <div class="xpbar" title="Experience"><div class="fill" id="xpfill"></div><span id="xptxt">0/80</span></div>
         <div class="money" title="Coins"><i class="ic-coin"></i><b id="coins">0</b></div>
@@ -135,8 +135,12 @@
     $('#modal-root').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal-root') UI.closeModal(); });
 
     G.on('hud', UI.updateHud);
+    const isl = $('.islandname'); isl.textContent = G.islandName();
+    isl.onclick = () => { IP.Audio.play('click'); UI.renameIsland(); };
+    isl.onkeydown = (e) => { if (e.key === 'Enter') isl.onclick(); };
     G.on('inv', () => { UI.updateBadge(); if (UI.modal === 'inv') UI.renderInventory(); if (UI.modal === 'cook') UI.renderCookbook(); });
     G.on('toast', (m, k) => UI.toast(m, k));
+    G.on('pirates', (lost) => { UI.pirates(lost); IP.Audio && IP.Audio.play('error'); });
     G.on('goal', (g) => { UI.toast(`Goal complete: ${g.text}! +${g.coins} coins${g.pearls ? ' +1 Ducat' : ''}`, 'goal'); IP.Audio.play('goal'); UI.renderGoal(true); });
     G.on('goalprog', () => UI.renderGoal());
     G.on('levelup', (l, bonus) => UI.levelUp(l, bonus));
@@ -505,16 +509,20 @@
       box.innerHTML = `<p>Your island: <b>${cur.name}</b> (size ${S.expand + 1} of ${IP.EXPANSIONS.length})</p>`;
       if (nx) {
         const can = L >= nx.lvl;
-        box.innerHTML += `<div class="exnext"><div class="exmap"></div><div><h3>Next: ${nx.name}</h3><p>Grows your island with fresh grass and new beaches.</p><p>Needs level <b>${nx.lvl}</b> · ${coinSpan(nx.cost)}</p></div></div>`;
-        const b = el('button', 'sbuy', can ? `Expand for ${fmt(nx.cost)}` : `Reach level ${nx.lvl}`);
+        box.innerHTML += `<div class="exnext"><div class="exmap"></div><div><h3>Next: ${nx.name}</h3><p><i>${nx.desc}</i></p><p>More grass and wide new beaches. Cooking pots: <b>${nx.pots}</b></p><p>Coins from level <b>${nx.lvl}</b> · or Ducats at any level</p></div></div>`;
+        const row = el('div', 'exbuy');
+        const b = el('button', 'sbuy', can ? `Expand for ${coinSpan(nx.cost)}` : `Coins at level ${nx.lvl}`);
         b.disabled = !can;
         b.onclick = () => { if (G.expand()) { UI.closeModal(); IP.R.clampCam(); } };
-        box.appendChild(b);
+        const bp = el('button', 'sbuy pearl', `Expand for <span class="cn"><i class="ic-pearl"></i>${nx.pearls}</span>`);
+        bp.onclick = () => UI.confirm(`Expand to ${nx.name} for ${nx.pearls} Ducats?`, () => { if (G.expand(true)) { UI.closeModal(); IP.R.clampCam(); } });
+        row.append(b, bp);
+        box.appendChild(row);
         $('.exmap', box).appendChild(expandMap(S.expand));
       } else box.innerHTML += '<p>Your island is as big as it gets. True paradise!</p>';
       body.appendChild(box);
     } else {
-      let items = Object.entries(IP.ITEMS).filter(([id, it]) => id !== 'barn' && (
+      let items = Object.entries(IP.ITEMS).filter(([id, it]) => id !== 'barn' && !it.noshop && (
         UI.shopTab === 'flowers' ? FLOWERS.has(id) : UI.shopTab === 'decor' ? it.cat === 'decor' && !FLOWERS.has(id) : it.cat === UI.shopTab));
       items.sort((a, b) => a[1].lvl - b[1].lvl || a[1].cost - b[1].cost);
       for (const [id, it] of items) {
@@ -522,7 +530,8 @@
         if (it.produce) lines = [`Time: ${longDur(it.produce.time)}`, `Harvest <i class="ic-coin sm"></i>${it.produce.n * IP.RES[it.produce.res].price}`];
         let disabled = '';
         if (it.cat === 'animal' && G.animalCount() >= G.barnCap()) disabled = 'Barn is full';
-        card({ name: it.name, lvl: it.lvl, img: () => bigIcon('item', id, 76), cost: it.cost, desc: it.desc || (it.produce ? `Gives ${IP.RES[it.produce.res].name.toLowerCase()}.` : ''), lines, disabled, onBuy: () => UI.startPlace(id) });
+        if (id === 'pot') { lines = [`Pots: ${G.potCount()}/${G.potLimit()}`]; if (G.potCount() >= G.potLimit()) disabled = 'Expand for more pots'; }
+        card({ name: it.name, lvl: it.lvl, img: () => bigIcon('item', id, 76), cost: it.d || it.cost, cur: it.d ? 'pearl' : 'coin', desc: it.desc || (it.produce ? `Gives ${IP.RES[it.produce.res].name.toLowerCase()}.` : ''), lines, disabled, onBuy: () => UI.startPlace(id) });
       }
       if (UI.shopTab === 'building') {
         // barn building materials, bought with Ducats; they go straight into the barn's collection
@@ -577,13 +586,21 @@
     }
   };
   const zoneLabel = (z) => ({ grass: 'Place on grass', land: 'Grass or sand', sand: 'Beach only', water: 'Place in the shallows' }[z]);
+  // the island now (solid) and what the next size adds (pale), drawn from the real tile grids
   function expandMap(level) {
-    const s = 120, c = document.createElement('canvas'); c.width = c.height = s * 2; c.style.width = c.style.height = s + 'px';
+    const w = 170, h = 110, c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px';
     const x = c.getContext('2d'); x.scale(2, 2);
-    const draw = (R, col, stroke) => { x.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2 - Math.PI; const r = IP.coastR(R, a) * 2.6; x.lineTo(s / 2 + Math.cos(a) * r, s / 2 + Math.sin(a) * r * 0.6); } x.closePath(); x.fillStyle = col; x.fill(); if (stroke) { x.setLineDash([4, 3]); x.strokeStyle = stroke; x.lineWidth = 1.5; x.stroke(); x.setLineDash([]); } };
-    draw(IP.EXPANSIONS[level + 1].r, 'rgba(246,224,152,0.6)', '#b98a3a');
-    draw(IP.EXPANSIONS[level].r, '#f6e098');
-    draw(IP.EXPANSIONS[level].r - 1.9, '#8fc941');
+    const Ls = IP.islandLevels(), N = IP.N, cur = Ls[level], nxt = Ls[Math.min(level + 1, Ls.length - 1)];
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (let r = 0; r < N; r++) for (let cc = 0; cc < N; cc++) if (nxt[r * N + cc]) { u0 = Math.min(u0, cc - r); u1 = Math.max(u1, cc - r); v0 = Math.min(v0, cc + r); v1 = Math.max(v1, cc + r); }
+    const s = Math.min((w - 8) / (u1 - u0 + 2), (h - 8) / ((v1 - v0 + 2) * 0.5));
+    const ox = w / 2 - (u0 + u1) / 2 * s, oy = h / 2 - (v0 + v1) / 2 * s * 0.5;
+    for (let r = 0; r < N; r++) for (let cc = 0; cc < N; cc++) {
+      const a = cur[r * N + cc], b = nxt[r * N + cc]; if (!b) continue;
+      const px = ox + (cc - r) * s, py = oy + (cc + r) * s * 0.5;
+      x.fillStyle = a ? (a === 3 ? '#8fc941' : '#f6e098') : (b === 3 ? 'rgba(143,201,65,0.45)' : 'rgba(246,224,152,0.55)');
+      x.beginPath(); x.moveTo(px, py - s * 0.5 - 0.2); x.lineTo(px + s + 0.2, py); x.lineTo(px, py + s * 0.5 + 0.2); x.lineTo(px - s - 0.2, py); x.closePath(); x.fill();
+    }
     return c;
   }
 
@@ -962,6 +979,46 @@
       body.appendChild(pop);
     }
   }
+  // rename the island: a text box with the painted save (yes) and cancel (no) buttons
+  UI.renameIsland = function () {
+    let root = $('#confirm-root');
+    if (!root) { root = el('div', 'confirm-root'); root.id = 'confirm-root'; document.body.appendChild(root); }
+    root.innerHTML = '';
+    const box = el('div', 'confirmbox');
+    box.innerHTML = `<button class="cx" title="Close">✕</button><h3>Name Your Island</h3><p class="ctext"><input class="b-name isl-name" maxlength="${IP.ISLAND_NAME_MAX}" placeholder="My Island" aria-label="Island name"></p><div class="crow"></div>`;
+    const inp = $('input', box); inp.value = G.islandName();
+    const close = () => { root.style.display = 'none'; root.innerHTML = ''; };
+    const mk = (key, label, cls) => { const b = el('button', 'cbtn ' + cls); b.title = label; const im = uiImg(key); if (im) b.appendChild(im); else b.textContent = label; return b; };
+    const yes = mk('yes', 'Save name', 'yes'), no = mk('no', 'Cancel', 'no');
+    yes.onclick = () => { IP.Audio.play('click'); G.renameIsland(inp.value); $('.islandname').textContent = G.islandName(); close(); };
+    no.onclick = () => { IP.Audio.play('click'); close(); };
+    inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') yes.click(); if (e.key === 'Escape') no.click(); };
+    const x = $('.cx', box); const xi = uiImg('x'); if (xi) { x.textContent = ''; x.appendChild(xi); } x.onclick = no.onclick;
+    $('.crow', box).append(yes, no);
+    root.appendChild(box);
+    root.onpointerdown = (e) => { if (e.target === root) close(); };
+    root.style.display = 'flex';
+    setTimeout(() => { inp.focus(); inp.select(); }, 0);
+  };
+  // the pirates raided the island: the pirate girl, what was lost, and how to stop it
+  UI.pirates = function (lost) {
+    let root = $('#confirm-root');
+    if (!root) { root = el('div', 'confirm-root'); root.id = 'confirm-root'; document.body.appendChild(root); }
+    root.innerHTML = '';
+    const box = el('div', 'confirmbox piratebox');
+    const pic = IP.ASSET_URLS && IP.ASSET_URLS.pirate_girl;
+    box.innerHTML = `<button class="cx" title="Close">✕</button><h3>Pirates Attacked You!</h3>
+      <div class="pb-pic">${pic ? `<img src="${pic}" alt="A pirate girl swinging her sword">` : ''}</div>
+      <p class="ctext">You just lost <b>${fmt(lost)} coins</b>.<br>Buy a <b>Tiki Lighthouse</b> to prevent this.</p>
+      <div class="crow"><button class="obtn big arr">Arrrr!</button></div>`;
+    // closing it sends the pirates off: they stay two more seconds, then fade over two
+    const close = () => { IP.Audio.play('click'); root.style.display = 'none'; root.innerHTML = ''; if (G.raid) G.raid.until = Math.min(G.raid.until, Date.now() + 4000); };
+    const x = $('.cx', box); const xi = uiImg('x'); if (xi) { x.textContent = ''; x.appendChild(xi); } x.onclick = close;
+    $('.arr', box).onclick = close;
+    root.appendChild(box);
+    root.onpointerdown = (e) => { if (e.target === root) close(); };
+    root.style.display = 'flex';
+  };
   // a small message box with just an OK button
   UI.info = function (title, text) {
     let root = $('#confirm-root');
@@ -981,33 +1038,112 @@
 
   // ---------------- CUSTOMIZE ----------------
   UI.openCustomize = function () {
+    const L = IP.LOOK;
+    const S = G.state();
+    let draft = Object.assign({}, S.look);
+    let sec = L.SECTIONS[0], page = 0;
+    const PER = 3;
     openModal('look', 'Customize Islander', 'look', (mb) => {
-      const S = G.state();
-      const box = el('div', 'lookbox');
-      const prev = document.createElement('canvas'); prev.width = 240; prev.height = 300; prev.style.width = '120px'; prev.style.height = '150px';
-      const drawPrev = () => { const x = prev.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); x.clearRect(0, 0, 120, 150); x.translate(60, 128); x.scale(2.2, 2.2); A.avatar(x, S.look, 0, 0, 0, 0); };
-      box.appendChild(prev);
-      const opts = el('div', 'lookopts');
-      const rows = [
-        ['skin', 'Skin', ['#ffe0c4', '#f2c49b', '#d9a06e', '#b07a4a', '#8a5a34', '#5e3b22']],
-        ['hair', 'Hair', ['#2b1d14', '#5a3418', '#a8642a', '#e8c25a', '#d9452b', '#7a4fb0', '#2f6fd8', '#f0f0f0']],
-        ['shirt', 'Shirt', ['#e8582a', '#e8322c', '#2fb5c8', '#3fa83a', '#ffd23f', '#c2417a', '#6c4fb0', '#ffffff']],
-        ['pants', 'Pants', ['#3f6fb5', '#2b3a5a', '#8a5a2b', '#3fa83a', '#d9c3a0', '#333333']],
-      ];
-      for (const [key, label, cols] of rows) {
-        const r = el('div', 'lrow', `<span>${label}</span>`);
-        for (const col of cols) {
-          const b = el('button', 'sw' + (S.look[key] === col ? ' on' : ''));
-          b.style.background = col;
-          b.onclick = () => { S.look[key] = col; r.querySelectorAll('.sw').forEach((x) => x.classList.remove('on')); b.classList.add('on'); drawPrev(); drawPortrait(); IP.Audio.play('click'); };
-          r.appendChild(b);
-        }
-        opts.appendChild(r);
-      }
-      box.appendChild(opts);
+      const box = el('div', 'wardrobe');
+      box.innerHTML = `
+        <div class="wl">
+          <div class="wgender"><button class="wg m" data-g="m"><b>♂</b>Male</button><button class="wg f" data-g="f"><b>♀</b>Female</button></div>
+          <div class="wframe"><div class="wprev"></div></div>
+          <button class="obtn big wsave">Save</button>
+        </div>
+        <div class="wr">
+          <div class="wsecs"></div>
+          <div class="wpanel">
+            <div class="wopts"></div>
+            <div class="wswatch"></div>
+            <button class="shop-arrow left wl-arrow" title="Previous">${ARROW_L}</button><button class="shop-arrow right wr-arrow" title="Next">${ARROW_R}</button>
+          </div>
+          <div class="wname"></div>
+        </div>`;
       mb.appendChild(box);
-      drawPrev();
-    });
+      const prev = $('.wprev', box);
+      const drawPrev = () => { prev.innerHTML = ''; prev.appendChild(A.avatarPic(draft, 'full', 140, 196)); };
+      // section buttons show the current look, zoomed on that part
+      const PART = { hair: 'head', eyes: 'eyes', nose: 'nose', mouth: 'mouth', acc: 'head', hat: 'hat', shirt: 'body', pants: 'legs' };
+      const CARD = { hair: 'head', eyes: 'head', nose: 'head', mouth: 'head', acc: 'head', hat: 'hat', shirt: 'body', pants: 'legs' };
+      const secs = $('.wsecs', box);
+      const drawSecs = () => {
+        secs.innerHTML = '';
+        for (const s2 of L.SECTIONS) {
+          const b = el('button', 'wsec' + (s2 === sec ? ' on' : ''));
+          b.title = s2.name;
+          b.appendChild(A.avatarPic(draft, PART[s2.id], 58, 40)); b.appendChild(el('span', 'wscap', s2.name));
+          b.onclick = () => { sec = s2; page = 0; IP.Audio.play('click'); drawAll(); };
+          secs.appendChild(b);
+        }
+      };
+      const list = () => L.forGender(sec.list, draft.g);
+      const drawOpts = () => {
+        const o = $('.wopts', box); o.innerHTML = '';
+        const items = list(), pages = Math.max(1, Math.ceil(items.length / PER));
+        page = Math.min(page, pages - 1);
+        for (const it of items.slice(page * PER, page * PER + PER)) {
+          const look = L.fix(Object.assign({}, draft, { [sec.id]: it.id }));
+          const card = el('div', 'wopt' + (draft[sec.id] === it.id ? ' on' : ''));
+          const pic = el('button', 'wpic'); pic.title = it.name;
+          pic.appendChild(A.avatarPic(look, CARD[sec.id], 92, 80));
+          pic.onclick = () => { draft[sec.id] = it.id; IP.Audio.play('click'); drawAll(); };
+          card.appendChild(pic);
+          card.appendChild(el('div', 'wonm', it.name));
+          let tag;
+          if (G.ownsLook(sec.id, it)) tag = el('div', 'wtag', L.free(it) ? 'Free' : 'Unlocked');
+          else {
+            tag = el('button', 'wtag buy', it.d ? `<i class="ic-pearl"></i>${it.d}` : `<i class="ic-coin"></i>${fmt(it.cost)}`);
+            tag.title = 'Buy ' + it.name;
+            tag.onclick = () => {
+              const go = () => { if (G.buyLook(sec.id, it)) { draft[sec.id] = it.id; IP.Audio.play('coin'); UI.refreshModalMoney(); drawAll(); } };
+              if (it.d) UI.confirm(`Buy ${it.name} for ${it.d} Ducats?`, go); else go();
+            };
+          }
+          card.appendChild(tag);
+          o.appendChild(card);
+        }
+        $('.wl-arrow', box).style.visibility = page > 0 ? 'visible' : 'hidden';
+        $('.wr-arrow', box).style.visibility = page < pages - 1 ? 'visible' : 'hidden';
+        // colour swatches: hair colour on the Hair page, skin tone on the Face page
+        const sw = $('.wswatch', box); sw.innerHTML = '';
+        sw.style.display = sec.colors ? '' : 'none';
+        if (sec.colors) for (const col of sec.colors === 'skin' ? L.SKINS : L.HAIR_COLS) {
+          const b = el('button', 'wsw' + (draft[sec.colors] === col ? ' on' : ''));
+          b.style.background = col;
+          b.onclick = () => { draft[sec.colors] = col; IP.Audio.play('click'); drawAll(); };
+          sw.appendChild(b);
+        }
+        $('.wname', box).textContent = sec.name + (pages > 1 ? `  ·  ${page + 1}/${pages}` : '');
+      };
+      const drawAll = () => {
+        draft = L.fix(draft);
+        box.querySelectorAll('.wg').forEach((b) => b.classList.toggle('on', b.dataset.g === draft.g));
+        drawPrev(); drawSecs(); drawOpts();
+      };
+      $('.wl-arrow', box).onclick = () => { page--; IP.Audio.play('click'); drawOpts(); };
+      $('.wr-arrow', box).onclick = () => { page++; IP.Audio.play('click'); drawOpts(); };
+      box.querySelectorAll('.wg').forEach((b) => b.onclick = () => {
+        if (draft.g === b.dataset.g) return;
+        // switching body keeps skin and hair colour, and starts from that body's free outfit
+        draft = Object.assign({}, L.DEFAULT[b.dataset.g], { skin: draft.skin, hairCol: draft.hairCol });
+        page = 0; IP.Audio.play('click'); drawAll();
+      });
+      $('.wsave', box).onclick = () => {
+        // anything tried on but not bought yet is bought now, after one confirmation
+        const need = L.SECTIONS.map((s2) => [s2, s2.list.find((x) => x.id === draft[s2.id])]).filter(([s2, it]) => it && !G.ownsLook(s2.id, it));
+        const coins = need.reduce((t, [, it]) => t + (it.d ? 0 : it.cost), 0), ducats = need.reduce((t, [, it]) => t + (it.d || 0), 0);
+        const done = () => { G.setLook(draft); drawPortrait(); IP.Audio.play('coin'); UI.toast('Looking good!', 'good'); UI.closeModal(); };
+        if (!need.length) return done();
+        if (coins > S.coins || ducats > S.pearls) { UI.toast(`You need ${coins ? fmt(coins) + ' coins' : ''}${coins && ducats ? ' and ' : ''}${ducats ? ducats + ' Ducats' : ''} for this look.`, 'bad'); IP.Audio.play('error'); return; }
+        const names = need.map(([, it]) => it.name).join(', ');
+        UI.confirm(`Buy ${names} for ${[coins ? fmt(coins) + ' coins' : '', ducats ? ducats + ' Ducats' : ''].filter(Boolean).join(' and ')}?`, () => {
+          for (const [s2, it] of need) G.buyLook(s2.id, it);
+          done();
+        });
+      };
+      drawAll();
+    }, true);
   };
 
   // ---------------- SETTINGS / HELP ----------------

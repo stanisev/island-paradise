@@ -33,8 +33,10 @@
   }
   G.footprint = footprint;
 
+  let wellOn = false, lightOn = false;
   function reindex() {
     occ = new Map(); byUid = new Map();
+    wellOn = S.objs.some((o) => o.id === 'well'); lightOn = S.objs.some((o) => o.id === 'lighthouse');
     for (const o of S.objs) {
       byUid.set(o.uid, o);
       const it = IP.ITEMS[o.id];
@@ -43,6 +45,8 @@
     }
   }
   G.reindex = reindex;
+  G.hasWell = () => wellOn;
+  G.hasLighthouse = () => lightOn;
 
   function rebuildGrid() {
     grid = IP.buildGrid(IP.EXPANSIONS[S.expand].r, S.expand);
@@ -88,6 +92,9 @@
   G.animalCount = () => S.objs.filter((o) => IP.ITEMS[o.id].cat === 'animal').length;
   G.barnCap = () => IP.baseAnimalLimit(S.lvl) + IP.BARN_BONUS * S.barnLvl;
   G.hasPot = () => S.objs.some((o) => o.id === 'pot');
+  // how many cooking pots this island size allows
+  G.potLimit = () => (IP.EXPANSIONS[S.expand] && IP.EXPANSIONS[S.expand].pots) || 1;
+  G.potCount = () => S.objs.filter((o) => o.id === 'pot').length;
 
   G.addCoins = function (n) { S.coins = Math.max(0, S.coins + n); G.emit('hud'); };
   G.spend = function (n) {
@@ -264,13 +271,19 @@
     if (it.cat === 'animal' && G.animalCount() >= G.barnCap()) {
       G.emit('toast', 'Your barn is full! Upgrade it to keep more animals.', 'bad'); IP.Audio && IP.Audio.play('error'); return false;
     }
-    if (!G.spend(it.cost)) return false;
+    if (id === 'pot' && G.potCount() >= G.potLimit()) {
+      G.emit('toast', `Your island has room for ${G.potLimit()} cooking pot${G.potLimit() > 1 ? 's' : ''}. Expand it for more!`, 'bad'); IP.Audio && IP.Audio.play('error'); return false;
+    }
+    if (it.d) {
+      if (S.pearls < it.d) { G.emit('toast', `You need ${it.d} Ducats for the ${it.name}.`, 'bad'); IP.Audio && IP.Audio.play('error'); return false; }
+      S.pearls -= it.d; G.emit('hud');
+    } else if (!G.spend(it.cost)) return false;
     const o = initObj({ uid: newUid(), id, c, r });
     if (it.pen) o.flip = fenceFlip(c, r);
     S.objs.push(o);
     reindex();
     G.event('buy:' + id);
-    if (it.cat === 'decor') { G.event('decor'); G.addXp(Math.max(1, Math.ceil(it.cost / 15))); }
+    if (it.cat === 'decor') { G.event('decor'); G.addXp(it.d ? 25 : Math.max(1, Math.ceil(it.cost / 15))); }
     else G.addXp(Math.max(1, Math.ceil(it.cost / 25)));
     G.emit('placed', o);
     IP.Audio && IP.Audio.play('place');
@@ -319,7 +332,7 @@
     if (!o.crop) return null;
     const crop = IP.CROPS[o.crop.id];
     const t = now();
-    const wither = o.crop.ready + Math.max(600, crop.time * 3) * 1000;
+    const wither = o.crop.ready + Math.max(600, crop.time * 3) * 1000 * (wellOn ? 1.2 : 1); // a stone well keeps crops fresh 20% longer
     if (t >= wither) return { stage: 'withered', left: 0 };
     if (t >= o.crop.ready) return { stage: 2, left: 0, witherIn: wither - t };
     const p = (t - o.crop.at) / (o.crop.ready - o.crop.at);
@@ -455,8 +468,10 @@
           IP.Audio && IP.Audio.play('dig');
         } else if (st.stage === 2) {
           const crop = IP.CROPS[o.crop.id];
-          G.addRes(o.crop.id, crop.yield);
-          fx(a.c, a.r, '+' + crop.yield, o.crop.id);
+          // a stone well on the island: 1 in 4 harvests gives 1 or 2 extra
+          const n = crop.yield + (wellOn && Math.random() < 0.25 ? 1 + (Math.random() < 0.5 ? 1 : 0) : 0);
+          G.addRes(o.crop.id, n);
+          fx(a.c, a.r, '+' + n, o.crop.id);
           o.crop = null; o.state = 'fallow';
           G.event('harvest');
           G.addXp(crop.xp);
@@ -567,11 +582,17 @@
   };
 
   // ---------------- expansion & barn ----------------
-  G.expand = function () {
+  // with coins from the island's level, or with Ducats at any level
+  G.expand = function (ducats) {
     const nx = IP.EXPANSIONS[S.expand + 1];
     if (!nx) return false;
-    if (S.lvl < nx.lvl) { G.emit('toast', `Reach level ${nx.lvl} to expand.`, 'bad'); return false; }
-    if (!G.spend(nx.cost)) return false;
+    if (ducats) {
+      if (S.pearls < nx.pearls) { G.emit('toast', 'Not enough Ducats!', 'bad'); IP.Audio && IP.Audio.play('error'); return false; }
+      S.pearls -= nx.pearls; G.emit('hud');
+    } else {
+      if (S.lvl < nx.lvl) { G.emit('toast', `Reach level ${nx.lvl} to expand with coins.`, 'bad'); return false; }
+      if (!G.spend(nx.cost)) return false;
+    }
     const before = grid;
     S.expand++;
     rebuildGrid();
@@ -638,7 +659,7 @@
     const i = S.barnStore.findIndex((o) => o.uid === uid); if (i < 0) return false;
     if (G.animalCount() >= G.barnCap()) { G.emit('toast', `No room outside: ${G.animalCount()}/${G.barnCap()} animals. Upgrade the barn or level up for more.`, 'bad'); IP.Audio && IP.Audio.play('error'); return false; }
     const o = S.barnStore[i], barn = S.objs.find((x) => x.id === 'barn');
-    const spot = spotNear(o.id, barn ? barn.c + 1 : 28, barn ? barn.r + 2 : 28);
+    const spot = spotNear(o.id, barn ? barn.c + 1 : N / 2, barn ? barn.r + 2 : N / 2);
     if (!spot) { G.emit('toast', `There's no free ${IP.ITEMS[o.id].zone === 'grass' ? 'grass' : 'land'} for ${G.animalName(o)}.`, 'bad'); return false; }
     S.barnStore.splice(i, 1);
     // the clock carries on from where it stopped (animals can't go in while ready, so their hearts are full)
@@ -704,8 +725,39 @@
   }
 
   // ---------------- tick ----------------
+  // ---------------- pirates ----------------
+  // About once a day the pirate ship may raid (timing in IP.PIRATES), from level 5, and never while a Tiki Lighthouse stands. A raid takes up to 1,000 coins and leaves the pirates on the beach for a while.
+  G.raid = null;
+  function pirateCheck(t) {
+    const P = IP.PIRATES, gap = () => (P.gapH[0] + Math.random() * (P.gapH[1] - P.gapH[0])) * 3600e3;
+    if (!S.raidAfter) S.raidAfter = t + gap(); // a fresh island (or an old save) gets a day's grace
+    if (t < S.raidAfter) return;
+    if (!S.pirateNext || S.pirateNext < t - 3600e3 || S.pirateNext > t + P.every[1] * 60e3) S.pirateNext = t + P.every[0] * 60e3;
+    if (t < S.pirateNext) return;
+    S.pirateNext = t + (P.every[0] + Math.random() * (P.every[1] - P.every[0])) * 60e3;
+    if (S.lvl < P.lvl || lightOn || S.coins <= 0 || G.raid || Math.random() >= P.chance) return;
+    S.raidAfter = t + gap();
+    G.pirateRaid();
+  }
+  G.pirateRaid = function () {
+    const P = IP.PIRATES, lost = Math.min(P.steal, Math.floor(S.coins));
+    S.coins -= lost;
+    // the pirates land on a free beach tile, as near the islander as possible
+    const [pc, pr] = G.avatarTile ? G.avatarTile() : [S.player.c, S.player.r];
+    let best = null;
+    for (let r = 0; r < IP.N; r++) for (let c = 0; c < IP.N; c++) {
+      if (G.tile(c, r) !== 2 || G.objAt(c, r) || G.tile(c - 1, r) < 2 || G.tile(c + 1, r) < 2) continue;
+      const d = Math.hypot(c - pc, r - pr) + Math.random() * 3;
+      if (!best || d < best.d) best = { c, r, d };
+    }
+    G.raid = best ? { c: best.c, r: best.r, until: now() + P.stay * 1000, lost } : { lost, until: now() };
+    G.emit('hud'); G.save();
+    G.emit('pirates', lost);
+  };
   G.tick = function () {
     const t = now();
+    if (S) pirateCheck(t);
+    if (G.raid && t > G.raid.until) G.raid = null;
     if (S.finds.length < 3 && t >= S.nextFind) {
       spawnFind();
       S.nextFind = t + (40 + Math.random() * 50) * 1000;
@@ -743,17 +795,34 @@
     return best;
   }
 
+  // ---- wardrobe: buy an item (coins, or Ducats where it has d) and wear the look ----
+  G.ownsLook = (sec, it) => IP.LOOK.free(it) || !!(S.owned && S.owned[sec + ':' + it.id]);
+  G.buyLook = function (sec, it) {
+    if (G.ownsLook(sec, it)) return true;
+    if (it.d) { if (S.pearls < it.d) { G.emit('toast', 'Not enough Ducats', 'bad'); return false; } S.pearls -= it.d; }
+    else { if (S.coins < it.cost) { G.emit('toast', 'Not enough coins', 'bad'); return false; } S.coins -= it.cost; }
+    S.owned = S.owned || {}; S.owned[sec + ':' + it.id] = 1; G.emit('hud'); G.save && G.save(); return true;
+  };
+  G.setLook = function (look) { S.look = IP.LOOK.fix(look); G.emit('hud'); G.save && G.save(); };
+
+  // ---- the island's name, shown on the top bar ----
+  G.islandName = () => (S.islandName || '').trim() || 'My Island';
+  G.renameIsland = function (name) {
+    S.islandName = String(name || '').replace(/[^\p{L}\p{N} '\-!.&]/gu, '').replace(/\s+/g, ' ').slice(0, IP.ISLAND_NAME_MAX).trim();
+    G.save();
+  };
+
   function newGame() {
     S = {
       v: 1, coins: 250, pearls: 5, xp: 0, lvl: 1, expand: 0, barnLvl: 1, barnStore: [], mats: {}, learned: [], cooked: {},
       objs: [], inv: { raspberry: 2 }, orders: [], goalIdx: 0, goalProg: 0, stats: {},
-      finds: [], nextFind: now() + 15000, player: { c: 28, r: 29 },
-      look: { skin: '#f2c49b', hair: '#2b1d14', shirt: '#e8582a', pants: '#3f6fb5' },
+      finds: [], nextFind: now() + 15000, player: { c: N / 2, r: N / 2 + 1 }, gridN: N,
+      look: Object.assign({}, IP.LOOK.DEFAULT.m), owned: {},
       settings: { music: true, sfx: true }, created: now(),
     };
     rebuildGrid();
     reindex();
-    const C = 28;
+    const C = N / 2;
     const t = now();
     const add = (id, c, r, extra) => {
       const p = nearestFree(id, c, r);
@@ -801,8 +870,21 @@
           if (o.crop && !IP.CROPS[o.crop.id]) { S.inv[o.crop.id] = (S.inv[o.crop.id] || 0) + 2; o.crop = null; o.state = 'plowed'; }
           if (o.id === 'bamboo') { o.id = 'sugarcane_grove'; o.next = Date.now() + IP.ITEMS.sugarcane_grove.produce.time * 1000; }
         }
+        // the rowboat became the shipwreck; the iron stove, teddy bear, sandcastle and water urn were retired (their price is refunded)
+        const RETIRED = { stove: 140, teddy: 75, sandcastle: 35, water_urn: 90 };
+        for (const o of S.objs || []) { if (o.id === 'rowboat') o.id = 'shipwreck'; if (RETIRED[o.id]) S.coins += RETIRED[o.id]; }
+        for (const k of Object.keys(S.inv || {})) if (k === 'rowboat') { S.inv.shipwreck = (S.inv.shipwreck || 0) + S.inv[k]; delete S.inv[k]; } else if (RETIRED[k]) { S.coins += RETIRED[k] * S.inv[k]; delete S.inv[k]; }
         for (const o of S.objs || []) if (o.id === 'hibiscus') o.id = 'rose_pot'; else if (o.id === 'bamboo_fence') o.id = 'wood_fence'; // the hibiscus became the painted potted roses
         S.settings = S.settings || { music: true, sfx: true };
+        S.look = IP.LOOK.fix(IP.LOOK.upgrade(S.look)); S.owned = S.owned || {}; // the old four-colour look becomes a full wardrobe look
+        // the map grew from 56 to 72 tiles a side: move everything over so the island stays in the middle
+        if ((S.gridN || 56) !== N) {
+          const d = (N - (S.gridN || 56)) / 2;
+          for (const o of S.objs || []) { o.c += d; o.r += d; }
+          for (const f of S.finds || []) { f.c += d; f.r += d; }
+          if (S.player) { S.player.c += d; S.player.r += d; }
+          S.gridN = N;
+        }
         rebuildGrid(); reindex();
         // remove anything that is no longer valid
         S.objs = S.objs.filter((o) => IP.ITEMS[o.id]);

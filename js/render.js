@@ -585,11 +585,11 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     // a sailing ship cruising on a wide loop around the island
     {
       ship.a += 0.012 * (1 / 60);
-      const rad = R0 * 1.15 + 8;
+      const rad = R0 * 1.15 + 14; // far enough out for the big ship to clear the beach
       const pos = (a) => IP.posToWorld(N / 2 + Math.cos(a) * rad - 0.5, N / 2 + Math.sin(a) * rad * 0.9 - 0.5, k);
       const p = pos(ship.a), q = pos(ship.a + 0.01);
       if (p.x > view.x0 - 140 && p.x < view.x1 + 140 && p.y > view.y0 - 120 && p.y < view.y1 + 60) {
-        ctx.save(); ctx.translate(p.x, p.y); ctx.scale(0.8, 0.8); A.ship(ctx, t, q.x < p.x ? 1 : -1); ctx.restore();
+        ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.6, 1.6); A.ship(ctx, t, q.x < p.x ? 1 : -1); ctx.restore();
       }
     }
 
@@ -676,6 +676,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     const av = IP.SIM.avatar;
     const ap = IP.posToWorld(av.c, av.r, k);
     sprites.push({ kind: 'avatar', x: ap.x, y: ap.y, depth: ap.depth + 0.45 });
+    if (G.raid && G.raid.c != null) { const p = IP.tileToWorld(G.raid.c, G.raid.r, k); sprites.push({ kind: 'raid', x: p.x, y: p.y, depth: p.depth + 0.4 }); }
 
     sprites.sort((a, b) => a.depth - b.depth || a.y - b.y);
     R.drawables = sprites;
@@ -729,6 +730,9 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         if (A.findSparkles) { ctx.save(); A.findSparkles(ctx, s.f.kind, t + s.x * 0.01, false); ctx.restore(); }
         A.find(ctx, s.f.kind, t + s.x);
         if (A.findSparkles) { ctx.save(); A.findSparkles(ctx, s.f.kind, t + s.x * 0.01, true); ctx.restore(); }
+      } else if (s.kind === 'raid') {
+        const left = (G.raid.until - Date.now()) / 1000;
+        A.pirateRaid(ctx, t, Math.max(0, Math.min(1, left / 2)));
       } else if (s.kind === 'avatar') {
         const act = av.acting ? av.actT / 0.5 : 0;
         A.avatar(ctx, S.look, av.facing, av.moving ? av.walk : 0, act, t);
@@ -871,7 +875,10 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         if (d.o.id === 'barn') { w = 100; h = 90; }
         if (d.o.id === 'lighthouse') { w = 40; h = 100; }
         if (d.o.id === 'pirate_ship') { w = 90; h = 90; }
+        if (d.o.id === 'shipwreck') { w = 92; h = 62; }
+        if (d.o.id === 'hammock') { w = 84; h = 56; }
         if (it.cat === 'tree' && (d.o.id === 'banana_tree' || d.o.id === 'sugarcane_grove')) h = 70;
+        if (d.o.id === 'mango_tree' || d.o.id === 'cocoa_tree') h = 80;
       } else if (d.kind === 'animal') {
         // idle animals shouldn't steal clicks meant for the plot they wander over
         if (tileObj && !G.isReady(d.o) && R.pickAnimalsAlways !== true && IP.UI.tool === 'hand') continue;
