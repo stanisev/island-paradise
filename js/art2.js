@@ -853,8 +853,8 @@
     hammock: { im: load(U.deco_hammock), gx: 119.4, gy: 138, W: 84, sh: [34, 12], sway: 0.012 },
     shipwreck: { im: load(U.deco_shipwreck), gx: 147.4, gy: 140, W: 92, sh: [0, 0] },
     // References/decorations-v2.png
-    well: { im: load(U.deco_well), gx: 52.2, gy: 104, W: 46, sh: [19, 7.5] },
-    lighthouse: { im: load(U.deco_tiki_lighthouse), gx: 38.9, gy: 147, W: 34, sh: [0, 0] },
+    well: { im: load(U.deco_well), gx: 52.2, gy: 104, W: 96, sh: [40, 15] },
+    lighthouse: { im: load(U.deco_tiki_lighthouse), gx: 38.9, gy: 147, W: 74, sh: [0, 0] },
   };
   const torchFlame = load(U.deco_torch_flame);
   const flame = load(U.deco_flame);
@@ -878,6 +878,14 @@
     for (const q of [p, (p + 0.5) % 1]) { ctx.beginPath(); ctx.ellipse(-10, 1, 40 + q * 14, 11 + q * 4.5, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.55 * (1 - q)})`; ctx.lineWidth = 2; ctx.stroke(); }
     ctx.beginPath(); ctx.ellipse(-10, 1, 40, 11, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fill();
     wreck(ctx, t);
+  };
+  // the Tiki Lighthouse stands on rocks out in the water: the same lapping foam
+  const light = D.lighthouse;
+  D.lighthouse = (ctx, t) => {
+    const p = ((t || 0) * 0.5) % 1;
+    for (const q of [p, (p + 0.5) % 1]) { ctx.beginPath(); ctx.ellipse(0, 0, 44 + q * 14, 17 + q * 5, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.55 * (1 - q)})`; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(0, 0, 44, 17, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fill();
+    light(ctx, t);
   };
   // tiki torch: the painted flame flickers and leans from the cup, with a soft glow and a few sparks
   function torch(ctx, t, s) {

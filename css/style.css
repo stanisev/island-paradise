@@ -85,22 +85,22 @@ body.sbimg .camctl #b-home { width: 44px; justify-self: center; }
 .mt { font-size: 11px; opacity: .7; }
 
 /* --- painted top bar (nav-bar.png, 2100×152 source px; slot positions are in % of that) --- */
-.topbar.navimg { --nbw: min(820px, calc(100vw - 120px)); width: var(--nbw); height: calc(var(--nbw) * 0.0724); display: block; padding: 0; gap: 0; border: none; border-radius: 0; box-shadow: none; background: center / 100% 100% no-repeat; filter: drop-shadow(0 3px 4px rgba(0,0,0,.25)); max-width: none; font-size: calc(var(--nbw) * 0.024); }
+.topbar.navimg { --nbw: min(820px, calc(100vw - 120px)); width: var(--nbw); height: calc(var(--nbw) * 0.059); display: block; padding: 0; gap: 0; border: none; border-radius: 0; box-shadow: none; background: center / 100% 100% no-repeat; filter: drop-shadow(0 3px 4px rgba(0,0,0,.25)); max-width: none; font-size: calc(var(--nbw) * 0.024); }
 .topbar.navimg > * { position: absolute; margin: 0; }
-.topbar.navimg .portrait { left: 1.52%; top: 14.5%; width: 4.76%; height: 69.7%; border: none; border-radius: 2px; background: linear-gradient(#8fdcff, #c8f1ff); display: flex; align-items: flex-end; justify-content: center; }
+.topbar.navimg .portrait { left: 1.2%; top: 10.9%; width: 4.56%; height: 75.8%; border: none; border-radius: 2px; background: linear-gradient(#8fdcff, #c8f1ff); display: flex; align-items: flex-end; justify-content: center; }
 .topbar.navimg .portrait canvas { width: 100% !important; height: 100% !important; }
-.topbar.navimg .islandname { display: flex !important; left: 7.4%; top: 23.7%; width: 25.6%; height: 51.3%; align-items: center; background: none; padding: 0; border-radius: 0; color: #fff4d0; font-size: 1.05em; text-shadow: 0 1px 0 #000; overflow: hidden; }
+.topbar.navimg .islandname { display: flex !important; left: 7%; top: 20.3%; width: 26.2%; height: 60%; align-items: center; background: none; padding: 0; border-radius: 0; color: #fff4d0; font-size: 1.05em; text-shadow: 0 1px 0 #000; overflow: hidden; }
 .topbar.navimg .lvl { left: 41%; top: 50%; width: 5.6%; height: 0; margin: 0; transform: translate(-50%, 0); z-index: 4; }
-.topbar.navimg .navstar { left: 37.62%; top: 3.95%; width: 6.905%; height: 90.1%; background: center / 100% 100% no-repeat; z-index: 3; pointer-events: none; }
+.topbar.navimg .navstar { left: 37.86%; top: 0.8%; width: 6.31%; height: 99.2%; background: center / 100% 100% no-repeat; z-index: 3; pointer-events: none; }
 .topbar.navimg .lvl .star { display: none; }
 .topbar.navimg .lvl b { inset: auto; left: 0; right: 0; top: 0; transform: translateY(-46%); font-size: 1.05em; color: #8a4a00; text-shadow: 0 1px 0 #fff3a0; padding: 0; }
-.topbar.navimg .xpbar { left: 41%; top: 27%; width: 23.76%; height: 44%; background: none; border: none; border-radius: 0; overflow: visible; z-index: 2; }
+.topbar.navimg .xpbar { left: 40.9%; top: 30.5%; width: 25.2%; height: 42.2%; background: none; border: none; border-radius: 0; overflow: visible; z-index: 2; }
 .topbar.navimg .xpbar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(#73e64a, #3cc71f 55%, #2aa812); box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.35); }
-.topbar.navimg .xpbar span { left: 12%; font-size: .85em; text-shadow: 0 1px 0 #6a2a00, 0 0 3px #6a2a00; }
-.topbar.navimg .money { left: 74.6%; top: 22%; width: 9.2%; height: 54%; min-width: 0; background: none; border: none; border-radius: 0; padding: 0 .75em 0 0; box-sizing: border-box; justify-content: flex-end; font-size: 1em; }
+.topbar.navimg .xpbar span { left: 12%; padding-top: .14em; font-size: .85em; text-shadow: 0 1px 0 #6a2a00, 0 0 3px #6a2a00; }
+.topbar.navimg .money { left: 72.4%; top: 21%; width: 14.2%; height: 60%; min-width: 0; background: none; border: none; border-radius: 0; padding: .14em .8em 0 0; box-sizing: border-box; justify-content: flex-end; font-size: .86em; }
 .topbar.navimg .money b { margin: 0; padding: 0; }
 .topbar.navimg .money i { display: none; }
-.topbar.navimg .money.pearls { left: 88.8%; width: 9.6%; }
+.topbar.navimg .money.pearls { left: 91.6%; width: 7.6%; }
 
 /* --- toolbar --- */
 /* sprite buttons (painted art, no panel behind them) */
@@ -671,3 +671,14 @@ body.sbimg .camctl #b-home { width: 44px; justify-self: center; }
 .pb-pic img { max-height: 100%; animation: pbswing 0.9s ease-in-out infinite alternate; transform-origin: 50% 90%; }
 @keyframes pbswing { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(-3px); } }
 .piratebox .arr { background: linear-gradient(#ff9a3a, #e8601a); font-size: 26px; padding: 8px 48px; }
+
+/* corner buttons as two small 2x2 blocks (home under the camera block), both right-aligned to the top bar so their columns line up.
+   UI.layoutCorners() places them from the top bar and toolbar positions. */
+.sidebtns.rowed, .camctl.rowed { display: grid; grid-template-columns: repeat(2, auto); gap: 5px; top: auto; right: auto; bottom: auto; left: auto; }
+body .camctl.rowed { grid-template-columns: repeat(2, auto); }
+.camctl.rowed #b-home { grid-column: 1 / span 2; justify-self: center; }
+.sidebtns.rowed .sb, .camctl.rowed .sb, body.sbimg .camctl.rowed #b-home { width: 34px; height: 34px; }
+@media (max-width: 760px) {
+  .sidebtns.rowed .sb, .camctl.rowed .sb, body.sbimg .camctl.rowed #b-home { width: 30px; height: 30px; }
+  .sidebtns.rowed, .camctl.rowed { gap: 4px; }
+}

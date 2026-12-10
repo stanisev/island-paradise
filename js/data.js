@@ -113,10 +113,10 @@ window.IP = window.IP || {};
     hammock: { name: 'Hammock', cat: 'decor', cost: 550, lvl: 3, zone: 'land', desc: 'Swing between two palms.' },
     tiki_statue: { name: 'Totem Pole', cat: 'decor', cost: 900, lvl: 4, zone: 'land', desc: 'Bird, monkey and bull carved in island wood.' },
     flag: { name: 'Pirate Flag', cat: 'decor', cost: 280, lvl: 3, zone: 'land', desc: 'Claim your island, arr!' },
-    well: { name: 'Stone Well', cat: 'decor', cost: 0, d: 100, lvl: 5, zone: 'grass', desc: 'Lucky water: crops sometimes give 1 or 2 extra, and wither 20% slower.' },
+    well: { name: 'Stone Well', cat: 'decor', cost: 0, d: 100, lvl: 5, zone: 'land', size: 2, desc: 'Lucky water: crops sometimes give 1 or 2 extra, and wither 20% slower.' },
     chest: { name: 'Treasure Chest', cat: 'decor', cost: 1200, lvl: 5, zone: 'land', desc: 'Gold not included.' },
     shipwreck: { name: 'Shipwreck', cat: 'decor', cost: 800, lvl: 3, zone: 'water', desc: 'Run aground on the rocks long ago.' },
-    lighthouse: { name: 'Tiki Lighthouse', cat: 'decor', cost: 0, d: 100, lvl: 5, zone: 'sand', desc: 'Its fire keeps pirate ships from raiding your island.' },
+    lighthouse: { name: 'Tiki Lighthouse', cat: 'decor', cost: 0, d: 100, lvl: 5, zone: 'water', size: 2, desc: 'Its fire keeps pirate ships from raiding your island.' },
     pirate_ship: { name: 'Pirate Ship', cat: 'decor', noshop: true, cost: 900, lvl: 8, zone: 'water', desc: 'Anchored, arr!' },
   };
 

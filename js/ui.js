@@ -94,7 +94,7 @@
       <div class="popover" id="popover"></div>
       <div class="modal-root" id="modal-root"></div>
     `;
-    // top bar painted by the person (References/nav-bar.png): text and the XP fill sit on its slots
+    // top bar painted by the person (References/nav-bar-v3.png): text and the XP fill sit on its slots
     const U = IP.ASSET_URLS || {};
     if (U.nav_bar) { const top = $('.topbar'); top.classList.add('navimg'); top.classList.remove('panel-wood'); top.style.backgroundImage = `url(${U.nav_bar})`;
       if (U.nav_star) { const st = el('div', 'navstar', ''); st.style.backgroundImage = `url(${U.nav_star})`; top.appendChild(st); } }
@@ -147,8 +147,25 @@
     G.on('queue', UI.updateQueue);
     UI.updateHud(); UI.renderGoal(); UI.setTool('hand'); UI.refreshSettingsBtns(); UI.updateBadge(); UI.renderMarket();
     drawPortrait();
-    setInterval(() => { UI.renderMarket(); UI.updateBadge(); if (UI.modal === 'inv') UI.renderOrdersTimer(); }, 1000);
+    UI.layoutCorners(); setTimeout(UI.layoutCorners, 300);
+    setInterval(() => { UI.layoutCorners(); UI.renderMarket(); UI.updateBadge(); if (UI.modal === 'inv') UI.renderOrdersTimer(); }, 1000);
   };
+
+  // the small corner buttons as two 2x2 blocks with the same right edge as the top bar, so their columns line
+  // up: sound/music over full screen/settings right under the Ducats, and the camera block level with the
+  // toolbar's bottom beside the barn button. If the toolbar reaches under it (phones), it sits above the toolbar.
+  UI.layoutCorners = function () {
+    const top = $('.topbar'), tb = $('#toolbar'), side = $('.sidebtns'), cam = $('.camctl');
+    if (!top || !tb || !side || !cam) return;
+    side.classList.add('rowed'); cam.classList.add('rowed');
+    const W = window.innerWidth, br = top.getBoundingClientRect(), tr = tb.getBoundingClientRect();
+    const right = Math.max(6, Math.round(W - br.right));
+    side.style.top = Math.round(br.bottom + 6) + 'px'; side.style.right = right + 'px'; side.style.left = 'auto';
+    const ch = cam.offsetHeight, cw = cam.offsetWidth, camLeft = W - right - cw;
+    cam.style.right = right + 'px'; cam.style.left = 'auto'; cam.style.bottom = 'auto';
+    cam.style.top = Math.round(camLeft >= tr.right + 8 ? tr.bottom - ch : tr.top - ch - 8) + 'px';
+  };
+  window.addEventListener('resize', () => UI.layoutCorners());
 
   function drawPortrait() {
     const p = $('.portrait'); p.innerHTML = '';
@@ -173,9 +190,9 @@
     const need = IP.xpToNext(S.lvl);
     const pct = Math.min(100, S.xp / need * 100);
     // on the painted bar the fill starts hidden behind the star (first 11.6% of its track)
-    $('#xpfill').style.width = ($('.topbar.navimg') ? 11.6 + pct * 0.884 : pct) + '%';
+    $('#xpfill').style.width = ($('.topbar.navimg') ? 7 + pct * 0.93 : pct) + '%'; // the fill starts under the star
     $('#xptxt').textContent = `${fmt(S.xp)} / ${fmt(need)} XP`;
-    $('#coins').textContent = fmt(S.coins);
+    $('#coins').textContent = S.coins >= 100e6 ? (S.coins / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : fmt(S.coins); // up to 99,999,999 fits the slot; past that it shortens
     $('#pearls').textContent = fmt(S.pearls);
     if (UI.modal === 'shop') UI.renderShop();
   };
