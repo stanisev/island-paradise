@@ -300,30 +300,38 @@
   // ---- face ----
   function face(ctx, look) {
     const f = look.g === 'f', E = look.eyes, skin = look.skin;
-    // eyes
-    for (const x of [-3.4, 2.6]) {
-      if (E === 'happy') { ctx.beginPath(); ctx.arc(x, -33.4, 1.5, Math.PI * 1.1, Math.PI * 1.9); fs(ctx, null, 1.1); continue; }
-      el(ctx, x, -34, 1.4, 1.9, '#ffffff', 0.6);
-      el(ctx, x + 0.2, -33.8, 1.1, 1.5, OL, 0); el(ctx, x - 0.1, -34.4, 0.45, 0.45, '#ffffff', 0);
-      if (E === 'sleepy') { ctx.beginPath(); ctx.ellipse(x, -34, 1.6, 2.1, 0, Math.PI, Math.PI * 2); fs(ctx, shade(skin, -0.08), 0); ln(ctx, [x - 1.6, -34, x + 1.6, -34], OL, 0.8); }
-      if (E === 'lashes') ln(ctx, [x - 1.6, -35.6, x - 2.4, -36.4], OL, 0.7), ln(ctx, x < 0 ? [x - 1.8, -35, x - 2.8, -35.3] : [x + 1.6, -35.6, x + 2.4, -36.4], OL, 0.7);
+    // eyes, in the soft style of the person's faces mockup: white eye, brown iris, dark pupil, a big catch-light,
+    // thin outlines; women get a heavier upper lid with a flick of lashes
+    const IRIS = '#6a4228';
+    for (const x of [-3.6, 2.8]) {
+      if (E === 'happy') { ctx.beginPath(); ctx.arc(x, -33.4, 1.7, Math.PI * 1.1, Math.PI * 1.9); fs(ctx, null, 0.9); continue; }
+      el(ctx, x, -34, 1.8, 2.15, '#ffffff', 0.45);
+      el(ctx, x + 0.25, -33.8, 1.3, 1.6, IRIS, 0);
+      el(ctx, x + 0.3, -33.7, 0.75, 0.95, '#241510', 0);
+      el(ctx, x - 0.2, -34.5, 0.5, 0.5, '#ffffff', 0); el(ctx, x + 0.75, -33.2, 0.22, 0.22, '#ffffff', 0);
+      if (E === 'sleepy') { ctx.beginPath(); ctx.ellipse(x, -34, 1.9, 2.3, 0, Math.PI, Math.PI * 2); fs(ctx, shade(skin, -0.08), 0); ln(ctx, [x - 1.9, -34, x + 1.9, -34], OL, 0.7); }
+      if (f || E === 'lashes') {
+        ctx.beginPath(); ctx.ellipse(x, -34, 1.9, 2.25, 0, Math.PI * 1.08, Math.PI * 1.92); fs(ctx, null, 0.85);
+        const o = x < 0 ? -1 : 1; ln(ctx, [x + o * 1.7, -35, x + o * 2.5, -35.7], OL, 0.6);
+        if (E === 'lashes') ln(ctx, [x + o * 1.2, -35.8, x + o * 1.8, -36.6], OL, 0.55);
+      }
     }
-    // brows follow the hair
-    ln(ctx, [-4.8, -37, -2.2, -37.4], shade(look.hairCol, -0.25), 0.9); ln(ctx, [1.4, -37.4, 4, -37], shade(look.hairCol, -0.25), 0.9);
-    // nose
-    const N = look.nose, nc = shade(skin, -0.28);
-    if (N === 'hook') { ctx.beginPath(); ctx.moveTo(-0.6, -33); ctx.quadraticCurveTo(-1.8, -30.8, -0.2, -30.6); fs(ctx, null, 0.8, nc); }
-    else if (N === 'button') el(ctx, -0.4, -31.3, 0.8, 0.55, nc, 0);
-    else if (N === 'round') { ctx.beginPath(); ctx.ellipse(-0.4, -31.2, 1.5, 1.1, 0, 0, Math.PI * 2); fs(ctx, null, 0.8, nc); }
-    else if (N === 'pointy') { ctx.beginPath(); ctx.moveTo(-0.2, -33.4); ctx.lineTo(-2.2, -30.8); ctx.lineTo(-0.2, -30.6); fs(ctx, null, 0.8, nc); }
+    // thin brows in a darker shade of the hair
+    const bc = shade(look.hairCol, -0.3);
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-5.4, -37); ctx.quadraticCurveTo(-3.8, -38, -2.2, -37.5); fs(ctx, null, f ? 0.6 : 0.8, bc);
+    ctx.beginPath(); ctx.moveTo(1.4, -37.5); ctx.quadraticCurveTo(3, -38, 4.6, -37); fs(ctx, null, f ? 0.6 : 0.8, bc);
+    // noses are soft shading strokes, no outline
+    const N = look.nose, nc = shade(skin, -0.3);
+    if (N === 'hook') { ctx.beginPath(); ctx.moveTo(-0.2, -33.2); ctx.quadraticCurveTo(-1.6, -31.2, -0.9, -30.8); ctx.quadraticCurveTo(-0.1, -30.4, 0.6, -31); fs(ctx, null, 0.6, nc); }
+    else if (N === 'button') { ctx.beginPath(); ctx.moveTo(-1.6, -31.2); ctx.quadraticCurveTo(-0.6, -30.4, 0.6, -31.6); fs(ctx, null, 0.6, nc); }
+    else if (N === 'round') { el(ctx, -0.4, -31.2, 1.4, 0.95, shade(skin, -0.06), 0); ctx.beginPath(); ctx.ellipse(-0.4, -31.2, 1.4, 0.95, 0, 0, Math.PI * 2); fs(ctx, null, 0.55, nc); }
+    else if (N === 'pointy') { ctx.beginPath(); ctx.moveTo(0.4, -33.6); ctx.lineTo(-1.4, -31); ctx.lineTo(0.4, -30.8); fs(ctx, null, 0.6, nc); }
     // mouth
     const M = look.mouth;
     if (M === 'lips') { el(ctx, -0.4, -28.8, 1.8, 0.9, '#c4182a', 0.5); ln(ctx, [-2.1, -28.8, 1.3, -28.8], '#7a0e18', 0.5); }
     else if (M === 'gap') { ctx.beginPath(); ctx.moveTo(-3, -29.6); ctx.quadraticCurveTo(-0.4, -26, 2.2, -29.6); ctx.closePath(); fs(ctx, '#4a1e10', 0.8); for (const x of [-2, -0.8, 0.8]) rr(ctx, x - 0.45, -29.6, 0.9, 1.1, 0.2, '#fff8e6', 0); }
-    else { ctx.beginPath(); ctx.arc(-0.4, -30.8, 2.4, 0.25, Math.PI - 0.25); fs(ctx, null, 1); if (M === 'fangs') for (const x of [-2.2, 1.4]) poly(ctx, [x - 0.5, -28.9, x + 0.5, -28.9, x, -27.4], '#ffffff', 0.4); }
-    // cheeks
-    el(ctx, -6.4, -31.5, 1.6, 1, 'rgba(255,120,120,0.32)', 0); el(ctx, 5.6, -31.5, 1.6, 1, 'rgba(255,120,120,0.32)', 0);
-    if (f && E !== 'lashes' && E !== 'happy') for (const x of [-3.4, 2.6]) ln(ctx, [x - 1.4, -35.8, x + 1.4, -35.8], OL, 0.6);
+    else { ctx.beginPath(); ctx.arc(-0.4, -31.6, 3, 0.45, Math.PI - 0.45); fs(ctx, null, 0.75, '#4a2a1a'); if (M === 'fangs') for (const x of [-2.2, 1.4]) poly(ctx, [x - 0.5, -28.9, x + 0.5, -28.9, x, -27.4], '#ffffff', 0.4); }
   }
   function accessory(ctx, look) {
     const a = look.acc;
@@ -380,7 +388,7 @@
   };
   // a head-and-shoulders or full-body picture for the wardrobe's option cards
   // part: which bit to frame, as [centre y, height shown] in the avatar's own units
-  const FRAMES = { head: [-37, 30], eyes: [-35, 13], nose: [-32, 12], mouth: [-30, 12], hat: [-44, 26], body: [-20, 24], legs: [-7.5, 17], full: [-27, 62] };
+  const FRAMES = { head: [-37, 30], eyes: [-35, 13], nose: [-32, 12], face: [-32.5, 15.5], mouth: [-30, 12], hat: [-44, 26], body: [-20, 24], legs: [-7.5, 17], full: [-27, 62] };
   A.avatarPic = function (look, part, w, h) {
     const dpr = 2, c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px';
     const x = c.getContext('2d'); x.scale(dpr, dpr);

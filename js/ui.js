@@ -76,6 +76,7 @@
         <button class="sb" id="b-full" title="Full screen">⛶</button>
         <button class="sb" id="b-set" title="Settings & help">⚙</button>
       </div>
+      <div class="cardbtns"><button class="cbtn" id="b-goal" title="Goal"></button><button class="cbtn" id="b-buzz" title="Market buzz"></button></div>
       <div class="goal panel-paper" id="goal"></div>
       <div class="market panel-paper" id="market" title="Market tip: these sell for 40% more right now"></div>
       <div class="camctl">
@@ -132,6 +133,18 @@
     $('#b-home').onclick = () => IP.R.centerOn(IP.SIM.avatar.c, IP.SIM.avatar.r);
     $('#goal').onclick = () => { const g = G.currentGoal(); if (g.hint) UI.toast(g.hint, 'info'); };
     $('#market').onclick = () => UI.openInventory('harvest');
+    // the person's Goal and Market Buzz buttons (References/goal-market-buz.png) show and hide their cards
+    for (const [b, k] of [['#b-goal', 'goal_btn'], ['#b-buzz', 'buzz_btn']]) { const im = uiImg(k); if (im) $(b).appendChild(im); else $(b).textContent = b === '#b-goal' ? '★' : '📣'; }
+    const cards = () => { const st = G.state().settings; if (!st.cards) st.cards = { goal: true, buzz: false }; return st.cards; };
+    UI.applyCards = function () {
+      const c = cards();
+      $('#goal').classList.toggle('shut', !c.goal); $('#market').classList.toggle('shut', !c.buzz);
+      $('#b-goal').classList.toggle('on', !!c.goal); $('#b-buzz').classList.toggle('on', !!c.buzz);
+      UI.layoutCorners();
+    };
+    $('#b-goal').onclick = () => { const c = cards(); c.goal = !c.goal; IP.Audio.play('click'); UI.applyCards(); G.save && G.save(); };
+    $('#b-buzz').onclick = () => { const c = cards(); c.buzz = !c.buzz; IP.Audio.play('click'); UI.applyCards(); G.save && G.save(); };
+    UI.applyCards();
     $('#modal-root').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal-root') UI.closeModal(); });
 
     G.on('hud', UI.updateHud);
@@ -164,6 +177,15 @@
     const ch = cam.offsetHeight, cw = cam.offsetWidth, camLeft = W - right - cw;
     cam.style.right = right + 'px'; cam.style.left = 'auto'; cam.style.bottom = 'auto';
     cam.style.top = Math.round(camLeft >= tr.right + 8 ? tr.bottom - ch : tr.top - ch - 8) + 'px';
+    // card buttons down the left; each card opens beside its button
+    const cb = $('.cardbtns'); if (!cb) return;
+    const left = Math.max(6, Math.round(br.left < 60 ? 6 : Math.min(br.left, 10)));
+    cb.style.top = Math.round(br.bottom + 6) + 'px'; cb.style.left = left + 'px';
+    const gl = left + cb.offsetWidth + 8;
+    const gb = $('#b-goal').getBoundingClientRect(), bb = $('#b-buzz').getBoundingClientRect();
+    const g = $('#goal'), m = $('#market');
+    g.style.left = gl + 'px'; g.style.top = Math.round(gb.top) + 'px';
+    m.style.left = gl + 'px'; m.style.top = Math.round(!g.classList.contains('shut') ? Math.max(bb.top, gb.top + g.offsetHeight + 8) : bb.top) + 'px';
   };
   window.addEventListener('resize', () => UI.layoutCorners());
 
@@ -1082,7 +1104,7 @@
       const drawPrev = () => { prev.innerHTML = ''; prev.appendChild(A.avatarPic(draft, 'full', 140, 196)); };
       // section buttons show the current look, zoomed on that part
       const PART = { hair: 'head', eyes: 'eyes', nose: 'nose', mouth: 'mouth', acc: 'head', hat: 'hat', shirt: 'body', pants: 'legs' };
-      const CARD = { hair: 'head', eyes: 'head', nose: 'head', mouth: 'head', acc: 'head', hat: 'hat', shirt: 'body', pants: 'legs' };
+      const CARD = { hair: 'head', eyes: 'head', nose: 'face', mouth: 'head', acc: 'head', hat: 'hat', shirt: 'body', pants: 'legs' };
       const secs = $('.wsecs', box);
       const drawSecs = () => {
         secs.innerHTML = '';
