@@ -739,6 +739,11 @@ body .camctl.rowed { grid-template-columns: repeat(2, auto); }
 #b-monkey.busy img { animation: mkbusy 1s ease-in-out infinite; }
 @keyframes mkbusy { 50% { transform: rotate(-8deg) scale(1.05); } }
 
+.mk-name { color: #c0560f; border-bottom: 2px dashed rgba(192,86,15,.45); cursor: pointer; padding: 0 2px; outline: none; }
+.mk-name[contenteditable="true"] { background: #fff3d6; border-bottom-style: solid; border-radius: 4px; }
+.mk-pen { border: 0; background: none; padding: 0 2px; font-size: .9em; cursor: pointer; color: #8a5a2b; }
+.mk-pen:hover { color: #c0560f; }
+
 </style>
 </head>
 <body>
@@ -5343,6 +5348,8 @@ window.IP = window.IP || {};
   M.bananas = () => (S() && S().bananas) || 0;
   M.working = () => M.owned() && !!S().monkey.on;
   M.hungry = () => M.owned() && M.bananas() <= 0;
+  M.name = () => (M.owned() && S().monkey.name) || 'Monkey';
+  M.rename = (n) => { if (!M.owned()) return; n = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16); S().monkey.name = n || undefined; G.save(); };
   M.OPTS = [['crops', 'Harvest Crops'], ['replant', 'Replant Crops'], ['trees', 'Harvest Trees'], ['animals', 'Harvest Animals'], ['salvage', 'Collect Salvage']];
 
   // ---- buying ----
@@ -7812,16 +7819,20 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
   }
   // rename the island: a text box with the painted save (yes) and cancel (no) buttons
   UI.renameIsland = function () {
+    UI.nameDialog('Name Your Island', G.islandName(), IP.ISLAND_NAME_MAX, 'My Island', (v) => { G.renameIsland(v); $('.islandname').textContent = G.islandName(); });
+  };
+  // a name box with the painted save (yes) and cancel (no) buttons, shared by the island and the monkey
+  UI.nameDialog = function (title, value, max, placeholder, onSave) {
     let root = $('#confirm-root');
     if (!root) { root = el('div', 'confirm-root'); root.id = 'confirm-root'; document.body.appendChild(root); }
     root.innerHTML = '';
     const box = el('div', 'confirmbox');
-    box.innerHTML = `<button class="cx" title="Close">✕</button><h3>Name Your Island</h3><p class="ctext"><input class="b-name isl-name" maxlength="${IP.ISLAND_NAME_MAX}" placeholder="My Island" aria-label="Island name"></p><div class="crow"></div>`;
-    const inp = $('input', box); inp.value = G.islandName();
+    box.innerHTML = `<button class="cx" title="Close">✕</button><h3></h3><p class="ctext"><input class="b-name isl-name" maxlength="${max}" aria-label="Name"></p><div class="crow"></div>`;
+    const inp = $('input', box); inp.value = value; inp.placeholder = placeholder; $('h3', box).textContent = title;
     const close = () => { root.style.display = 'none'; root.innerHTML = ''; };
     const mk = (key, label, cls) => { const b = el('button', 'cbtn ' + cls); b.title = label; const im = uiImg(key); if (im) b.appendChild(im); else b.textContent = label; return b; };
     const yes = mk('yes', 'Save name', 'yes'), no = mk('no', 'Cancel', 'no');
-    yes.onclick = () => { IP.Audio.play('click'); G.renameIsland(inp.value); $('.islandname').textContent = G.islandName(); close(); };
+    yes.onclick = () => { IP.Audio.play('click'); onSave(inp.value); close(); };
     no.onclick = () => { IP.Audio.play('click'); close(); };
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') yes.click(); if (e.key === 'Escape') no.click(); };
     const x = $('.cx', box); const xi = uiImg('x'); if (xi) { x.textContent = ''; x.appendChild(xi); } x.onclick = no.onclick;
@@ -8138,7 +8149,11 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     if (M.hungry()) return UI.monkeyHungry();
     const mk = G.state().monkey, opts = Object.assign({}, mk.opts);
     card('work', 430, (c) => {
-      box(c, 'mk-title', [28.9, 15.6, 63, 7.2], 'Hey! What would you like me to work on?');
+      const t = box(c, 'mk-title', [28.9, 14.6, 53, 9.2], `<span>Hey, I'm <span class="mk-name" title="Rename him"></span><button class="mk-pen" title="Rename">✎</button>! What would you like me to work on?</span>`);
+      const nm = $('.mk-name', t);
+      nm.textContent = M.name();
+      const edit = () => { IP.Audio.play('click'); UI.nameDialog('Name Your Monkey', M.name(), 16, 'Monkey', (v) => { M.rename(v); nm.textContent = M.name(); }); };
+      nm.onclick = edit; $('.mk-pen', t).onclick = edit;
       const list = box(c, 'mk-list', [21.1, 26.7, 69.6, 48.7]);
       const rows = {};
       for (const [k, label] of M.OPTS) {
@@ -8201,7 +8216,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
   UI.describe = function (pick) {
     if (pick && (pick.type === 'monkey' || pick.type === 'monkeyBubble')) {
       const st = M.status();
-      return `<b>Monkey</b> – ${st}<br><small>${banana('mk-ban sm')} ${fmt(M.bananas())} Mystic Bananas · ${pick.type === 'monkeyBubble' ? 'click the bubble to buy more' : st === 'Working' ? 'click to stop him' : 'click to give him jobs'}</small>`;
+      return `<b>${M.name()}</b> – ${st}<br><small>${banana('mk-ban sm')} ${fmt(M.bananas())} Mystic Bananas · ${pick.type === 'monkeyBubble' ? 'click the bubble to buy more' : st === 'Working' ? 'click to stop him' : 'click to give him jobs'}</small>`;
     }
     return prevDescribe.call(this, pick);
   };

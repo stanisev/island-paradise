@@ -12,6 +12,8 @@
   M.bananas = () => (S() && S().bananas) || 0;
   M.working = () => M.owned() && !!S().monkey.on;
   M.hungry = () => M.owned() && M.bananas() <= 0;
+  M.name = () => (M.owned() && S().monkey.name) || 'Monkey';
+  M.rename = (n) => { if (!M.owned()) return; n = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16); S().monkey.name = n || undefined; G.save(); };
   M.OPTS = [['crops', 'Harvest Crops'], ['replant', 'Replant Crops'], ['trees', 'Harvest Trees'], ['animals', 'Harvest Animals'], ['salvage', 'Collect Salvage']];
 
   // ---- buying ----

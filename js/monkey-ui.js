@@ -33,7 +33,11 @@
     if (M.hungry()) return UI.monkeyHungry();
     const mk = G.state().monkey, opts = Object.assign({}, mk.opts);
     card('work', 430, (c) => {
-      box(c, 'mk-title', [28.9, 15.6, 63, 7.2], 'Hey! What would you like me to work on?');
+      const t = box(c, 'mk-title', [28.9, 14.6, 53, 9.2], `<span>Hey, I'm <span class="mk-name" title="Rename him"></span><button class="mk-pen" title="Rename">✎</button>! What would you like me to work on?</span>`);
+      const nm = $('.mk-name', t);
+      nm.textContent = M.name();
+      const edit = () => { IP.Audio.play('click'); UI.nameDialog('Name Your Monkey', M.name(), 16, 'Monkey', (v) => { M.rename(v); nm.textContent = M.name(); }); };
+      nm.onclick = edit; $('.mk-pen', t).onclick = edit;
       const list = box(c, 'mk-list', [21.1, 26.7, 69.6, 48.7]);
       const rows = {};
       for (const [k, label] of M.OPTS) {
@@ -96,7 +100,7 @@
   UI.describe = function (pick) {
     if (pick && (pick.type === 'monkey' || pick.type === 'monkeyBubble')) {
       const st = M.status();
-      return `<b>Monkey</b> – ${st}<br><small>${banana('mk-ban sm')} ${fmt(M.bananas())} Mystic Bananas · ${pick.type === 'monkeyBubble' ? 'click the bubble to buy more' : st === 'Working' ? 'click to stop him' : 'click to give him jobs'}</small>`;
+      return `<b>${M.name()}</b> – ${st}<br><small>${banana('mk-ban sm')} ${fmt(M.bananas())} Mystic Bananas · ${pick.type === 'monkeyBubble' ? 'click the bubble to buy more' : st === 'Working' ? 'click to stop him' : 'click to give him jobs'}</small>`;
     }
     return prevDescribe.call(this, pick);
   };

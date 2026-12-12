@@ -729,3 +729,8 @@ body .camctl.rowed { grid-template-columns: repeat(2, auto); }
 .mk-btn.dim { filter: grayscale(.5) brightness(.95); }
 #b-monkey.busy img { animation: mkbusy 1s ease-in-out infinite; }
 @keyframes mkbusy { 50% { transform: rotate(-8deg) scale(1.05); } }
+
+.mk-name { color: #c0560f; border-bottom: 2px dashed rgba(192,86,15,.45); cursor: pointer; padding: 0 2px; outline: none; }
+.mk-name[contenteditable="true"] { background: #fff3d6; border-bottom-style: solid; border-radius: 4px; }
+.mk-pen { border: 0; background: none; padding: 0 2px; font-size: .9em; cursor: pointer; color: #8a5a2b; }
+.mk-pen:hover { color: #c0560f; }

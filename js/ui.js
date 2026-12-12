@@ -1023,16 +1023,20 @@
   }
   // rename the island: a text box with the painted save (yes) and cancel (no) buttons
   UI.renameIsland = function () {
+    UI.nameDialog('Name Your Island', G.islandName(), IP.ISLAND_NAME_MAX, 'My Island', (v) => { G.renameIsland(v); $('.islandname').textContent = G.islandName(); });
+  };
+  // a name box with the painted save (yes) and cancel (no) buttons, shared by the island and the monkey
+  UI.nameDialog = function (title, value, max, placeholder, onSave) {
     let root = $('#confirm-root');
     if (!root) { root = el('div', 'confirm-root'); root.id = 'confirm-root'; document.body.appendChild(root); }
     root.innerHTML = '';
     const box = el('div', 'confirmbox');
-    box.innerHTML = `<button class="cx" title="Close">✕</button><h3>Name Your Island</h3><p class="ctext"><input class="b-name isl-name" maxlength="${IP.ISLAND_NAME_MAX}" placeholder="My Island" aria-label="Island name"></p><div class="crow"></div>`;
-    const inp = $('input', box); inp.value = G.islandName();
+    box.innerHTML = `<button class="cx" title="Close">✕</button><h3></h3><p class="ctext"><input class="b-name isl-name" maxlength="${max}" aria-label="Name"></p><div class="crow"></div>`;
+    const inp = $('input', box); inp.value = value; inp.placeholder = placeholder; $('h3', box).textContent = title;
     const close = () => { root.style.display = 'none'; root.innerHTML = ''; };
     const mk = (key, label, cls) => { const b = el('button', 'cbtn ' + cls); b.title = label; const im = uiImg(key); if (im) b.appendChild(im); else b.textContent = label; return b; };
     const yes = mk('yes', 'Save name', 'yes'), no = mk('no', 'Cancel', 'no');
-    yes.onclick = () => { IP.Audio.play('click'); G.renameIsland(inp.value); $('.islandname').textContent = G.islandName(); close(); };
+    yes.onclick = () => { IP.Audio.play('click'); onSave(inp.value); close(); };
     no.onclick = () => { IP.Audio.play('click'); close(); };
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') yes.click(); if (e.key === 'Escape') no.click(); };
     const x = $('.cx', box); const xi = uiImg('x'); if (xi) { x.textContent = ''; x.appendChild(xi); } x.onclick = no.onclick;
