@@ -435,7 +435,7 @@
 
   // ---------------- SHOP (styled after the reference "Island Shop" window) ----------------
   const FLOWERS = new Set(['rose_pot', 'marigolds', 'sunflowers', 'orchids', 'fern', 'bird_paradise', 'daisies', 'anthurium']);
-  const SHOP_TABS = [['animal', 'Animals'], ['seeds', 'Crops'], ['tree', 'Trees'], ['flowers', 'Flowers'], ['decor', 'Decorative'], ['building', 'Buildings'], ['expand', 'Expand']];
+  const SHOP_TABS = [['animal', 'Animals'], ['seeds', 'Crops'], ['tree', 'Trees'], ['flowers', 'Flowers'], ['decor', 'Decorative'], ['building', 'Buildings'], ['boost', 'Boosts']]; // the island upgrade has its own button above the money
   const longDur = (sec) => {
     const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s2 = sec % 60;
     if (sec < 120 && sec >= 60 && sec % 60) return `${sec} seconds`;
@@ -499,7 +499,7 @@
     const root = $('#modal-root');
     root.innerHTML = '';
     const m = el('div', 'modal shopm');
-    m.innerHTML = `<div class="shop-head"><div class="shop-tiki"></div><h2>Island Shop</h2><div class="shop-money"></div></div>
+    m.innerHTML = `<div class="shop-head"><div class="shop-tiki"></div><h2>Island Shop</h2><div class="shop-side"><button class="shop-up" title="Make your island bigger">${IP.ASSET_URLS && IP.ASSET_URLS.ui_upgrade_island ? `<img src="${IP.ASSET_URLS.ui_upgrade_island}" alt="">` : ''}<span>Upgrade Island</span></button><div class="shop-money"></div></div></div>
       <button class="shop-x" title="Close"><svg viewBox="0 0 40 40"><path d="M8 13 L13 8 L20 15 L27 8 L32 13 L25 20 L32 27 L27 32 L20 25 L13 32 L8 27 L15 20 Z" fill="#e8261d" stroke="#7a0e08" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 13 L13 11 L20 18" stroke="#ff8a7a" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
       <div class="shop-tabs"></div><div class="shop-body"></div>
       <button class="shop-arrow left" title="Previous page"><svg viewBox="0 0 50 60"><path d="M44 20 H22 V6 L4 30 L22 54 V40 H44 Z" fill="#fff" stroke="#e07a22" stroke-width="4" stroke-linejoin="round"/></svg></button>
@@ -508,6 +508,7 @@
     $('.shop-tiki', m).appendChild(tikiCanvas());
     { const im = uiImg('x'); if (im) { const b = $('.shop-x', m); b.innerHTML = ''; b.appendChild(im); } }
     $('.shop-x', m).onclick = () => { IP.Audio.play('click'); UI.closeModal(); };
+    $('.shop-up', m).onclick = () => { IP.Audio.play('click'); UI.shopTab = 'expand'; UI.shopPage = 0; UI.renderShop(); };
     $('.shop-arrow.left', m).onclick = () => { IP.Audio.play('click'); UI.shopPage--; UI.renderShop(); };
     $('.shop-arrow.right', m).onclick = () => { IP.Audio.play('click'); UI.shopPage++; UI.renderShop(); };
     root.appendChild(m);
@@ -522,6 +523,7 @@
     const S = G.state(), L = S.lvl;
     $('.shop-money', m).innerHTML = `<div class="sm"><i class="ic-coin"></i>${fmt(S.coins)}</div><div class="sm"><i class="ic-pearl"></i>${fmt(S.pearls)}</div>`;
     const tb = $('.shop-tabs', m); tb.innerHTML = '';
+    $('.shop-up', m).classList.toggle('on', UI.shopTab === 'expand');
     for (const [id, label] of SHOP_TABS) {
       const b = el('button', 'stab' + (id === UI.shopTab ? ' on' : ''), label);
       b.onclick = () => { IP.Audio.play('click'); UI.shopTab = id; UI.shopPage = 0; UI.renderShop(); };
@@ -531,7 +533,7 @@
     const oldNote = $('.shop-head .shop-note', m); if (oldNote) oldNote.remove();
     const tip = $('.shop-tip', m); tip.style.display = 'none';
     const cards = [];
-    const card = (o) => cards.push(o);
+    const card = (o) => (o.first ? cards.unshift(o) : cards.push(o));
     if (UI.shopTab === 'seeds') {
       for (const [id, c] of Object.entries(IP.CROPS)) {
         card({ name: c.name, lvl: c.lvl, img: () => bigIcon('res', id, 74), cost: c.seed, desc: IP.RES[id].desc || '',
@@ -572,6 +574,7 @@
         if (id === 'pot') { lines = [`Pots: ${G.potCount()}/${G.potLimit()}`]; if (G.potCount() >= G.potLimit()) disabled = 'Expand for more pots'; }
         card({ name: it.name, lvl: it.lvl, img: () => bigIcon('item', id, 76), cost: it.d || it.cost, cur: it.d ? 'pearl' : 'coin', desc: it.desc || (it.produce ? `Gives ${IP.RES[it.produce.res].name.toLowerCase()}.` : ''), lines, disabled, onBuy: () => UI.startPlace(id) });
       }
+      if (UI.shopExtra) UI.shopExtra(UI.shopTab, card); // the monkey and his Mystic Bananas (js/monkey-ui.js)
       if (UI.shopTab === 'building') {
         // barn building materials, bought with Ducats; they go straight into the barn's collection
         for (const [m, mat] of Object.entries(IP.MATS)) {

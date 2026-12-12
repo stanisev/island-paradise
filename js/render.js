@@ -676,6 +676,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     const av = IP.SIM.avatar;
     const ap = IP.posToWorld(av.c, av.r, k);
     sprites.push({ kind: 'avatar', x: ap.x, y: ap.y, depth: ap.depth + 0.45 });
+    if (IP.MONKEY && IP.MONKEY.owned()) { const mm = IP.MONKEY.state, mp = IP.posToWorld(mm.c, mm.r, k); sprites.push({ kind: 'monkey', x: mp.x, y: mp.y, depth: mp.depth + 0.46 }); }
     if (G.raid && G.raid.c != null) { const p = IP.tileToWorld(G.raid.c, G.raid.r, k); sprites.push({ kind: 'raid', x: p.x, y: p.y, depth: p.depth + 0.4 }); }
 
     sprites.sort((a, b) => a.depth - b.depth || a.y - b.y);
@@ -737,6 +738,10 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         if (A.findSparkles) { ctx.save(); A.findSparkles(ctx, s.f.kind, t + s.x * 0.01, false); ctx.restore(); }
         A.find(ctx, s.f.kind, t + s.x);
         if (A.findSparkles) { ctx.save(); A.findSparkles(ctx, s.f.kind, t + s.x * 0.01, true); ctx.restore(); }
+      } else if (s.kind === 'monkey') {
+        if (R.hoverMonkey) { ctx.shadowColor = 'rgba(255,255,200,0.9)'; ctx.shadowBlur = 10; }
+        IP.MONKEY.draw(ctx, t);
+        ctx.shadowBlur = 0;
       } else if (s.kind === 'raid') {
         const left = (G.raid.until - Date.now()) / 1000;
         A.pirateRaid(ctx, t, Math.max(0, Math.min(1, left / 2)));
@@ -746,7 +751,8 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       } else if (s.kind === 'ghost') {
         ctx.globalAlpha = 0.72;
         if (!s.ok) { ctx.filter = 'grayscale(0.6) brightness(1.1)'; }
-        if (IP.ITEMS[s.o.id].cat === 'animal') A.animal(ctx, s.o.id, t, 0, false, 1);
+        if (s.o.id === 'monkey') IP.MONKEY.drawGhost(ctx, t);
+        else if (IP.ITEMS[s.o.id].cat === 'animal') A.animal(ctx, s.o.id, t, 0, false, 1);
         else if (s.o._real) { if (R.flipped(s.o._real)) ctx.scale(-1, 1); A.drawItem(ctx, s.o, t, false, { ready: G.isReady(s.o._real), grown: G.treeGrown(s.o._real) }); }
         else A.drawItem(ctx, s.o, t, true, { placing: true }); // a tree being placed shows the young tree it will be
         ctx.filter = 'none';
@@ -907,13 +913,19 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         [w, h] = BOX.animal; w *= 1.3; h *= 1.4; if (d.o.id === 'cow') h = 58; if (d.o.id === 'alpaca') { w = 46; h = 52; }
       }
       else if (d.kind === 'find') { w = 26; h = 22; }
+      else if (d.kind === 'monkey') {
+        const bb = IP.MONKEY.bubbleAt; // the banana bubble over his head opens the shop's Boosts page
+        if (bb && wx >= d.x + bb[0] && wx <= d.x + bb[0] + bb[2] && wy >= d.y + bb[1] && wy <= d.y + bb[1] + bb[3]) return { type: 'monkeyBubble' };
+        w = 30; h = IP.MONKEY.height() + 4;
+      }
       else continue;
       if (wx >= d.x - w / 2 && wx <= d.x + w / 2 && wy >= d.y - h && wy <= d.y + 8) { cand = d; break; }
     }
     if (cand) {
-      if (tileObj && tileObj !== cand.o && cand.kind !== 'animal' && cand.kind !== 'find') {
+      if (tileObj && tileObj !== cand.o && cand.kind !== 'animal' && cand.kind !== 'find' && cand.kind !== 'monkey') {
         if (itemDepth(tileObj, R.cam.rot) >= cand.depth - 0.3) return { type: 'obj', o: tileObj, c: tc, r: tr };
       }
+      if (cand.kind === 'monkey') return { type: 'monkey', c: tc, r: tr };
       if (cand.kind === 'find') return { type: 'find', f: cand.f, c: cand.f.c, r: cand.f.r };
       return { type: 'obj', o: cand.o, c: tc, r: tr };
     }

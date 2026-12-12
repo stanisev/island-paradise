@@ -50,6 +50,19 @@
 
   function rebuildGrid() {
     grid = IP.buildGrid(IP.EXPANSIONS[S.expand].r, S.expand);
+    // finds belong on the beach: when the island grows, the old beach turns to grass, so anything lying there washes back to the sand
+    if (S.finds && S.finds.length) {
+      const taken = new Set(), sand = [];
+      for (const o of S.objs || []) taken.add(key(o.c, o.r));
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (grid[key(c, r)] === 2 && !taken.has(key(c, r))) sand.push([c, r]);
+      S.finds = S.finds.filter((f) => {
+        if (grid[key(f.c, f.r)] === 2) { taken.add(key(f.c, f.r)); return true; }
+        const free = sand.filter(([c, r]) => !S.finds.some((g) => g.c === c && g.r === r));
+        if (!free.length) return false;
+        [f.c, f.r] = free[Math.floor(Math.random() * free.length)];
+        return true;
+      });
+    }
     G.emit('grid');
   }
 

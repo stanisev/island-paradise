@@ -108,6 +108,10 @@ window.IP = window.IP || {};
     fern: { name: 'Tropical Fern', cat: 'decor', cost: 50, lvl: 1, zone: 'land', desc: 'Lush green fronds.' },
     bird_paradise: { name: 'Bird of Paradise', cat: 'decor', cost: 120, lvl: 3, zone: 'grass', desc: 'Orange flower shaped like a bird.' },
     wood_fence: { name: 'Wooden Fence', cat: 'decor', cost: 25, lvl: 1, zone: 'land', walk: true, pen: true, desc: 'Pen your animals in: they can\'t get past it. Pieces join up on their own, corners too.' },
+    monkey: { name: 'Monkey', cat: 'helper', noshop: true, cost: 5000, xp: 50, lvl: 1, zone: 'land', desc: 'A friendly monkey who loves to lend a hand! Feed him Mystic Bananas and he harvests for you. You can only have one.' },
+    hedge_green: { name: 'Green Hedge', cat: 'decor', cost: 40, lvl: 1, zone: 'land', walk: true, pen: true, desc: 'A neat leafy hedge. Animals stay behind it; pieces line up into rows.' },
+    hedge_autumn: { name: 'Autumn Hedge', cat: 'decor', cost: 60, lvl: 1, zone: 'land', walk: true, pen: true, desc: 'Leaves gone gold and orange. Pens animals in like a fence.' },
+    hedge_flower: { name: 'Flowering Hedge', cat: 'decor', cost: 80, lvl: 1, zone: 'land', walk: true, pen: true, desc: 'Dotted with little yellow blossoms. Pens animals in like a fence.' },
     stone_path: { name: 'Stone Path', cat: 'decor', noshop: true, cost: 5, lvl: 1, zone: 'land', walk: true, flat: true, desc: 'Stepping stones.' },
     umbrella: { name: 'Beach Umbrella', cat: 'decor', cost: 180, lvl: 1, zone: 'land', desc: 'Shade on a sunny day.' },
     beach_chair: { name: 'Sun Lounger', cat: 'decor', cost: 200, lvl: 1, zone: 'land', desc: 'Striped deck chair. Kick back and relax.' },
@@ -226,4 +230,7 @@ window.IP = window.IP || {};
     { text: 'Expand your island', ev: 'expand', n: 1, coins: 120, xp: 30, hint: 'Shop → Expand.' },
     { text: 'Rest an animal in the barn', ev: 'barn_in', n: 1, coins: 150, xp: 30, hint: 'Click the barn and press Move in, or pick an animal up with the Move tool and press the Barn button.' },
   ];
+  // Mystic Bananas for the monkey: [how many, Ducats]; one banana per job he does
+  IP.BANANA_PACKS = [[100, 3], [1000, 20], [5000, 85], [15000, 230], [40000, 480]];
+  IP.MONKEY_GIFT = 25; // a first bunch that comes with him
 })(window.IP);

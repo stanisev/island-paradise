@@ -10,7 +10,7 @@
     UI.playIntro(Promise.race([Promise.all(pics), new Promise((r) => setTimeout(r, 6000))]));
     G.init();
     canvas = document.getElementById('game');
-    SIM.init();
+    SIM.init(); IP.MONKEY.init();
     R.init(canvas);
     UI.init();
     UI.welcome(G.isNew, G.offlineSeconds || 0);
@@ -21,22 +21,34 @@
     window.addEventListener('beforeunload', () => G.save());
     G.on('reset', () => {
       const av = SIM.avatar; av.path = []; av.action = null; av.acting = false;
-      SIM.init();
+      SIM.init(); IP.MONKEY.init();
       UI.setTool('hand'); UI.closeModal && UI.closeModal();
       R.centerOn(av.c, av.r);
       G.emit('hud'); G.emit('inv'); G.emit('queue'); UI.renderGoal && UI.renderGoal();
       UI.welcome(true, 0);
     });
     let last = performance.now(), tipT = 0;
+    // frame counter, toggled with Shift+6 and remembered between visits
+    const fpsEl = document.createElement('div');
+    fpsEl.id = 'fps';
+    fpsEl.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9000;padding:3px 8px;border-radius:8px;background:rgba(40,24,10,0.72);color:#fff6c2;font:bold 13px Treatmill, sans-serif;pointer-events:none;display:none';
+    document.body.appendChild(fpsEl);
+    let fpsOn = false, fpsN = 0, fpsT = performance.now();
+    try { fpsOn = localStorage.getItem('ip_fps') === '1'; } catch (e) {}
+    fpsEl.style.display = fpsOn ? 'block' : 'none';
+    IP.toggleFps = () => { fpsOn = !fpsOn; fpsEl.style.display = fpsOn ? 'block' : 'none'; fpsN = 0; fpsT = performance.now(); try { localStorage.setItem('ip_fps', fpsOn ? '1' : '0'); } catch (e) {} };
     const loop = (t) => {
       const dt = Math.min(0.1, (t - last) / 1000); last = t;
       G.tick();
       SIM.update(dt);
+      IP.MONKEY.update(dt);
       R.frame(t);
       placeFlipBtn();
       placeSeedBag();
       placeShovel();
+      placeToolCursor();
       if (t - tipT > 250) { tipT = t; refreshTooltip(); }
+      if (fpsOn) { fpsN++; if (t - fpsT >= 500) { fpsEl.textContent = Math.round(fpsN * 1000 / (t - fpsT)) + ' FPS'; fpsN = 0; fpsT = t; } }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -59,7 +71,16 @@
     b.style.left = Math.round(sx + 16 * Math.max(0.8, R.cam.zoom)) + 'px';
     b.style.top = Math.round(sy - 6) + 'px';
   }
-  function setFlipTarget(o) { flipTarget = o && IP.ITEMS[o.id].cat !== 'animal' ? o : null; }
+  function setFlipTarget(o, sx, sy) {
+    // on the way from a thing to its flip button the mouse may cross a neighbour: keep the current one while the mouse
+    // is in the strip between the thing and its button, so the button doesn't jump away from under the cursor
+    const b = flipBtn();
+    if (flipTarget && o !== flipTarget && b && b.style.display !== 'none' && sx != null) {
+      const r = b.getBoundingClientRect(), x0 = parseFloat(b.style.left) - 16 * Math.max(0.8, R.cam.zoom) - 14;
+      if (sx >= x0 && sx <= r.right + 10 && Math.abs(sy - (r.top + r.bottom) / 2) <= 14) return; // a narrow band at the button's height: hovering a neighbour's body above it still picks the neighbour
+    }
+    flipTarget = o && IP.ITEMS[o.id].cat !== 'animal' ? o : null;
+  }
 
   // the seed bag and shovel follow the island's zoom (full size at the starting zoom), within limits so they stay usable
   const cursorScale = () => Math.max(0.4, Math.min(1.5, R.cam.zoom / 1.25));
@@ -101,6 +122,19 @@
     const show = UI.tool === 'plow' && lastMouse && !UI.modal && !(drag && drag.moved);
     shovelEl.style.display = show ? 'block' : 'none';
     if (show) { const k = cursorScale(); shovelEl.style.transform = `translate(${Math.round(lastMouse.x + 6 * k)}px, ${Math.round(lastMouse.y - 30 * k)}px) scale(${k.toFixed(3)})`; }
+  }
+
+  // the Move and Sell tools show their painted icon next to the mouse, like the shovel
+  let toolCurEl = null;
+  function placeToolCursor() {
+    const U = IP.ASSET_URLS || {}, id = UI.tool === 'move' ? 'tool_move' : UI.tool === 'remove' ? 'tool_remove' : null;
+    if (!toolCurEl) { toolCurEl = document.createElement('img'); toolCurEl.id = 'toolcur'; toolCurEl.alt = ''; document.body.appendChild(toolCurEl); }
+    const show = id && U[id] && lastMouse && !UI.modal && !(drag && drag.moved) && !R.moving;
+    toolCurEl.style.display = show ? 'block' : 'none';
+    if (!show) return;
+    if (toolCurEl.dataset.id !== id) { toolCurEl.src = U[id]; toolCurEl.dataset.id = id; }
+    const k = Math.max(0.7, Math.min(1.2, cursorScale()));
+    toolCurEl.style.transform = `translate(${Math.round(lastMouse.x + 12)}px, ${Math.round(lastMouse.y + 12)}px) scale(${k.toFixed(3)})`;
   }
 
   // ---------------- input ----------------
@@ -168,6 +202,7 @@
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT') return;
       IP.Audio.unlock();
+      if (e.shiftKey && e.code === 'Digit6' && !e.repeat) { IP.toggleFps && IP.toggleFps(); e.preventDefault(); return; }
       const k = e.key.toLowerCase();
       if (k === 'escape') { if (UI.modal) UI.closeModal(); else cancelTool(); document.getElementById('popover').style.display = 'none'; return; }
       if (UI.modal) return;
@@ -201,7 +236,7 @@
     const [c, r] = R.tileAt(sx, sy);
     R.hover = { c, r };
     R.hoverTileHi = null;
-    R.hoverObj = null;
+    R.hoverObj = null; R.hoverMonkey = false;
     const tool = UI.tool;
     if (tool === 'place' && UI.placeId) {
       R.ghost = { id: UI.placeId, c, r, ok: G.canPlace(UI.placeId, c, r) };
@@ -214,10 +249,11 @@
     } else {
       R.ghost = null;
       const p = R.pick(sx, sy);
+      R.hoverMonkey = p.type === 'monkey' || p.type === 'monkeyBubble';
       if (p.type === 'obj') R.hoverObj = p.o;
       if (tool === 'plant') { const o = p.type === 'obj' ? p.o : null; R.hoverTileHi = o && o.id === 'plot' && o.state === 'plowed' && !o.crop && !o.pendingCrop ? 'ok' : null; }
       const farm = p.type === 'obj' && IP.ITEMS[p.o.id].cat === 'farm';
-      if (tool === 'move') setFlipTarget(p.type === 'obj' && !farm ? p.o : null);
+      if (tool === 'move') setFlipTarget(p.type === 'obj' && !farm ? p.o : null, sx, sy);
       if ((tool === 'remove' || tool === 'move') && p.type === 'obj') R.hoverTileHi = (tool === 'remove' && p.o.id === 'barn') || (tool === 'move' && farm) ? 'bad' : 'ok';
     }
   }
@@ -237,6 +273,7 @@
     if (tool === 'place') {
       const id = UI.placeId; if (!id) return;
       if (!G.canPlace(id, c, r)) { IP.Audio.play('error'); return; }
+      if (id === 'monkey') { if (!G.passable(c, r)) { IP.Audio.play('error'); return; } UI.setTool('hand'); IP.MONKEY.buy(c, r); updateHover(sx, sy); return; }
       const o = G.buy(id, c, r);
       if (o) {
         const it = IP.ITEMS[id];
@@ -281,7 +318,9 @@
       return;
     }
     const p = R.pick(sx, sy);
-    if (p.type === 'find') { G.requestFind(p.f); IP.Audio.play('tick'); return; }
+    if (p.type === 'monkeyBubble') { IP.Audio.play('click'); UI.openShop('boost'); return; }
+    if (p.type === 'monkey') { IP.Audio.play('click'); UI.openMonkey(); return; }
+    if (p.type === 'find') { if (IP.MONKEY.claimsFind(p.f.id)) return; G.requestFind(p.f); IP.Audio.play('tick'); return; }
     if (p.type === 'obj') { handleObj(p.o, sx, sy); return; }
     // empty tile
     if (tool === 'plant') return;

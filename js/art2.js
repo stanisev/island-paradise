@@ -1079,6 +1079,38 @@
   };
 })(window.IP);
 
+// ================= HEDGES: the person's painted hedges (References/hedges.png → img/deco_hedge_*.webp) =================
+// Like the wooden fence: each piece lies along one grid direction (the Move tool's flip turns it), pens animals in,
+// and the islander steps over. A piece is a little longer than a tile, so pieces in a row grow into one hedge.
+(function (IP) {
+  const A = IP.ART, U = IP.ASSET_URLS || {};
+  const HEDGES = { hedge_green: [71.3, 75], hedge_autumn: [70.2, 72], hedge_flower: [72.8, 74] }; // the base's centre in each picture
+  const K = 0.42;
+  for (const [id, [bx, by]] of Object.entries(HEDGES)) {
+    const u = U['deco_' + id]; if (!u) continue;
+    const im = new Image(); im.src = u;
+    const drawn = A.decor.bamboo_fence;
+    A.decor[id] = (ctx, t, dir) => {
+      if (!im.complete || !im.naturalWidth) return drawn && drawn(ctx, t);
+      ctx.save();
+      if (dir < 0) ctx.scale(-1, 1); // the painting runs up-right; the other grid direction is its mirror
+      ctx.transform(1, -0.07, 0, 1, 0, 0); // bend the painting's slope to the tile edge's
+      ctx.drawImage(im, -bx * K, -by * K, im.naturalWidth * K, im.naturalHeight * K);
+      ctx.restore();
+    };
+  }
+  const prev = A.drawItem;
+  A.drawItem = function (ctx, o, t, preview, extra) {
+    if (!HEDGES[o.id] || !A.decor[o.id] || !IP.R) return prev.call(this, ctx, o, t, preview, extra);
+    if (preview) return A.decor[o.id](ctx, t, 1);
+    // which way the piece runs on screen: towards the next tile along its axis
+    const R = IP.R, rot = R.cam.rot, real = o._real || o, fl = R.flipped(real) ? -1 : 1;
+    const p0 = IP.posToWorld(o.c, o.r, rot), p1 = real.flip ? IP.posToWorld(o.c + 1, o.r, rot) : IP.posToWorld(o.c, o.r + 1, rot);
+    const vx = (p1.x - p0.x) * fl, vy = p1.y - p0.y;
+    A.decor[o.id](ctx, t, vx * vy > 0 ? -1 : 1);
+  };
+})(window.IP);
+
 // ================= WOODEN FENCE: the person's painted fence (img/wood_fence.webp) =================
 // One piece runs along a tile edge direction through the tile's centre, so pieces in a row share their end posts.
 // The Move tool's flip turns it to the other direction. Animals can't cross it; the islander steps over.
@@ -1137,7 +1169,7 @@
     mango_tree: { pic: 'tree_mango', K: 0.5, ks: [0.6], sh: 24, feet: [[59, 140.6], [63.9, 168], [63.1, 167.1]], icon: ['mango', 'icon_mango'] },
     papaya_tree: { pic: 'tree_papaya', K: 0.52, ks: [0.6], sh: 20, feet: [[45.8, 96.7], [86, 142.5], [86.2, 144]], icon: ['papaya', 'icon_papaya'] },
     cocoa_tree: { pic: 'tree_cocoa', K: 0.46, ks: [1.15], sh: 24, feet: [[40.4, 70.5], [76.4, 197.4], [72.2, 191.2]], icon: ['cocoa', 'icon_cocoa'] },
-    sugarcane_grove: { pic: 'tree_sugarcane', K: 0.6, sh: 20, feet: [[28.5, 58.5], [39.4, 88.1], [63.3, 134.4]], icon: ['sugarcane', 'icon_sugarcane'] },
+    sugarcane_grove: { pic: 'tree_sugarcane', K: 0.6, sh: 20, feet: [[29.8, 58.7], [40, 89.7], [62.8, 135.1]], icon: ['sugarcane', 'icon_sugarcane'] },
   };
   for (const T of Object.values(TREES)) T.st = T.feet.map(([bx, by], i) => ({ im: load(U[T.pic + '_' + (i + 1)]), bx, by, k: (T.ks && T.ks[i]) || 1 })); // ks: optional per-stage size
   const prevItem = A.drawItem;
