@@ -79,13 +79,13 @@ window.IP = window.IP || {};
 
     palm: { name: 'Coconut Palm', cat: 'tree', cost: 60, lvl: 1, zone: 'land', produce: { res: 'coconut', n: 2, time: 3 * MIN, xp: 6 }, desc: 'Drops fresh coconuts.' },
     banana_tree: { name: 'Banana Tree', cat: 'tree', cost: 90, lvl: 2, zone: 'land', produce: { res: 'banana', n: 3, time: 4 * MIN, xp: 7 }, desc: 'Big leaves, sweet bunches.' },
-    orange_tree: { name: 'Orange Tree', cat: 'tree', cost: 120, lvl: 3, zone: 'grass', produce: { res: 'orange', n: 3, time: 5 * MIN, xp: 8 }, desc: 'Juicy island oranges.' },
-    lemon_tree: { name: 'Lemon Tree', cat: 'tree', cost: 130, lvl: 4, zone: 'grass', produce: { res: 'lemon', n: 3, time: 6 * MIN, xp: 9 }, desc: 'Bright and zesty.' },
-    apple_tree: { name: 'Apple Tree', cat: 'tree', cost: 150, lvl: 5, zone: 'grass', produce: { res: 'apple', n: 3, time: 7 * MIN, xp: 10 }, desc: 'Shiny red apples.' },
+    orange_tree: { name: 'Orange Tree', cat: 'tree', cost: 120, lvl: 3, zone: 'land', produce: { res: 'orange', n: 3, time: 5 * MIN, xp: 8 }, desc: 'Juicy island oranges.' },
+    lemon_tree: { name: 'Lemon Tree', cat: 'tree', cost: 130, lvl: 4, zone: 'land', produce: { res: 'lemon', n: 3, time: 6 * MIN, xp: 9 }, desc: 'Bright and zesty.' },
+    apple_tree: { name: 'Apple Tree', cat: 'tree', cost: 150, lvl: 5, zone: 'land', produce: { res: 'apple', n: 3, time: 7 * MIN, xp: 10 }, desc: 'Shiny red apples.' },
     mango_tree: { name: 'Mango Tree', cat: 'tree', cost: 200, lvl: 6, zone: 'land', produce: { res: 'mango', n: 3, time: 9 * MIN, xp: 12 }, desc: 'Golden tropical mangoes.' },
     papaya_tree: { name: 'Papaya Tree', cat: 'tree', cost: 260, lvl: 8, zone: 'land', produce: { res: 'papaya', n: 3, time: 12 * MIN, xp: 15 }, desc: 'Fruit hangs right off the trunk.' },
-    cocoa_tree: { name: 'Cocoa Tree', cat: 'tree', cost: 320, lvl: 9, zone: 'grass', produce: { res: 'cocoa', n: 2, time: 15 * MIN, xp: 18 }, desc: 'Pods for chocolate.' },
-    sugarcane_grove: { name: 'Sugarcane', cat: 'tree', cost: 240, lvl: 7, zone: 'grass', produce: { res: 'sugarcane', n: 3, time: 10 * MIN, xp: 13 }, desc: 'Tall sweet canes for cakes, pies and lemonade.' },
+    cocoa_tree: { name: 'Cocoa Tree', cat: 'tree', cost: 320, lvl: 9, zone: 'land', produce: { res: 'cocoa', n: 2, time: 15 * MIN, xp: 18 }, desc: 'Pods for chocolate.' },
+    sugarcane_grove: { name: 'Sugarcane', cat: 'tree', cost: 240, lvl: 7, zone: 'land', produce: { res: 'sugarcane', n: 3, time: 10 * MIN, xp: 13 }, desc: 'Tall sweet canes for cakes, pies and lemonade.' },
 
     chicken: { name: 'Chicken', cat: 'animal', cost: 80, lvl: 1, zone: 'grass', walk: true, produce: { res: 'egg', n: 1, time: 2 * MIN, xp: 5 }, desc: 'Lays an egg every couple of minutes.' },
     duck: { name: 'Duck', cat: 'animal', cost: 100, lvl: 2, zone: 'shore', walk: true, produce: { res: 'duck_feather', n: 2, time: 4 * MIN, xp: 6 }, desc: 'Paddles in the shallows by the beach.' },
@@ -180,7 +180,10 @@ window.IP = window.IP || {};
     { name: 'Big Red Barn', need: 14 },
   ];
   IP.BARN_BONUS = 2; // extra animal slots per barn level
-  IP.baseAnimalLimit = (lvl) => 3 + lvl; // normal animal limit for a player level
+  // the person's table: 10 animals at levels 1-4, then +2 every 5 levels up to 22 from level 30 on
+  IP.baseAnimalLimit = (lvl) => (lvl < 5 ? 10 : Math.min(22, 12 + 2 * Math.floor((lvl - 5) / 5)));
+  // the barn's +2 per level counts from player level 5 (the table's 'cannot purchase barn yet' below that), so the top is 22 + 10 = 32
+  IP.barnAnimalBonus = (lvl, barnLvl) => (lvl < 5 ? 0 : IP.BARN_BONUS * barnLvl);
   IP.MATS = {
     nails: { name: 'Nails', ducats: 15 },
     leaf: { name: 'Giant Leaves', ducats: 15 },

@@ -704,13 +704,14 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       if (s.kind === 'obj') {
         const o = s.o, it = IP.ITEMS[o.id];
         const ready = G.isReady(o);
+        const treeGlow = it.cat === 'tree' && it.produce && ready && !G.queuedFor(o.uid);
         if (hovered) { ctx.shadowColor = 'rgba(255,255,200,0.9)'; ctx.shadowBlur = 12; }
         if (R.flipped(o)) ctx.scale(-1, 1);
         if (o.id === 'pot') A.pot(ctx, o.cook ? (ready ? 'ready' : 'cooking') : 'idle', t);
         else A.drawItem(ctx, o, t, false, { ready, grown: G.treeGrown(o) });
         ctx.shadowBlur = 0;
         if (o.id === 'pot' && ready) bubbles.push({ x: s.x, y: s.y - 48, icon: o.cook.rid, t });
-        if (it.cat === 'tree' && it.produce && ready && !G.queuedFor(o.uid)) bubbles.push({ x: s.x, y: s.y - (o.id === 'palm' ? 108 : 92), icon: it.produce.res, t, small: true });
+        if (treeGlow) { if (R.flipped(o)) ctx.scale(-1, 1); readyStars(ctx, t, seedOf(o.uid), 34, o.id === 'palm' ? 100 : 84); }
       } else if (s.kind === 'crop') {
         const st = G.cropStatus(s.o);
         if (st) A.crop(ctx, s.o.crop.id, st.stage, t);
@@ -722,6 +723,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         }
       } else if (s.kind === 'animal') {
         const o = s.o;
+        const animGlow = G.isReady(o) && !G.queuedFor(o.uid);
         if (hovered) { ctx.shadowColor = 'rgba(255,255,200,0.9)'; ctx.shadowBlur = 10; }
         const stg = G.animalStage(o);
         A.animalStage = stg; // animals painted in stages (the llama) draw the matching picture
@@ -730,7 +732,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         if (stg === 'baby' && !(A.STAGED && A.STAGED[o.id])) ctx.restore();
         A.animalStage = null;
         ctx.shadowBlur = 0;
-        if (G.isReady(o) && !G.queuedFor(o.uid)) bubbles.push({ x: s.x, y: s.y - (o.id === 'alpaca' || o.id === 'goat' ? 52 : o.id === 'cow' ? 52 : o.id === 'parrot' ? 40 : o.id === 'sheep' || o.id === 'black_sheep' || o.id === 'duck' ? 44 : o.id === 'pig' ? 38 : 30), icon: IP.ITEMS[o.id].produce.res, t });
+        if (animGlow) { const h = o.id === 'alpaca' || o.id === 'goat' || o.id === 'cow' ? 46 : o.id === 'parrot' ? 36 : o.id === 'sheep' || o.id === 'black_sheep' ? 38 : o.id === 'pig' ? 32 : o.id === 'duck' ? 26 : 26; readyStars(ctx, t, seedOf(o.uid), Math.max(16, h * 0.55), h); }
       } else if (s.kind === 'find') {
         if (A.findSparkles) { ctx.save(); A.findSparkles(ctx, s.f.kind, t + s.x * 0.01, false); ctx.restore(); }
         A.find(ctx, s.f.kind, t + s.x);
@@ -858,6 +860,20 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       ctx.restore();
     }
   };
+
+  // ready to collect: stars twinkling over the tree or animal, like the ripe crops (seed is fixed per thing, so walking doesn't change them); w = half width, h = height above the ground point
+  function readyStars(c, t, seed, w, h) {
+    c.save(); c.shadowBlur = 0;
+    for (let i = 0; i < 4; i++) {
+      const ph = (t * 0.9 + i / 4 + seed * 0.013) % 1, cyc = Math.floor(t * 0.9 + i / 4 + seed * 0.013);
+      const r1 = Math.sin((cyc + 1) * 12.9898 + i * 78.233 + seed) * 43758.5453, r2 = Math.sin((cyc + 1) * 39.346 + i * 11.135 + seed) * 24634.6345;
+      const x = ((r1 - Math.floor(r1)) * 2 - 1) * w, y = -h * (0.25 + 0.75 * (r2 - Math.floor(r2))) - ph * 6;
+      const a = Math.sin(ph * Math.PI);
+      c.fillStyle = `rgba(255,248,200,${a})`; star4(c, x, y, 2.6 * a + 0.4);
+      c.fillStyle = `rgba(255,255,255,${a})`; star4(c, x, y, 1.2 * a);
+    }
+    c.restore();
+  }
 
   function star4(c, x, y, s) {
     c.beginPath(); c.moveTo(x, y - s * 2); c.lineTo(x + s * 0.5, y - s * 0.5); c.lineTo(x + s * 2, y); c.lineTo(x + s * 0.5, y + s * 0.5);

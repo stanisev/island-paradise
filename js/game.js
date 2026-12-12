@@ -90,14 +90,14 @@
     if (!IP.inGrid(c, r)) return false;
     if (G.tile(c, r) < 2) return false;
     const o = G.objAt(c, r);
-    if (o && !IP.ITEMS[o.id].walk) return false;
+    if (o && !IP.ITEMS[o.id].walk && IP.ITEMS[o.id].cat !== 'tree') return false; // the islander walks between trunks, so back rows of trees stay in reach
     return true;
   };
 
   // ---------------- economy ----------------
   // animals out on the island count toward the limit; animals kept inside the barn don't
   G.animalCount = () => S.objs.filter((o) => IP.ITEMS[o.id].cat === 'animal').length;
-  G.barnCap = () => IP.baseAnimalLimit(S.lvl) + IP.BARN_BONUS * S.barnLvl;
+  G.barnCap = () => IP.baseAnimalLimit(S.lvl) + IP.barnAnimalBonus(S.lvl, S.barnLvl);
   G.hasPot = () => S.objs.some((o) => o.id === 'pot');
   // how many cooking pots this island size allows
   G.potLimit = () => (IP.EXPANSIONS[S.expand] && IP.EXPANSIONS[S.expand].pots) || 1;

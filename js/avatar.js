@@ -11,26 +11,25 @@
   const L = IP.LOOK = {};
   L.SKINS = ['#ffe8bd', '#f3e0d2', '#efc9a2', '#e8c2a0', '#e0ad72', '#c49a80', '#bf956a', '#c58a4c', '#94603e', '#7d4f30'];
   L.HAIR_COLS = ['#f4f1ea', '#f1e39a', '#e9a24c', '#7cc0ea', '#a9a49c', '#d2521f', '#6e4424', '#9d2a9c', '#2f7a2c', '#2a1d16'];
+  // hair styles: the person's paintings (References/avatar-1.png), img = which painted piece
   L.HAIR = [
-    { id: 'spiky', name: 'Spiky', g: 'm', cost: 0 },
-    { id: 'crop', name: 'Short Crop', g: 'm', cost: 0 },
-    { id: 'sweep', name: 'Swept Fringe', g: 'm', cost: 0 },
-    { id: 'messy', name: 'Beach Mop', g: 'm', cost: 400 },
-    { id: 'mohawk', name: 'Mohawk', g: 'm', cost: 900 },
-    { id: 'dreads', name: 'Island Locks', g: 'm', cost: 1500 },
-    { id: 'bun', name: 'Top Bun', g: 'f', cost: 0 },
-    { id: 'long', name: 'Long & Straight', g: 'f', cost: 0 },
-    { id: 'bob', name: 'Bob', g: 'f', cost: 0 },
-    { id: 'pony', name: 'Ponytail', g: 'f', cost: 400 },
-    { id: 'pigtails', name: 'Pigtails', g: 'f', cost: 900 },
-    { id: 'wavy', name: 'Wavy', g: 'f', cost: 1500 },
+    { id: 'spiky', name: 'Spiky', g: 'm', cost: 0, img: 'av_hair_m2' },
+    { id: 'shaggy', name: 'Shaggy Fringe', g: 'm', cost: 0, img: 'av_hair_m1' },
+    { id: 'sweep', name: 'Swept Fringe', g: 'm', cost: 0, img: 'av_hair_m3' },
+    { id: 'topknot', name: 'Top Knot', g: 'm', cost: 900, img: 'av_hair_m4' },
+    { id: 'curls', name: 'Curls', g: 'm', cost: 1500, img: 'av_hair_m5' },
+    { id: 'long', name: 'Long & Straight', g: 'f', cost: 0, img: 'av_hair_f1' },
+    { id: 'bob', name: 'Bob', g: 'f', cost: 0, img: 'av_hair_f3' },
+    { id: 'bun', name: 'Top Bun', g: 'f', cost: 0, img: 'av_hair_f4' },
+    { id: 'pigtails', name: 'Pigtails', g: 'f', cost: 900, img: 'av_hair_f2' },
+    { id: 'wavy', name: 'Wavy', g: 'f', cost: 1500, img: 'av_hair_f5' },
   ];
   L.EYES = [
-    { id: 'round', name: 'Bright', cost: 0 },
-    { id: 'lashes', name: 'Lashes', cost: 0 },
-    { id: 'happy', name: 'Happy', cost: 300 },
-    { id: 'sleepy', name: 'Sleepy', cost: 600 },
+    { id: 'round', name: 'Bright', cost: 0, img: 'av_eyes_1' },
+    { id: 'lashes', name: 'Lashes', cost: 0, img: 'av_eyes_2' },
   ];
+  // eye colours: the irises are recoloured; the first is the painting's own brown
+  L.EYE_COLS = ['#7a4a2a', '#3a2418', '#3f7fc4', '#2f9a8a', '#4d9a3a', '#a07a30', '#7a8a96', '#8a4ab0'];
   L.NOSES = [
     { id: 'hook', name: 'Little Hook', cost: 0 },
     { id: 'button', name: 'Button', cost: 0 },
@@ -38,10 +37,14 @@
     { id: 'pointy', name: 'Pointy', cost: 500 },
   ];
   L.MOUTHS = [
-    { id: 'smile', name: 'Smile', cost: 0 },
-    { id: 'lips', name: 'Red Lips', g: 'f', cost: 1000 },
-    { id: 'gap', name: 'Gap Grin', cost: 1500 },
-    { id: 'fangs', name: 'Fangs', d: 250 },
+    { id: 'smile', name: 'Smile', cost: 0, img: 'av_mouth_1' },
+    { id: 'gentle', name: 'Gentle', cost: 0, img: 'av_mouth_5' },
+    { id: 'grin', name: 'Wide Smile', cost: 0, img: 'av_mouth_2' },
+    { id: 'smirk', name: 'Smirk', cost: 300, img: 'av_mouth_4' },
+    { id: 'oh', name: 'Oh!', cost: 400, img: 'av_mouth_3' },
+    { id: 'frown', name: 'Grumpy', cost: 400, img: 'av_mouth_6' },
+    { id: 'happy', name: 'Happy', cost: 800, img: 'av_mouth_7' },
+    { id: 'laugh', name: 'Big Laugh', cost: 1500, img: 'av_mouth_8' },
   ];
   L.ACCS = [
     { id: 'none', name: 'Nothing', cost: 0 },
@@ -55,77 +58,82 @@
     { id: 'bolts', name: 'Neck Bolts', d: 125 },
   ];
   // shirts: kind sets the cut; c body colour, c2 second colour; sl sleeve length (0, 5 short, 11 long)
-  L.SHIRTS = [
-    { id: 'cream', name: 'Castaway Tunic', cost: 0, kind: 'laced', c: '#f4ecc8', sl: 5 },
-    { id: 'blue', name: 'Sky Tee', cost: 0, kind: 'tee', c: '#93c3ea', sl: 5 },
-    { id: 'rust', name: 'Rust Tee', g: 'm', cost: 0, kind: 'tee', c: '#cf5a26', sl: 5 },
-    { id: 'rust_halter', name: 'Rust Halter', g: 'f', cost: 0, kind: 'halter', c: '#c4521f' },
-    { id: 'olive', name: 'Olive Tunic', cost: 150, kind: 'laced', c: '#97a35a', sl: 5 },
-    { id: 'lilac', name: 'Lilac Tee', cost: 225, kind: 'tee', c: '#cf9ad8', sl: 5 },
-    { id: 'hawaii_blue', name: 'Blue Hibiscus Shirt', cost: 250, kind: 'open', c: '#6db4ea', c2: '#ffffff', sl: 5 },
-    { id: 'black', name: 'Black Tee', g: 'm', cost: 550, kind: 'tee', c: '#2a2a2e', sl: 5 },
-    { id: 'black_halter', name: 'Black Halter', g: 'f', cost: 550, kind: 'halter', c: '#2a2a2e' },
-    { id: 'apron', name: 'Cook\'s Apron', cost: 550, kind: 'apron', c: '#93b8ea', c2: '#ffffff', sl: 5 },
-    { id: 'lime', name: 'Lime Two-Tone', cost: 750, kind: 'twotone', c: '#ffe94a', c2: '#3c9a2a', sl: 5 },
-    { id: 'button', name: 'White Shirt', g: 'm', cost: 750, kind: 'button', c: '#f6f6f2', sl: 11 },
-    { id: 'dress', name: 'Little Black Dress', g: 'f', cost: 750, kind: 'dress', c: '#2a2a32' },
-    { id: 'hawaii_green', name: 'Palm Print Shirt', cost: 850, kind: 'open', c: '#3fae5a', c2: '#d8f5c4', sl: 5 },
-    { id: 'jacket', name: 'Party Jacket', cost: 1000, kind: 'jacket', c: '#2f9a34', c2: '#f07a22', sl: 11 },
-    { id: 'sport', name: 'Sailor Jersey', cost: 1000, kind: 'sport', c: '#eef6f2', c2: '#e2312c', sl: 5 },
-    { id: 'sunset', name: 'Sunset Tee', cost: 1000, kind: 'band', c: '#f0813a', c2: '#3f7a32', sl: 5 },
-    { id: 'jersey', name: 'Jungle Jersey', cost: 1000, kind: 'jersey', c: '#2f6a28', c2: '#e2c23a', sl: 5 },
+  L.SHIRTS = [ // the person's paintings (References/shirts-1.png)
+    { id: 'cream', name: 'Castaway Tunic', g: 'm', cost: 0, img: 'av_shirt_m1' },
+    { id: 'blue', name: 'Sky Tee', g: 'm', cost: 0, img: 'av_shirt_m2' },
+    { id: 'rust', name: 'Rust Tee', g: 'm', cost: 0, img: 'av_shirt_m3' },
+    { id: 'olive', name: 'Olive Tee', g: 'm', cost: 300, img: 'av_shirt_m4' },
+    { id: 'lilac', name: 'Lilac Tee', g: 'm', cost: 300, img: 'av_shirt_m5' },
+    { id: 'black', name: 'Black Tee', g: 'm', cost: 500, img: 'av_shirt_m7' },
+    { id: 'tank', name: 'Beach Tank', g: 'm', cost: 600, img: 'av_shirt_m8' },
+    { id: 'sunny', name: 'Sunny Tee', g: 'm', cost: 900, img: 'av_shirt_m9' },
+    { id: 'hawaii', name: 'Blue Aloha', g: 'm', cost: 1500, img: 'av_shirt_m6' },
+    { id: 'hawaii_green', name: 'Green Aloha', g: 'm', d: 100, img: 'av_shirt_m10' },
+    { id: 'blouse', name: 'Peasant Blouse', g: 'f', cost: 0, img: 'av_shirt_f1' },
+    { id: 'blue_v', name: 'Sky V-Neck', g: 'f', cost: 0, img: 'av_shirt_f2' },
+    { id: 'rust_halter', name: 'Rust Halter', g: 'f', cost: 0, img: 'av_shirt_f3' },
+    { id: 'olive_v', name: 'Olive V-Neck', g: 'f', cost: 300, img: 'av_shirt_f4' },
+    { id: 'lilac_v', name: 'Lilac V-Neck', g: 'f', cost: 300, img: 'av_shirt_f5' },
+    { id: 'black_halter', name: 'Black Halter', g: 'f', cost: 500, img: 'av_shirt_f7' },
+    { id: 'frills', name: 'Frilly Top', g: 'f', cost: 600, img: 'av_shirt_f8' },
+    { id: 'sunny_dress', name: 'Sunny Dress', g: 'f', cost: 900, img: 'av_shirt_f9' },
+    { id: 'hawaii_f', name: 'Blue Aloha', g: 'f', cost: 1500, img: 'av_shirt_f6' },
+    { id: 'black_dress', name: 'Little Black Dress', g: 'f', d: 100, img: 'av_shirt_f10' },
   ];
   // pants: kind sets the cut; len = how far up from the feet the hem sits; socks/shoes/sandals optional
-  L.PANTS = [
-    { id: 'rags', name: 'Ragged Trousers', g: 'm', cost: 0, kind: 'rag', c: '#8f7638', len: 3 },
-    { id: 'jeans', name: 'Ragged Jeans', g: 'm', cost: 0, kind: 'rag', c: '#5b6a80', len: 3 },
-    { id: 'skirt_red', name: 'Red Skirt', g: 'f', cost: 0, kind: 'skirt', c: '#a8402c' },
-    { id: 'skirt_brown', name: 'Brown Skirt', g: 'f', cost: 0, kind: 'skirt', c: '#8a5a32' },
-    { id: 'white', name: 'White Shorts', cost: 0, kind: 'shorts', c: '#f4f4f0', len: 8 },
-    { id: 'khaki', name: 'Khaki Shorts', cost: 100, kind: 'shorts', c: '#dcc08a', len: 8 },
-    { id: 'blue', name: 'Blue Shorts', cost: 150, kind: 'shorts', c: '#4aa8e8', len: 8 },
-    { id: 'grass', name: 'Grass Skirt', cost: 150, kind: 'grass', c: '#d9b44a' },
-    { id: 'grass_green', name: 'Green Grass Skirt', cost: 250, kind: 'grass', c: '#3a9a2c' },
-    { id: 'teal', name: 'Teal Shorts', cost: 500, kind: 'shorts', c: '#2fbfae', c2: '#b9f2e8', len: 8 },
-    { id: 'trunks', name: 'Yellow Trunks', cost: 650, kind: 'shorts', c: '#ffe94a', c2: '#2f8a2a', len: 9.5 },
-    { id: 'hiker', name: 'Hiking Shorts', cost: 750, kind: 'shorts', c: '#9a6a3c', c2: '#c9a27a', len: 7, socks: '#ffffff', shoes: true },
-    { id: 'black', name: 'Black Trousers', cost: 750, kind: 'long', c: '#2e3226', len: 1.5, sandals: true },
-    { id: 'whites', name: 'White Trousers', cost: 1000, kind: 'long', c: '#f2f2ee', len: 1.5 },
-    { id: 'navy', name: 'Navy Capris', cost: 1000, kind: 'rag', c: '#2c3346', len: 4.5 },
-    { id: 'green', name: 'Green Sports Shorts', cost: 1000, kind: 'shorts', c: '#2f6a28', len: 7.5, socks: '#e2c23a', shoes: true },
-    { id: 'red', name: 'Red Sports Shorts', cost: 1000, kind: 'shorts', c: '#cf1f1f', c2: '#1a1a1a', len: 7.5, socks: '#1a1a1a', shoes: true },
-    { id: 'ocean', name: 'Ocean Shorts', cost: 1000, kind: 'shorts', c: '#1f62d0', c2: '#e2b23a', len: 7.5, socks: '#ffffff', shoes: true },
-    { id: 'orange', name: 'Rust Trousers', cost: 1200, kind: 'rag', c: '#c4702c', len: 2 },
-    { id: 'hearts', name: 'Heart Boxers', cost: 1250, kind: 'shorts', c: '#f6f2fa', len: 8.5, hearts: true },
+  L.PANTS = [ // the person's paintings (References/pants-hats-1.png)
+    { id: 'rags', name: 'Castaway Rags', g: 'm', cost: 0, img: 'av_pants_m1' },
+    { id: 'navy', name: 'Navy Pants', g: 'm', cost: 0, img: 'av_pants_m2' },
+    { id: 'white_shorts', name: 'White Shorts', g: 'm', cost: 0, img: 'av_pants_m3' },
+    { id: 'khaki_shorts', name: 'Khaki Shorts', g: 'm', cost: 300, img: 'av_pants_m4' },
+    { id: 'blue_shorts', name: 'Blue Shorts', g: 'm', cost: 300, img: 'av_pants_m5' },
+    { id: 'brown_shorts', name: 'Brown Shorts', g: 'm', cost: 400, img: 'av_pants_m10' },
+    { id: 'swim_teal', name: 'Teal Swim Shorts', g: 'm', cost: 500, img: 'av_pants_m8' },
+    { id: 'grass_m', name: 'Grass Skirt', g: 'm', cost: 600, img: 'av_pants_m6' },
+    { id: 'green_grass_m', name: 'Green Grass Skirt', g: 'm', cost: 800, img: 'av_pants_m7' },
+    { id: 'sunny_shorts', name: 'Sunny Shorts', g: 'm', cost: 900, img: 'av_pants_m9' },
+    { id: 'skirt_red', name: 'Red Wrap Skirt', g: 'f', cost: 0, img: 'av_pants_f1' },
+    { id: 'leggings', name: 'Navy Leggings', g: 'f', cost: 0, img: 'av_pants_f2' },
+    { id: 'white_shorts_f', name: 'White Shorts', g: 'f', cost: 0, img: 'av_pants_f3' },
+    { id: 'rags_f', name: 'Castaway Rags', g: 'f', cost: 300, img: 'av_pants_f4' },
+    { id: 'khaki_shorts_f', name: 'Khaki Shorts', g: 'f', cost: 300, img: 'av_pants_f5' },
+    { id: 'blue_shorts_f', name: 'Blue Shorts', g: 'f', cost: 400, img: 'av_pants_f7' },
+    { id: 'grass_f', name: 'Grass Skirt', g: 'f', cost: 600, img: 'av_pants_f6' },
+    { id: 'green_grass_f', name: 'Green Grass Skirt', g: 'f', cost: 800, img: 'av_pants_f9' },
+    { id: 'sarong', name: 'Purple Sarong', g: 'f', cost: 900, img: 'av_pants_f8' },
+    { id: 'black_skirt', name: 'Black Skirt', g: 'f', cost: 1200, img: 'av_pants_f10' },
   ];
+  // hats for both: hat = [scale, x shift from the head's centre, where the hat's bottom sits below the head's top]
   L.HATS = [
     { id: 'none', name: 'No Hat', cost: 0 },
-    { id: 'straw', name: 'Straw Hat', cost: 300 },
-    { id: 'cap', name: 'Sun Cap', cost: 500 },
-    { id: 'flowers', name: 'Flower Crown', cost: 600 },
-    { id: 'bandana', name: 'Bandana', cost: 700 },
-    { id: 'pirate', name: 'Pirate Hat', cost: 1200 },
-    { id: 'tophat', name: 'Top Hat', cost: 1500 },
-    { id: 'sombrero', name: 'Sombrero', cost: 1800 },
-    { id: 'crown', name: 'Golden Crown', d: 150 },
+    { id: 'flower', name: 'Hibiscus', cost: 300, img: 'av_hat_4', hat: [0.42, 44, 52] },
+    { id: 'chef', name: 'Chef Hat', cost: 500, img: 'av_hat_1', hat: [0.7, 0, 56] },
+    { id: 'bandana', name: 'Polka Bandana', cost: 600, img: 'av_hat_2', hat: [0.74, 0, 64] },
+    { id: 'straw', name: 'Rice Hat', cost: 800, img: 'av_hat_3', hat: [0.8, 0, 44] },
+    { id: 'sunhat', name: 'Sun Hat', cost: 1000, img: 'av_hat_6', hat: [0.74, 0, 58] },
+    { id: 'cowboy', name: 'Cowboy Hat', cost: 1500, img: 'av_hat_5', hat: [0.74, 0, 60] },
   ];
   // the eight sections of the wardrobe, in the order of its buttons
-  L.SECTIONS = [
+  L.SKIN_LIST = L.SKINS.map((c, k) => ({ id: c, name: 'Skin ' + (k + 1), cost: 0 }));
+  // every part of a look; the wardrobe shows only the painted ones for now (clothes, hats and extras come next)
+  L.ALL_SECTIONS = [
     { id: 'hair', name: 'Hair', list: L.HAIR, colors: 'hairCol' },
-    { id: 'eyes', name: 'Eyes', list: L.EYES },
-    { id: 'nose', name: 'Face', list: L.NOSES, colors: 'skin' },
+    { id: 'eyes', name: 'Eyes', list: L.EYES, colors: 'eyeCol' },
     { id: 'mouth', name: 'Mouth', list: L.MOUTHS },
+    { id: 'skin', name: 'Skin', list: L.SKIN_LIST },
+    { id: 'nose', name: 'Face', list: L.NOSES, colors: 'skin' },
     { id: 'acc', name: 'Accessory', list: L.ACCS },
     { id: 'shirt', name: 'Shirt', list: L.SHIRTS },
     { id: 'pants', name: 'Pants', list: L.PANTS },
     { id: 'hat', name: 'Hat', list: L.HATS },
   ];
+  L.SECTIONS = ['hair', 'eyes', 'mouth', 'skin', 'shirt', 'pants', 'hat'].map((id) => L.ALL_SECTIONS.find((x) => x.id === id));
   L.DEFAULT = {
-    m: { g: 'm', skin: L.SKINS[2], hair: 'spiky', hairCol: L.HAIR_COLS[6], eyes: 'round', nose: 'hook', mouth: 'smile', acc: 'none', shirt: 'rust', pants: 'rags', hat: 'none' },
-    f: { g: 'f', skin: L.SKINS[2], hair: 'long', hairCol: L.HAIR_COLS[6], eyes: 'lashes', nose: 'button', mouth: 'smile', acc: 'none', shirt: 'rust_halter', pants: 'skirt_red', hat: 'none' },
+    m: { g: 'm', skin: L.SKINS[2], hair: 'spiky', hairCol: L.HAIR_COLS[6], eyeCol: L.EYE_COLS[0], eyes: 'round', nose: 'hook', mouth: 'smile', acc: 'none', shirt: 'rust', pants: 'rags', hat: 'none' },
+    f: { g: 'f', skin: L.SKINS[2], hair: 'long', hairCol: L.HAIR_COLS[6], eyeCol: L.EYE_COLS[0], eyes: 'lashes', nose: 'button', mouth: 'smile', acc: 'none', shirt: 'rust_halter', pants: 'skirt_red', hat: 'none' },
   };
   L.forGender = (list, g) => list.filter((it) => !it.g || it.g === g);
-  L.find = (sec, id) => (L.SECTIONS.find((s) => s.id === sec) || {}).list.find((it) => it.id === id);
+  L.find = (sec, id) => (L.ALL_SECTIONS.find((s) => s.id === sec) || {}).list.find((it) => it.id === id);
   L.free = (it) => !it.d && !it.cost;
   // an older save's look (just four colours) becomes a full look
   L.upgrade = function (look) {
@@ -137,7 +145,7 @@
   // the look, with anything that doesn't fit the body (an item for the other gender) swapped for the default
   L.fix = function (look) {
     const n = Object.assign({}, L.DEFAULT[look.g === 'f' ? 'f' : 'm'], look);
-    for (const s of L.SECTIONS) { const it = s.list.find((x) => x.id === n[s.id]); if (!it || (it.g && it.g !== n.g)) n[s.id] = L.DEFAULT[n.g][s.id]; }
+    for (const s of L.ALL_SECTIONS) { const it = s.list.find((x) => x.id === n[s.id]); if (!it || (it.g && it.g !== n.g)) n[s.id] = L.DEFAULT[n.g][s.id]; }
     return n;
   };
 
@@ -357,10 +365,139 @@
     else if (h === 'crown') { poly(ctx, [-7, -42, -7.6, -50, -4, -46.4, 0, -52, 4, -46.4, 7.6, -50, 7, -42], '#ffd23f', 1.2); for (const x of [-4, 0, 4]) el(ctx, x, -43.8, 0.9, 0.9, x ? '#2fb5e8' : '#e8322c', 0.5); }
   }
 
+  // ---------------- the painted islander (References/avatar-1.png, cut by tools/split-avatar.js) ----------------
+  // Parts are placed in the sheet's own pixels, then scaled to the islander's units (feet at 0). Skin, hair,
+  // brows and irises are recoloured here, keeping the painting's light and shade.
+  const PU = 0.112, PS = 0.6; // islander units per sheet pixel; the scale the parts were saved at
+  const PBOX = { // each part's box on the sheet [x, y, w, h], as tools/split-avatar.js prints them
+    av_body_f: [38, 73, 190, 473], av_body_m: [256, 70, 190, 476],
+    av_hair_m1: [496, 24, 227, 216], av_hair_m2: [750, 13, 247, 225], av_hair_m3: [1020, 23, 241, 226], av_hair_m4: [1294, 14, 256, 236], av_hair_m5: [1561, 33, 238, 212],
+    av_hair_f1: [480, 302, 255, 244], av_hair_f2: [748, 281, 281, 219], av_hair_f3: [1051, 303, 209, 240], av_hair_f4: [1310, 281, 213, 238], av_hair_f5: [1557, 304, 238, 224],
+    av_eyes_1: [58, 611, 275, 93], av_eyes_2: [57, 738, 272, 90],
+    av_mouth_1: [549, 637, 92, 35], av_mouth_2: [846, 635, 112, 42], av_mouth_3: [1146, 633, 76, 38], av_mouth_4: [1427, 632, 95, 39],
+    av_mouth_5: [554, 781, 88, 34], av_mouth_6: [861, 769, 90, 32], av_mouth_7: [1152, 766, 78, 51], av_mouth_8: [1413, 754, 110, 66],
+    // shirts (References/shirts-1.png, tools/split-shirts.js)
+    av_shirt_m1: [18, 72, 212, 190], av_shirt_m2: [267, 72, 208, 186], av_shirt_m3: [516, 71, 213, 188], av_shirt_m4: [771, 73, 209, 190], av_shirt_m5: [1025, 72, 212, 190],
+    av_shirt_m6: [18, 364, 211, 205], av_shirt_m7: [268, 365, 213, 196], av_shirt_m8: [554, 359, 145, 222], av_shirt_m9: [770, 368, 212, 195], av_shirt_m10: [1026, 358, 211, 213],
+    av_shirt_f1: [17, 666, 218, 197], av_shirt_f2: [274, 679, 199, 180], av_shirt_f3: [557, 668, 142, 184], av_shirt_f4: [773, 679, 210, 182], av_shirt_f5: [1032, 682, 197, 178],
+    av_shirt_f6: [18, 962, 214, 217], av_shirt_f7: [305, 962, 149, 203], av_shirt_f8: [532, 953, 189, 245], av_shirt_f9: [767, 962, 215, 240], av_shirt_f10: [1046, 955, 186, 244],
+    // pants and hats (References/pants-hats-1.png, tools/split-pants-hats.js)
+    av_pants_m1: [60, 44, 167, 195], av_pants_m2: [299, 46, 163, 194], av_pants_m3: [538, 53, 172, 134], av_pants_m4: [777, 53, 173, 137], av_pants_m5: [1013, 53, 181, 142],
+    av_pants_m6: [45, 309, 203, 157], av_pants_m7: [285, 309, 206, 158], av_pants_m8: [532, 306, 188, 153], av_pants_m9: [767, 307, 192, 151], av_pants_m10: [1007, 305, 195, 156],
+    av_pants_f1: [41, 539, 219, 155], av_pants_f2: [298, 531, 176, 206], av_pants_f3: [532, 540, 193, 159], av_pants_f4: [775, 531, 177, 209], av_pants_f5: [1009, 539, 189, 159],
+    av_pants_f6: [41, 788, 220, 169], av_pants_f7: [286, 790, 205, 158], av_pants_f8: [525, 788, 205, 165], av_pants_f9: [756, 791, 221, 165], av_pants_f10: [997, 789, 219, 150],
+    av_hat_1: [21, 1032, 194, 166], av_hat_2: [222, 1037, 195, 157], av_hat_3: [419, 1049, 207, 131], av_hat_4: [628, 1041, 139, 145], av_hat_5: [773, 1041, 241, 143], av_hat_6: [1014, 1053, 218, 116],
+  };
+  // where things sit on each body (sheet pixels): feet centre x, head centre x and top, eyes, mouth, crotch height
+  const PBODY = {
+    f: { img: 'av_body_f', shirt: [134.5, 242, 0.79], pants: [129.5, 371, 0.72], fx: 132.5, hx: 142.5, ht: 79, eye: [155, 168], mouth: [150, 214], hip: 425, legs: [100, 165],
+      // forearms below the sleeve: [pivot at the sleeve hem, outline], cut free so they swing
+      arms: [[[81.7, 303], [35, 291.7, 55, 291.7, 63.3, 293.3, 105.7, 313.3, 96.7, 330, 85, 370, 88.3, 410, 35, 410]],
+        [[198.3, 301.7], [183.3, 310, 210, 291.7, 235, 291.7, 235, 410, 191.7, 410, 191, 373.3, 189, 330]]] },
+    m: { img: 'av_body_m', shirt: [348, 241, 0.79], pants: [346.5, 371, 0.72], fx: 350.5, hx: 357, ht: 76, eye: [365.5, 169], mouth: [363, 213], hip: 425, legs: [318, 383],
+      arms: [[[295.3, 298.3], [252, 290, 273.7, 290, 318.7, 304, 308.7, 330, 300.3, 366.7, 305.3, 410, 252, 410]],
+        [[413.7, 296.7], [398.7, 304, 425.3, 286.7, 452, 286.7, 452, 410, 408.7, 410, 406, 373.3, 404.7, 330]]] },
+  };
+  // hair: [scale, x shift, y shift] to sit it on the head; tuned by eye from the sheet
+  const PHAIR = {
+    av_hair_m1: [0.72, 3, -33], av_hair_m2: [0.7, 0, -22], av_hair_m3: [0.72, -2, -22], av_hair_m4: [0.74, -6, -36], av_hair_m5: [0.72, 3, -18],
+    av_hair_f1: [0.72, 6, -20], av_hair_f2: [0.72, 2, -38], av_hair_f3: [0.72, 2, -18], av_hair_f4: [0.76, 6, -44], av_hair_f5: [0.74, 6, -20],
+  };
+  const EYE_S = 0.42, MOUTH_S = 0.5;
+  const pimg = {}, ptint = new Map();
+  const pic = (k) => { if (!pimg[k]) { const u = IP.ASSET_URLS && IP.ASSET_URLS[k]; if (!u) return null; const im = new Image(); im.src = u; pimg[k] = im; } const im = pimg[k]; return im.complete && im.naturalWidth ? im : null; };
+  const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  // map a pixel's brightness onto a colour: the painting's base brightness becomes the colour itself,
+  // darker shades darken toward black and lighter ones brighten toward white
+  const relight = (out, k, lum, base, rgb) => {
+    for (let c = 0; c < 3; c++) out[k + c] = lum <= base ? rgb[c] * lum / base : rgb[c] + (255 - rgb[c]) * Math.min(1, (lum - base) / (1 - base));
+  };
+  const hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn; let h = 0; if (c) { if (mx === r) h = ((g - b) / c) % 6; else if (mx === g) h = (b - r) / c + 2; else h = (r - g) / c + 4; } return [(h * 60 + 360) % 360, mx ? c / mx : 0, mx / 255]; };
+  // kind: 'body' (skin + brows), 'hair' (all but green hair ties), 'eyes' (irises)
+  function tinted(k, kind, cols) {
+    const im = pic(k); if (!im) return null;
+    const key = k + '|' + cols.join(','); if (ptint.has(key)) return ptint.get(key);
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const id = x.getImageData(0, 0, c.width, c.height), p = id.data;
+    const A = hexRgb(cols[0]), B = cols[1] ? hexRgb(cols[1]) : null;
+    for (let i = 0; i < p.length; i += 4) {
+      if (p[i + 3] < 8) continue;
+      const r = p[i], g = p[i + 1], b = p[i + 2], [h, sv, v] = hsv(r, g, b), lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+      if (kind === 'body') {
+        if (h >= 8 && h <= 45 && sv > 0.15 && sv < 0.66 && v > 0.5) relight(p, i, lum, 0.8, A); // skin (the shirt's orange is far more saturated)
+        else if (h >= 12 && h <= 32 && sv > 0.75 && v > 0.35) relight(p, i, 0.8 + (lum - 0.46) * 0.5, 0.8, A);
+        else if (h >= 185 && h <= 235 && sv > 0.25 && v > 0.2) relight(p, i, Math.min(0.88, 0.8 + (lum - 0.36) * 0.5), 0.8, A); // and the painted jeans become bare legs under the chosen pants // the painted orange shirt becomes bare skin under the chosen shirt
+        else if (B && h >= 270 && h <= 350 && sv > 0.25) relight(p, i, lum, 0.3, B); // her painted brows follow the hair colour
+      } else if (kind === 'hair') {
+        if (!(h > 60 && h < 170 && sv > 0.3)) relight(p, i, lum, 0.29, A);
+      } else if (kind === 'eyes') {
+        if (sv > 0.18 && v > 0.12 && v < 0.92) relight(p, i, lum, 0.36, A);
+      }
+    }
+    x.putImageData(id, 0, 0); ptint.set(key, c); return c;
+  }
+  // draw a part so that its point (ax, ay) lands on (tx, ty), all in sheet pixels, at scale s
+  const put = (ctx, im, k, ax, ay, tx, ty, s) => { const [bx, by, bw, bh] = PBOX[k]; ctx.drawImage(im, tx + (bx - ax) * s, ty + (by - ay) * s, bw * s, bh * s); };
+  for (const k in PBOX) pic(k); // start loading every part now
+  Promise.all(Object.keys(PBOX).map((k) => pimg[k] && pimg[k].decode ? pimg[k].decode().catch(() => {}) : null)).then(() => { if (IP.UI && IP.UI.drawPortrait && IP.G && IP.G.state && IP.G.state()) IP.UI.drawPortrait(); });
+  A.avatarPaintedReady = () => !!(pic('av_body_m') && pic('av_body_f'));
+  A.avatarPainted = function (ctx, look, facing, walk, act, t) {
+    const B = PBODY[look.g === 'f' ? 'f' : 'm'];
+    const body = tinted(B.img, 'body', [look.skin, look.g === 'f' ? shade(look.hairCol, -0.15) : null]); if (!body) return false;
+    const H = L.find('hair', look.hair), E = L.find('eyes', look.eyes), M = L.find('mouth', look.mouth);
+    const hair = H && tinted(H.img, 'hair', [look.hairCol]), eyes = E && tinted(E.img, 'eyes', [look.eyeCol || L.EYE_COLS[0]]), mouth = M && pic(M.img);
+    const flip = facing % 2 === 1 ? -1 : 1;
+    ctx.save(); ctx.scale(1.12, 1.12);
+    el(ctx, 0, 0, 9, 3.6, 'rgba(0,0,0,0.22)', 0);
+    const bob = walk ? -Math.abs(Math.sin(walk)) * 1.6 : 0;
+    const lean = act ? Math.sin(act * Math.PI) * 0.12 : 0;
+    ctx.scale(flip * PU, PU); ctx.translate(-B.fx, -542);
+    ctx.translate(B.fx, 542); ctx.rotate(lean); ctx.translate(-B.fx, -542 + bob / PU);
+    const [bx, by, bw, bh] = PBOX[B.img];
+    // legs: below the crotch, each half swings from its hip
+    // walking: the legs take turns lifting, with a slight swing
+    const sw = walk ? Math.sin(walk) : 0;
+    const PA = L.find('pants', look.pants), pants = PA && PA.img && pic(PA.img);
+    const drawPants = () => { if (pants) { const [px0, py0, pw] = PBOX[PA.img], [cx, wy, ps] = B.pants; put(ctx, pants, PA.img, px0 + pw / 2, py0 + 3, cx, wy, ps); } };
+    for (const [k, lx] of B.legs.entries()) {
+      const up = Math.max(0, k ? -sw : sw) * 16;
+      ctx.save(); ctx.beginPath(); ctx.rect(k ? B.fx : bx, B.hip - 4, k ? bx + bw - B.fx : B.fx - bx, by + bh - B.hip + 4); ctx.clip();
+      ctx.translate(lx, B.hip); ctx.rotate((k ? -1 : 1) * sw * 0.07); ctx.scale(1, 1 - up / 130); ctx.translate(-lx, -B.hip);
+      ctx.drawImage(body, bx, by, bw, bh); drawPants(); ctx.restore();
+    }
+    // the torso and head, with the forearms cut out; then each forearm swings from its sleeve
+    const poly = (pts) => { ctx.moveTo(pts[0], pts[1]); for (let q = 2; q < pts.length; q += 2) ctx.lineTo(pts[q], pts[q + 1]); ctx.closePath(); };
+    ctx.save(); ctx.beginPath(); ctx.rect(bx, by - 2, bw, B.hip - by + 2); for (const [, pts] of B.arms) poly(pts); ctx.clip('evenodd');
+    ctx.drawImage(body, bx, by, bw, bh); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(bx - 60, by, bw + 120, B.hip - by); ctx.clip(); drawPants(); ctx.restore();
+    // the top of each forearm stays put under the moving one, so the elbow joint never opens a gap
+    for (const [[, py], pts] of B.arms) { ctx.save(); ctx.beginPath(); poly(pts); ctx.clip(); ctx.beginPath(); ctx.rect(bx, by, bw, py + 16 - by); ctx.clip(); ctx.drawImage(body, bx, by, bw, bh); ctx.restore(); }
+    B.arms.forEach(([[px, py], pts], k) => {
+      let a = sw * 0.28 * (k ? -1 : 1);
+      if (act && k === 1) a = -Math.sin(act * Math.PI) * 0.9; // the working hand lifts the tool and brings it down
+      else if (!walk && !act) a = Math.sin(t * 2.2 + k) * 0.03; // a tiny sway while standing
+      ctx.save(); ctx.translate(px, py); ctx.rotate(a); ctx.translate(-px, -py);
+      ctx.beginPath(); poly(pts); ctx.clip(); ctx.drawImage(body, bx, by, bw, bh); ctx.restore();
+    });
+    const SH = L.find('shirt', look.shirt), shirt = SH && SH.img && pic(SH.img);
+    if (shirt) { const [sx, sy, sww] = PBOX[SH.img], [cx, ny, ss] = B.shirt; put(ctx, shirt, SH.img, sx + sww / 2, sy + 3, cx, ny, ss); }
+    ctx.save();
+    if (eyes) { const [ex, ey, ew, eh] = PBOX[E.img]; put(ctx, eyes, E.img, ex + ew / 2, ey + eh / 2, B.eye[0], B.eye[1], EYE_S); }
+    if (mouth) { const [mx, my, mw, mh] = PBOX[M.img]; put(ctx, mouth, M.img, mx + mw / 2, my + mh / 2, B.mouth[0], B.mouth[1], MOUTH_S); }
+    if (hair) { const [hx, hy, hw] = PBOX[H.img], [hs, dx, dy] = PHAIR[H.img]; put(ctx, hair, H.img, hx + hw / 2, hy, B.hx + dx, B.ht + dy, hs); }
+    const HT = L.find('hat', look.hat), hat = HT && HT.img && pic(HT.img);
+    if (hat) { const [tx, ty, tw, th] = PBOX[HT.img], [ts, tdx, tdy] = HT.hat; put(ctx, hat, HT.img, tx + tw / 2, ty + th - 3, B.hx + tdx, B.ht + tdy, ts); }
+    ctx.restore();
+    ctx.restore();
+    return true;
+  };
+
   // ---------------- the islander ----------------
   // facing: 0 front-left, 1 front-right, 2 back-left, 3 back-right. walk: stride phase. act: tool swing 0..1.
   A.avatar = function (ctx, lookIn, facing, walk, act, t) {
     const look = L.fix(L.upgrade(lookIn || {}));
+    if (A.avatarPaintedReady() && A.avatarPainted(ctx, look, facing, walk, act, t)) return;
     const back = facing >= 2, flip = facing % 2 === 1 ? -1 : 1;
     const S = L.find('shirt', look.shirt), P = L.find('pants', look.pants);
     ctx.save(); ctx.scale(1.12, 1.12);
@@ -388,7 +525,7 @@
   };
   // a head-and-shoulders or full-body picture for the wardrobe's option cards
   // part: which bit to frame, as [centre y, height shown] in the avatar's own units
-  const FRAMES = { head: [-37, 30], eyes: [-35, 13], nose: [-32, 12], face: [-32.5, 15.5], mouth: [-30, 12], hat: [-44, 26], body: [-20, 24], legs: [-7.5, 17], full: [-27, 62] };
+  const FRAMES = { head: [-43, 27], eyes: [-42, 10], nose: [-38, 12], face: [-40, 17], mouth: [-37, 9], hat: [-47, 32], body: [-26, 21], legs: [-11, 20], full: [-28, 62] };
   A.avatarPic = function (look, part, w, h) {
     const dpr = 2, c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px';
     const x = c.getContext('2d'); x.scale(dpr, dpr);

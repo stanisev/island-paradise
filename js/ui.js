@@ -193,7 +193,7 @@
     const p = $('.portrait'); p.innerHTML = '';
     const s = 40, dpr = Math.min(2, window.devicePixelRatio || 1);
     const c = document.createElement('canvas'); c.width = c.height = s * dpr; c.style.width = c.style.height = s + 'px';
-    const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(s / 2, s + 18); x.scale(0.95, 0.95);
+    const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(s / 2, s + 22); x.scale(0.85, 0.85);
     A.avatar(x, G.state().look, 0, 0, 0, 0);
     p.appendChild(c);
   }
@@ -1103,8 +1103,8 @@
       const prev = $('.wprev', box);
       const drawPrev = () => { prev.innerHTML = ''; prev.appendChild(A.avatarPic(draft, 'full', 140, 196)); };
       // section buttons show the current look, zoomed on that part
-      const PART = { hair: 'head', eyes: 'eyes', nose: 'nose', mouth: 'mouth', acc: 'head', hat: 'hat', shirt: 'body', pants: 'legs' };
-      const CARD = { hair: 'head', eyes: 'head', nose: 'face', mouth: 'head', acc: 'head', hat: 'hat', shirt: 'body', pants: 'legs' };
+      const PART = { hair: 'head', eyes: 'eyes', nose: 'nose', mouth: 'mouth', skin: 'face', acc: 'head', hat: 'hat', shirt: 'body', pants: 'legs' };
+      const CARD = { hair: 'head', eyes: 'face', nose: 'face', mouth: 'face', skin: 'face', acc: 'head', hat: 'hat', shirt: 'body', pants: 'legs' };
       const secs = $('.wsecs', box);
       const drawSecs = () => {
         secs.innerHTML = '';
@@ -1144,10 +1144,10 @@
         }
         $('.wl-arrow', box).style.visibility = page > 0 ? 'visible' : 'hidden';
         $('.wr-arrow', box).style.visibility = page < pages - 1 ? 'visible' : 'hidden';
-        // colour swatches: hair colour on the Hair page, skin tone on the Face page
+        // colour swatches: hair colour on the Hair page, eye colour on the Eyes page
         const sw = $('.wswatch', box); sw.innerHTML = '';
         sw.style.display = sec.colors ? '' : 'none';
-        if (sec.colors) for (const col of sec.colors === 'skin' ? L.SKINS : L.HAIR_COLS) {
+        if (sec.colors) for (const col of sec.colors === 'skin' ? L.SKINS : sec.colors === 'eyeCol' ? L.EYE_COLS : L.HAIR_COLS) {
           const b = el('button', 'wsw' + (draft[sec.colors] === col ? ' on' : ''));
           b.style.background = col;
           b.onclick = () => { draft[sec.colors] = col; IP.Audio.play('click'); drawAll(); };
@@ -1165,7 +1165,7 @@
       box.querySelectorAll('.wg').forEach((b) => b.onclick = () => {
         if (draft.g === b.dataset.g) return;
         // switching body keeps skin and hair colour, and starts from that body's free outfit
-        draft = Object.assign({}, L.DEFAULT[b.dataset.g], { skin: draft.skin, hairCol: draft.hairCol });
+        draft = Object.assign({}, L.DEFAULT[b.dataset.g], { skin: draft.skin, hairCol: draft.hairCol, eyeCol: draft.eyeCol });
         page = 0; IP.Audio.play('click'); drawAll();
       });
       $('.wsave', box).onclick = () => {

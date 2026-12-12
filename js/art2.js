@@ -1272,6 +1272,7 @@
   }
   // the duck paddles on its painted ring of water: now and then it dives under (tipping forward, then popping
   // back up) or rises to flap, shaking off drops
+  const DUCK_S = 0.72; // ducks are drawn smaller than the farm animals
   function swim(ctx, p, t, moving, dir, sd) {
     const [im, gx, gy, wl, x0, x1] = p, W = im.naturalWidth, H = im.naturalHeight;
     const cyc = (t * 0.9 + sd * 5.1) % 12;
@@ -1280,7 +1281,7 @@
     else if (!moving && cyc > 6 && cyc < 7.4) flap = Math.sin((cyc - 6) / 1.4 * Math.PI);
     const bob = Math.sin(t * 2.4 + sd) * 1.2 + (moving ? Math.sin(t * 7) * 0.6 : 0);
     ctx.save();
-    ctx.scale(-dir * K, K);
+    ctx.scale(-dir * K * DUCK_S, K * DUCK_S);
     ctx.translate(-gx, -gy);
     // the water ring (everything except the duck above the waterline)
     ctx.save();
