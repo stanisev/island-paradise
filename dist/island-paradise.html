@@ -3119,7 +3119,7 @@ window.IP = window.IP || {};
       if (s.sh[0]) shadow(ctx, s.sh[0], s.sh[1]);
       ctx.save();
       if (s.sway) sway(ctx, t || 0, s.gx, s.sway);
-      put(ctx, s.im, s.gx, s.gy, s.W);
+      if (id === 'lighthouse') beacon(ctx, t || 0, s); else put(ctx, s.im, s.gx, s.gy, s.W);
       ctx.restore();
       if (id === 'campfire') fire(ctx, t || 0, s);
       if (id === 'tiki_torch') torch(ctx, t || 0, s);
@@ -3141,6 +3141,51 @@ window.IP = window.IP || {};
     ctx.beginPath(); ctx.ellipse(0, 0, 38, 15, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fill();
     light(ctx, t);
   };
+  // Tiki Lighthouse: the painted flames above the bowl lick and sway row by row (more at the tips), the fire
+  // breathes with a warm glow and throws embers, and the glowing stone in the tiki's mouth pulses and twinkles
+  function beacon(ctx, t, s) {
+    const im = s.im, W = im.naturalWidth, H = im.naturalHeight, k = s.W / W, ox = -s.gx * k, oy = -s.gy * k;
+    const rim = Math.round(H * 0.165), cx = W * 0.5;
+    const n = Math.sin(t * 11) * 0.5 + Math.sin(t * 17.3 + 1.3) * 0.3 + Math.sin(t * 6.1 + 0.4) * 0.2; // -1..1 flicker
+    ctx.drawImage(im, 0, rim, W, H - rim, ox, oy + rim * k, W * k, (H - rim) * k); // the tower under the fire
+    // the mouth: a pulsing warm light behind the stone, then a slow twinkle on it
+    const mx = ox + W * 0.47 * k, my = oy + H * 0.575 * k, pulse = 0.5 + 0.5 * Math.sin(t * 2.4), mr = 15 * k * (1 + pulse * 0.25);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    let g = ctx.createRadialGradient(mx, my, 0, mx, my, mr * 1.6);
+    g.addColorStop(0, `rgba(255,240,150,${0.35 + pulse * 0.35})`); g.addColorStop(0.5, `rgba(255,190,60,${0.18 + pulse * 0.2})`); g.addColorStop(1, 'rgba(255,150,30,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, mr * 1.6, 0, Math.PI * 2); ctx.fill();
+    const tw = Math.max(0, Math.sin(t * 1.7)); // a star glint that grows and turns now and then
+    if (tw > 0.05) {
+      ctx.translate(mx + 2 * k, my - 3 * k); ctx.rotate(t * 0.8); ctx.fillStyle = `rgba(255,255,230,${tw * 0.9})`;
+      const L = 9 * k * tw, w2 = 1.3 * k;
+      ctx.beginPath(); ctx.moveTo(0, -L); ctx.lineTo(w2, -w2); ctx.lineTo(L, 0); ctx.lineTo(w2, w2); ctx.lineTo(0, L); ctx.lineTo(-w2, w2); ctx.lineTo(-L, 0); ctx.lineTo(-w2, -w2); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    // the fire's glow
+    const fy = oy + rim * 0.55 * k, fx = ox + cx * k;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    g = ctx.createRadialGradient(fx, fy, 2, fx, fy, 40 * k * 2.2);
+    g.addColorStop(0, `rgba(255,170,50,${0.3 + n * 0.07})`); g.addColorStop(1, 'rgba(255,110,20,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fx, fy, 40 * k * 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // the flames, two source rows at a time, anchored at the bowl
+    const st = 1.04 + 0.1 * n, sq = 1 - 0.035 * n;
+    for (let y = 0; y < rim; y += 2) {
+      const h = Math.min(2, rim - y), up = (rim - y) / rim;
+      const sway = (Math.sin(t * 8 - y * 0.22) * 1.8 + Math.sin(t * 14.5 - y * 0.41 + 0.6) * 0.8) * up * up;
+      const y0 = rim - (rim - y) * st;
+      ctx.drawImage(im, 0, y, W, h, ox + (cx * (1 - sq) + sway) * k, oy + y0 * k, W * sq * k, (h * st + 0.6) * k);
+    }
+    // embers drifting up out of the fire
+    ctx.save();
+    for (let i = 0; i < 6; i++) {
+      const p = (t * 0.55 + i / 6) % 1, sd = i * 2.39;
+      const ex = fx + (Math.sin(sd) * 14 + Math.sin(t * 2 + sd) * 4 * p) * k, ey = fy - (10 + p * 70) * k;
+      ctx.fillStyle = `rgba(255,${120 + (i % 2) * 70},30,${(1 - p) * 0.95})`;
+      ctx.beginPath(); ctx.arc(ex, ey, (2.2 - p * 1.2) * k * 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
   // tiki torch: the painted flame flickers and leans from the cup, with a soft glow and a few sparks
   function torch(ctx, t, s) {
     if (!ok(torchFlame)) return;
