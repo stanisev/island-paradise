@@ -148,6 +148,13 @@
     let b = a; while (b === a) b = pool[Math.floor(rnd() * pool.length)];
     return { items: [a, b], until: (slot + 1) * 15 * 60 * 1000 };
   };
+  // ---- crop stars: every harvest from level 5 counts towards a crop's three stars ----
+  G.cropStars = function (id) {
+    const n = (S.cropHarv && S.cropHarv[id]) || 0, base = IP.CROP_STAR_BASE[id] || 100;
+    const need = Array.isArray(base) ? base : IP.CROP_STAR_MULT.map((m) => base * m);
+    const stars = need.filter((x) => n >= x).length;
+    return { n, stars, need, next: need[stars] || null };
+  };
   G.sellPrice = function (res) {
     const hot = G.hotItems().items.includes(res);
     return Math.round(IP.RES[res].price * (hot ? 1.4 : 1));
@@ -478,9 +485,10 @@
         const crop = IP.CROPS[a.crop];
         if (o.crop || o.state !== 'plowed') { S.coins += crop.seed; G.emit('hud'); return; }
         const t = now();
-        o.crop = { id: a.crop, at: t, ready: t + crop.time * 1000 };
-        G.event('plant'); G.addXp(1);
-        fx(a.c, a.r, '+1', 'xp');
+        o.crop = { id: a.crop, at: t, ready: t + (G.cropStars(a.crop).stars >= 3 ? (crop.time >= 120 ? Math.round(crop.time * IP.CROP_STAR3_SPEED / 60) * 60 : Math.round(crop.time * IP.CROP_STAR3_SPEED)) : crop.time) * 1000 };
+        const px = crop.plantXp || 1;
+        G.event('plant'); G.addXp(px);
+        fx(a.c, a.r, '+' + px, 'xp');
         IP.Audio && IP.Audio.play('plant');
         break;
       }
@@ -492,7 +500,7 @@
           fx(a.c, a.r, 'Cleared', null, '#7a5a2a');
           IP.Audio && IP.Audio.play('dig');
         } else if (st.stage === 2) {
-          const crop = IP.CROPS[o.crop.id];
+          const crop = IP.CROPS[o.crop.id], cid = o.crop.id;
           // a stone well on the island: 1 in 4 harvests gives 1 or 2 extra
           const n = crop.yield + (wellOn && Math.random() < 0.25 ? 1 + (Math.random() < 0.5 ? 1 : 0) : 0);
           G.addRes(o.crop.id, n);
@@ -500,6 +508,21 @@
           o.crop = null; o.state = 'fallow';
           G.event('harvest');
           G.addXp(crop.xp);
+          if (S.lvl >= IP.CROP_STAR_LVL) { // crop stars: a chance of an excellent crop worth bonus coins, and progress to the next star
+            const id = cid;
+            const before = G.cropStars(id);
+            if (before.stars && Math.random() < IP.CROP_EXCELLENT[before.stars]) {
+              const b = IP.cropBonus(id); S.coins += b; G.emit('hud');
+              setTimeout(() => fx(a.c, a.r, `Excellent! +${b}`, 'coin', '#f2b01e'), 350);
+            }
+            S.cropHarv = S.cropHarv || {}; S.cropHarv[id] = before.n + 1;
+            const after = G.cropStars(id);
+            if (after.stars > before.stars) {
+              G.emit('toast', `${crop.name} earned its ${['1st', '2nd', '3rd'][after.stars - 1]} star! ${after.stars === 3 ? 'It now grows faster, and' : 'More'} excellent crops are on the way.`, 'good');
+              setTimeout(() => fx(a.c, a.r, '★'.repeat(after.stars), null, '#ffd23f'), 700);
+              IP.Audio && IP.Audio.play('levelup');
+            }
+          }
           IP.Audio && IP.Audio.play('harvest');
         }
         break;

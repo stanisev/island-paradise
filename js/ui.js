@@ -537,7 +537,7 @@
     if (UI.shopTab === 'seeds') {
       for (const [id, c] of Object.entries(IP.CROPS)) {
         card({ name: c.name, lvl: c.lvl, img: () => bigIcon('res', id, 74), cost: c.seed, desc: IP.RES[id].desc || '',
-          lines: [`Time: ${longDur(c.time)}`, `Harvest <i class="ic-coin sm"></i>${c.yield * IP.RES[id].price}`],
+          lines: [`Time: ${longDur(G.cropStars(id).stars >= 3 ? (c.time >= 120 ? Math.round(c.time * IP.CROP_STAR3_SPEED / 60) * 60 : Math.round(c.time * IP.CROP_STAR3_SPEED)) : c.time)}`, `Harvest <i class="ic-coin sm"></i>${c.yield * IP.RES[id].price}`], stars: id,
           onBuy: () => {
             UI.closeModal(); UI.setTool('plant', id);
             const pl = UI.pendingPlot; UI.pendingPlot = null;
@@ -602,7 +602,8 @@
     for (const o of cards.slice(UI.shopPage * per, UI.shopPage * per + per)) {
       const locked = o.lvl > L;
       const c = el('div', 'scard' + (locked ? ' locked' : ''));
-      c.innerHTML = `<div class="sc-top"><span class="sc-name">${o.name}</span></div><div class="sc-pic"></div>
+      const cs = o.stars && G.cropStars(o.stars);
+      c.innerHTML = `<div class="sc-top">${cs ? `<span class="sc-stars">${[0, 1, 2].map((i) => `<b class="${i < cs.stars ? 'on' : ''}">★</b>`).join('')}</span>` : ''}<span class="sc-name">${o.name}</span></div><div class="sc-pic"></div>
         <div class="sc-info">${locked ? `${o.lines[0] && o.lines[0].startsWith('Time') ? o.lines[0] + '<br>' : ''}<span class="need">Level Needed: ${o.lvl}</span>` : o.lines.join('<br>')}</div>
         <div class="sc-price"><i class="${o.cur === 'pearl' ? 'ic-pearl' : 'ic-coin'}"></i>${fmt(o.cost)}</div>`;
       const pic = o.img(); if (locked) pic.style.filter = 'grayscale(1) brightness(0.75)';
@@ -621,6 +622,20 @@
           tip.style.top = (cr.bottom - mr.top - 22) + 'px';
         };
         c.onmouseleave = () => { tip.style.display = 'none'; };
+      }
+      if (cs) { // hover the stars to see how far this crop has come
+        const st = $('.sc-stars', c), cr = IP.CROPS[o.stars], bonus = IP.cropBonus(o.stars);
+        st.onmouseenter = (e) => {
+          e.stopPropagation();
+          const lines = L < IP.CROP_STAR_LVL ? [`<b>Crop stars</b> start at level ${IP.CROP_STAR_LVL}.`, `Harvest ${cs.need[0]} to earn the first star.`]
+            : [`<b>${cr.name}: ${cs.stars} of 3 stars</b>`, `Harvested <b>${fmt(cs.n)}</b>${cs.next ? ` of ${fmt(cs.next)} for the next star` : ' – all stars earned!'}`,
+              cs.stars ? `${Math.round(IP.CROP_EXCELLENT[cs.stars] * 100)}% chance of an excellent crop: <b>+${bonus}</b> coins` : `Stars give a chance of excellent crops worth <b>+${bonus}</b> coins`,
+              cs.stars >= 3 ? `Grows ${Math.round((1 - IP.CROP_STAR3_SPEED) * 100)}% faster` : `The 3rd star (${fmt(cs.need[2])} harvests) also makes it grow faster`];
+          tip.innerHTML = `<div class="startip">${lines.join('<br>')}</div>`;
+          const mr = m.getBoundingClientRect(), r = st.getBoundingClientRect();
+          tip.style.display = 'flex'; tip.style.left = Math.max(4, Math.min(mr.width - 250, r.left - mr.left - 20)) + 'px'; tip.style.top = (r.bottom - mr.top + 6) + 'px';
+        };
+        st.onmouseleave = () => { tip.style.display = 'none'; };
       }
       grid.appendChild(c);
       const nm = $('.sc-name', c);

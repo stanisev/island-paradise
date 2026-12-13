@@ -734,3 +734,10 @@ body .camctl.rowed { grid-template-columns: repeat(2, auto); }
 .mk-name[contenteditable="true"] { background: #fff3d6; border-bottom-style: solid; border-radius: 4px; }
 .mk-pen { border: 0; background: none; padding: 0 2px; font-size: .9em; cursor: pointer; color: #8a5a2b; }
 .mk-pen:hover { color: #c0560f; }
+
+/* crop stars on the shop's crop cards */
+.scard .sc-stars { margin-right: auto; display: flex; gap: 1px; font-size: 17px; line-height: 1; cursor: help; padding: 0; position: relative; z-index: 3; transform: translateY(-7px); }
+.scard .sc-stars b { color: rgba(120,70,20,.28); text-shadow: 0 1px 0 #fff; font-weight: 400; }
+.scard .sc-stars b.on { color: #ffc21a; text-shadow: 0 0 0 #8a5a10, 0 1px 0 #8a5a10, 1px 0 0 #8a5a10, -1px 0 0 #8a5a10, 0 -1px 0 #8a5a10; }
+.scard.locked .sc-stars { display: none; }
+.shop-tip .startip { display: block; text-align: left; font-size: 17px; line-height: 1.35; }

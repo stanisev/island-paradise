@@ -899,7 +899,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       if (d.kind === 'obj') {
         const it = IP.ITEMS[d.o.id];
         [w, h] = BOX[it.cat] || [44, 50];
-        if (d.o.id === 'barn') { w = 100; h = 90; }
+        if (d.o.id === 'barn') { const z = A.BARN_SCALE || 1; w = 100 * z; h = 90 * z; }
         if (d.o.id === 'lighthouse') { w = 64; h = 145; }
         if (d.o.id === 'well') { w = 78; h = 80; }
         if (d.o.id === 'pirate_ship') { w = 90; h = 90; }

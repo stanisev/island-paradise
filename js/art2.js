@@ -527,13 +527,15 @@
     4: { url: U.barn_4, cx: 120, cy: 154, s: 120 / 240 },
     5: { url: U.barn_5, cx: 119, cy: 181, s: 120 / 238 },
   };
+  A.BARN_SCALE = 1.4;
   for (const h of Object.values(HUTS)) if (h.url) { h.img = new Image(); h.img.src = h.url; }
   const prevBarn = A.barn;
   A.barn = function (ctx, lvl, t) {
     const h = HUTS[lvl];
     if (!h || !h.img || !h.img.complete || !h.img.naturalWidth) return prevBarn(ctx, lvl, t);
-    ctx.beginPath(); ctx.ellipse(0, 4, 56, 26, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(40,60,20,0.2)'; ctx.fill();
-    ctx.drawImage(h.img, -h.cx * h.s, -h.cy * h.s, h.img.naturalWidth * h.s, h.img.naturalHeight * h.s);
+    const z = A.BARN_SCALE, sc = h.s * z; // drawn larger than its 2×2 footprint so it towers over the islander
+    ctx.beginPath(); ctx.ellipse(0, 4, 56 * z, 26 * z, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(40,60,20,0.2)'; ctx.fill();
+    ctx.drawImage(h.img, -h.cx * sc, -h.cy * sc, h.img.naturalWidth * sc, h.img.naturalHeight * sc);
   };
   A.barnReady = (lvl) => { const h = HUTS[lvl]; return !!(h && h.img && h.img.complete && h.img.naturalWidth); };
   // barn building materials: the person's painted icons (img/mat_<id>.webp) once they arrive, simple drawn ones until then
@@ -705,7 +707,7 @@
     };
   }
   // where a plant's foot stands below the plot's centre: bushy plants stand nearer the middle so they look centred
-  const LIFT = { raspberry: 2, onion: 5, tomato: 3, pineapple: 4, cabbage: 7, pumpkin: 5, vanilla: 4 };
+  const LIFT = { raspberry: 2, onion: 5, tomato: 3, pineapple: 4, cabbage: 7, pumpkin: 5, vanilla: 4, blueberry: 3 };
   const prevCrop = A.crop;
   A.crop = function (ctx, cropId, stage, t) {
     const pc = P[cropId], im = pc && pc[stage];

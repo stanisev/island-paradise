@@ -17,6 +17,7 @@ window.IP = window.IP || {};
     pumpkin: { name: 'Pumpkin', desc: 'Round, orange and pie-ready.', price: 45, kind: 'crop' },
     sugarcane: { name: 'Sugarcane', desc: 'Tall canes full of sweetness.', price: 20, kind: 'crop' },
     vanilla: { name: 'Vanilla', desc: 'Rare orchids with fragrant pods.', price: 90, kind: 'crop' },
+    blueberry: { name: 'Blueberries', desc: 'Perfect for making blueberry pancakes...', price: 40, kind: 'crop' },
 
     coconut: { name: 'Coconut', price: 14, kind: 'fruit' },
     banana: { name: 'Bananas', price: 10, kind: 'fruit' },
@@ -69,7 +70,19 @@ window.IP = window.IP || {};
     pineapple: { name: 'Pineapple Plant', seed: 45, time: 20 * MIN, yield: 2, xp: 18, lvl: 6, look: 'pine', leaf: '#3f8f3a', fruit: '#f5b82e' },
     pumpkin: { name: 'Pumpkin', seed: 55, time: 30 * MIN, yield: 2, xp: 22, lvl: 7, look: 'ground', leaf: '#4c9b2f', fruit: '#f58a1f' },
     vanilla: { name: 'Vanilla Orchid', seed: 80, time: 60 * MIN, yield: 2, xp: 35, lvl: 10, look: 'orchid', leaf: '#3e8a3a', fruit: '#fff4c9' },
+    blueberry: { name: 'Blueberry Bush', seed: 220, time: 5 * 24 * 60 * MIN, yield: 12, xp: 15, plantXp: 2, lvl: 33, look: 'bush', leaf: '#5aa83a', fruit: '#2a4fc8' },
   };
+
+  // ---------- Crop stars (from level 5): harvests needed for star 1 (stars 2 and 3 need 3× and 6× that, counted
+  // from the start), the chance of an excellent crop at 1/2/3 stars, and the third star's faster growing ----------
+  IP.CROP_STAR_LVL = 5;
+  IP.CROP_STAR_BASE = { raspberry: 150, onion: 125, cabbage: 100, beans: 90, corn: 75, tomato: 60, pineapple: 50, pumpkin: 40, vanilla: 30, blueberry: [116, 350, 700] }; // a list sets all three stars exactly
+  IP.CROP_STAR_MULT = [1, 3, 6];
+  IP.CROP_EXCELLENT = [0, 0.2, 0.35, 0.5];
+  IP.CROP_STAR3_SPEED = 0.85;
+  // the excellent-crop bonus: what the harvest sells for, less the seeds (at least 5)
+  IP.CROP_BONUS = { blueberry: 330 }; // set bonuses
+  IP.cropBonus = (id) => IP.CROP_BONUS[id] || Math.max(5, IP.CROPS[id].yield * IP.RES[id].price - IP.CROPS[id].seed);
 
   // ---------- Placeable items ----------
   // cat: tree | animal | decor | building | farm
