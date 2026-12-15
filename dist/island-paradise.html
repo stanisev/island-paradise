@@ -363,7 +363,7 @@ body.sbimg .camctl #b-home { width: 44px; justify-self: center; }
   .shop-arrow { width: 40px; height: 50px; }
   .shop-arrow.left { left: -14px; } .shop-arrow.right { right: -14px; }
 }
-@media (max-height: 760px) and (min-width: 761px) { .modal.shopm { transform: scale(.82); } }
+.modal.shopm { max-height: none; }
 
 /* ===================== painted UI sprites (References/inventory_assets.png) ===================== */
 .x.xsprite { background: none; border: 0; box-shadow: none; width: 40px; height: 40px; padding: 0; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
@@ -375,7 +375,7 @@ body.sbimg .camctl #b-home { width: 44px; justify-self: center; }
 .invm .invfoot { justify-content: flex-start; gap: 18px; margin-top: 16px; padding: 8px 10px 8px 16px; background: #fbdcb0; border: 3px solid #eba45a; border-radius: 12px; font-family: var(--hand); font-size: 21px; color: #1e1208; width: fit-content; max-width: 100%; }
 .invm .invfoot .btn { font-family: var(--hand); font-weight: 400; font-size: 20px; padding: 5px 18px; }
 .invm .stab .tb { display: inline-block; min-width: 22px; padding: 0 6px; margin-left: 4px; border-radius: 11px; background: #e8322c; font-size: 16px; line-height: 22px; vertical-align: 3px; }
-.invm .shop-body { min-height: 360px; }
+.invm .shop-body { min-height: 574px; box-sizing: border-box; } /* every tab keeps the Harvested tab's size */
 .invm .grid { max-height: none; overflow: visible; gap: 16px; }
 .invm .inv-pages { margin-top: 8px; text-align: center; font-family: var(--hand); font-size: 18px; color: #9a6a3a; }
 .invm .card { border: 3px solid #eba45a; box-shadow: 0 3px 0 rgba(200,130,60,.25); padding: 0 8px 10px; }
@@ -751,6 +751,46 @@ body .camctl.rowed { grid-template-columns: repeat(2, auto); }
 .scard.locked .sc-stars { display: none; }
 .shop-tip .startip { display: block; text-align: left; font-size: 17px; line-height: 1.35; }
 .scard .sc-excl { margin-right: auto; background: linear-gradient(#b86bff, #7a2fd0); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 8px; transform: translateY(-7px); box-shadow: 0 2px 0 #4d1a8a; letter-spacing: .3px; }
+
+/* inventory: 4 × 3 cards like the person's reference, with a big picture and the count under it */
+.invm .grid.inv { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.invm .card.inv { padding: 0 0 8px; align-items: stretch; text-align: left; }
+.invm .card.inv .ct { width: auto; margin: 0; box-sizing: border-box; background: #fbdcb0; border-radius: 9px 9px 0 0; border-bottom: 3px solid #eba45a; font-family: var(--hand); font-weight: 400; font-size: 18px; color: #1e1208; padding: 3px 10px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.invm .card.inv .ib { display: flex; align-items: center; gap: 6px; padding: 6px 10px 0; }
+.invm .card.inv .il { flex: 0 0 72px; min-width: 72px; overflow: visible; position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+.invm .card.inv .cimg { height: 66px; width: 72px; overflow: visible; }
+.invm .card.inv .cimg canvas { flex: none; }
+.invm .card.inv .cnt { position: static; font-family: var(--hand); font-weight: 400; font-size: 17px; color: #1e1208; line-height: 1; }
+.invm .card.inv .ir { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.invm .card.inv .cd { min-height: 0; font-size: 16px; font-family: var(--hand); opacity: 1; color: #7a4a1e; white-space: nowrap; }
+.invm .card.inv .isell { font-family: var(--hand); font-weight: 400; font-size: 19px; padding: 3px 0; width: 100%; max-width: 92px; }
+.sellbox h3 { font-size: 36px; }
+.sellbox .sl-pic { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0 12px; }
+.sellbox .sl-n { font-family: var(--hand); font-weight: 400; font-size: 28px; color: #3a2414; }
+.sellbox .sl-row { display: flex; align-items: center; gap: 8px; margin: 0 6px 10px; }
+.sellbox .sl-arr { width: 0; height: 0; border: 0; padding: 0; cursor: pointer; background: none; border-top: 17px solid transparent; border-bottom: 17px solid transparent; filter: drop-shadow(0 2px 0 #3a2414); }
+.sellbox .sl-arr.l { border-right: 28px solid #f08a1c; }
+.sellbox .sl-arr.r { border-left: 28px solid #f08a1c; }
+.sellbox .sl-arr:hover { filter: drop-shadow(0 2px 0 #3a2414) brightness(1.12); }
+.sellbox input[type=range] { flex: 1; -webkit-appearance: none; appearance: none; height: 14px; border-radius: 7px; border: 3px solid #3a2414; background: linear-gradient(90deg, #f6b44a var(--p, 100%), #fff3dd var(--p, 100%)); cursor: pointer; }
+.sellbox input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 36px; border-radius: 4px; background: #f08a1c; border: 3px solid #3a2414; }
+.sellbox input[type=range]::-moz-range-thumb { width: 16px; height: 32px; border-radius: 4px; background: #f08a1c; border: 3px solid #3a2414; }
+.sellbox .sl-for { font-family: var(--hand); font-size: 26px; color: #a0521e; margin: 0 0 12px; }
+
+/* orders: three tall rows that fill the inventory window, with big names, pictures and rewards */
+.invm .orders { gap: 12px; }
+.invm .order { grid-template-columns: 240px 1fr auto auto; gap: 16px; padding: 12px 16px; min-height: 146px; box-sizing: border-box; }
+.invm .onpc { font-family: var(--hand); font-size: 22px; gap: 12px; color: #1e1208; }
+.invm .onpc b { font-weight: 400; }
+.invm .face { width: 54px; height: 54px; font-size: 26px; border-width: 3px; font-family: var(--hand); font-weight: 400; }
+.invm .oitems { gap: 12px; }
+.invm .oit { font-family: var(--hand); font-size: 20px; font-weight: 400; padding: 6px 10px 4px; border-radius: 12px; border: 2px solid #f1d2a6; }
+.invm .orew { font-family: var(--hand); font-size: 28px; gap: 6px; color: #1e1208; }
+.invm .orew .ic-coin, .invm .orew .ic-xp { transform: scale(1.35); margin-right: 6px; }
+.invm .oact { display: flex; flex-direction: column; gap: 10px; }
+.invm .oact .btn, .invm .oact .btn.skip { font-family: var(--hand); font-weight: 400; font-size: 21px; min-width: 112px; padding: 6px 14px; height: auto; }
+.invm .oact .btn.skip { font-size: 19px !important; }
+.invm .orders + .note { font-family: var(--hand); font-size: 17px; margin-top: 14px; }
 
 </style>
 </head>
@@ -2861,7 +2901,7 @@ window.IP = window.IP || {};
   for (const m of Object.keys(DRAWN)) {
     A.ICON['mat_' + m] = (c) => {
       const im = MAT_IM[m];
-      if (im && im.complete && im.naturalWidth) { const k = 32 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); }
+      if (im && im.complete && im.naturalWidth) { const k = 30 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); }
       else DRAWN[m](c);
     };
   }
@@ -3011,7 +3051,7 @@ window.IP = window.IP || {};
     const prevIcon = A.ICON[id], pc = P[id];
     A.ICON[id] = (c) => {
       if (!ok(pc.icon)) return prevIcon && prevIcon(c);
-      const im = pc.icon, k = 34 / Math.max(im.naturalWidth, im.naturalHeight);
+      const im = pc.icon, k = 30 / Math.max(im.naturalWidth, im.naturalHeight); // a little margin so the edges never touch the box
       c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
     };
   }
@@ -3550,7 +3590,7 @@ window.IP = window.IP || {};
     const [res, url] = T.icon, im = load(U[url]), prevIcon = A.ICON[res];
     A.ICON[res] = (c) => {
       if (!ok(im)) return prevIcon && prevIcon(c);
-      const k = 34 / Math.max(im.naturalWidth, im.naturalHeight);
+      const k = 30 / Math.max(im.naturalWidth, im.naturalHeight);
       c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
     };
   }
@@ -3658,7 +3698,7 @@ window.IP = window.IP || {};
     for (const k in D.pics) D.pics[k] = [load(U[D.pics[k][0]])].concat(D.pics[k].slice(1));
     const H = HEADS[id]; if (H) (A.SHOP_HEAD = A.SHOP_HEAD || {})[id] = { img: D.pics.grown[0], sx: H[0], sy: H[1], sw: H[2], sh: H[3], flip: true }; // head close-up for the shop, facing left like the chicken and pig
     const [res, url] = D.icon, im = load(U[url]), prevIcon = A.ICON[res];
-    A.ICON[res] = (c) => { if (!ok(im)) return prevIcon && prevIcon(c); const s = 32 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * s / 2, -im.naturalHeight * s / 2, im.naturalWidth * s, im.naturalHeight * s); };
+    A.ICON[res] = (c) => { if (!ok(im)) return prevIcon && prevIcon(c); const s = 30 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * s / 2, -im.naturalHeight * s / 2, im.naturalWidth * s, im.naturalHeight * s); };
   }
   // the duck paddles on its painted ring of water: now and then it dives under (tipping forward, then popping
   // back up) or rises to flap, shaking off drops
@@ -4451,6 +4491,22 @@ window.IP = window.IP || {};
   };
   G.addRes = function (res, n) { S.inv[res] = (S.inv[res] || 0) + n; G.emit('inv'); };
   G.invCount = (res) => S.inv[res] || 0;
+  // the pantry keeps food for cooking: it can't be sold or sent with orders, and the cookbook uses it before the inventory
+  G.pantryCount = (res) => (S.pantry && S.pantry[res]) || 0;
+  G.cookCount = (res) => G.invCount(res) + G.pantryCount(res);
+  G.toPantry = function (res, n) {
+    n = Math.min(n, G.invCount(res)); if (n <= 0) return 0;
+    S.pantry = S.pantry || {};
+    S.inv[res] -= n; if (!S.inv[res]) delete S.inv[res];
+    S.pantry[res] = (S.pantry[res] || 0) + n;
+    G.emit('inv'); return n;
+  };
+  G.fromPantry = function (res, n) {
+    n = Math.min(n, G.pantryCount(res)); if (n <= 0) return 0;
+    S.pantry[res] -= n; if (!S.pantry[res]) delete S.pantry[res];
+    S.inv[res] = (S.inv[res] || 0) + n;
+    G.emit('inv'); return n;
+  };
 
   // Market: two "hot" resources rotate every 15 minutes
   G.hotItems = function () {
@@ -4904,7 +4960,7 @@ window.IP = window.IP || {};
 
   // ---------------- cooking ----------------
   G.knows = (rec) => !rec.learn || (S.learned || []).includes(rec.id);
-  G.canCook = (rec) => rec.lvl <= S.lvl && G.knows(rec) && Object.entries(rec.needs).every(([r, q]) => G.invCount(r) >= q);
+  G.canCook = (rec) => rec.lvl <= S.lvl && G.knows(rec) && Object.entries(rec.needs).every(([r, q]) => G.cookCount(r) >= q);
   G.learnRecipe = function (rid) {
     const rec = IP.RECIPES.find((r) => r.id === rid);
     if (!rec || G.knows(rec) || rec.lvl > S.lvl || !G.spend(rec.learn)) return false;
@@ -4917,7 +4973,11 @@ window.IP = window.IP || {};
     const pot = byUid.get(potUid);
     const rec = IP.RECIPES.find((r) => r.id === rid);
     if (!pot || pot.cook || !rec || !G.canCook(rec)) return false;
-    for (const [r, q] of Object.entries(rec.needs)) { S.inv[r] -= q; if (!S.inv[r]) delete S.inv[r]; }
+    for (const [r, q] of Object.entries(rec.needs)) {
+      const p = Math.min(q, G.pantryCount(r));
+      if (p) { S.pantry[r] -= p; if (!S.pantry[r]) delete S.pantry[r]; }
+      if (q > p) { S.inv[r] -= q - p; if (!S.inv[r]) delete S.inv[r]; }
+    }
     pot.cook = { rid, at: now(), ready: now() + rec.time * 1000 };
     S.cooked = S.cooked || {}; S.cooked[rid] = (S.cooked[rid] || 0) + 1;
     G.event('cook');
@@ -5235,7 +5295,7 @@ window.IP = window.IP || {};
       try {
         S = JSON.parse(raw);
         S.finds = (S.finds || []).filter((f) => f.kind !== 'star'); // starfish were retired for the painted finds
-        S.stats = S.stats || {}; S.inv = S.inv || {}; S.orders = S.orders || [];
+        S.stats = S.stats || {}; S.inv = S.inv || {}; S.pantry = S.pantry || {}; S.orders = S.orders || [];
         S.barnStore = S.barnStore || []; S.mats = S.mats || {};
         // recipes learned so far: older saves already knew every recipe up to their level
         if (!S.learned) S.learned = IP.RECIPES.filter((r) => !r.learn || r.lvl <= S.lvl).map((r) => r.id);
@@ -7620,6 +7680,13 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     IP.Audio.play('open');
     UI.renderInventory();
   };
+  // big shop-style windows shrink to fit small screens instead of running off them
+  UI.fitModal = function () {
+    const m = $('#modal-root .modal.shopm'); if (!m) return;
+    const s = Math.min(1, (window.innerHeight - 50) / m.offsetHeight, (window.innerWidth - 50) / m.offsetWidth);
+    m.style.scale = s < 1 ? String(s) : '';
+  };
+  window.addEventListener('resize', () => UI.fitModal());
   UI.renderInventory = function () {
     const m = $('.modal.invm'); if (!m) return;
     const mb = $('.shop-body', m);
@@ -7628,39 +7695,44 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
     const S = G.state();
     const nOrd = S.orders.filter((o) => G.canDeliver(o)).length;
     const tb = $('.shop-tabs', m); tb.innerHTML = '';
-    for (const [id, label] of [['harvest', 'Harvested'], ['orders', 'Orders' + (nOrd ? ` <span class="tb">${nOrd}</span>` : '')]]) {
+    for (const [id, label] of [['harvest', 'Harvested'], ['pantry', 'Pantry'], ['orders', 'Orders' + (nOrd ? ` <span class="tb">${nOrd}</span>` : '')]]) {
       const b = el('button', 'stab' + (id === UI.invTab ? ' on' : ''), label);
       b.onclick = () => { IP.Audio.play('click'); UI.invTab = id; UI.invPage = 0; UI.renderInventory(); };
       tb.appendChild(b);
     }
-    if (UI.invTab === 'harvest') {
+    if (UI.invTab === 'harvest' || UI.invTab === 'pantry') {
+      const pan = UI.invTab === 'pantry', bag = pan ? (S.pantry || {}) : S.inv;
       const hot = G.hotItems().items;
-      const keys = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && IP.RES[k]);
+      const keys = Object.keys(bag).filter((k) => bag[k] > 0 && IP.RES[k]);
       const order = ['crop', 'fruit', 'animal', 'dish'];
       keys.sort((a, b) => order.indexOf(IP.RES[a].kind) - order.indexOf(IP.RES[b].kind) || a.localeCompare(b));
       const grid = el('div', 'grid inv');
-      if (!keys.length) grid.innerHTML = '<div class="empty">Nothing here yet. Harvest crops, collect from trees and animals, or cook dishes!</div>';
+      if (!keys.length) grid.innerHTML = pan ? '<div class="empty">Your pantry is empty. Press Pantry on anything in the Harvested tab to keep it for cooking.</div>' : '<div class="empty">Nothing here yet. Harvest crops, collect from trees and animals, or cook dishes!</div>';
       // two rows a page, turned with the side arrows like the shop and barn
       mb.appendChild(grid);
-      const cols = Math.max(1, Math.floor((grid.clientWidth + 16) / (150 + 16)));
-      const per = cols * 2, pages = Math.max(1, Math.ceil(keys.length / per));
+      const per = 12, pages = Math.max(1, Math.ceil(keys.length / per));
       UI.invPage = Math.max(0, Math.min(pages - 1, UI.invPage));
       $('.shop-arrow.left', m).style.visibility = UI.invPage > 0 ? 'visible' : 'hidden';
       $('.shop-arrow.right', m).style.visibility = UI.invPage < pages - 1 ? 'visible' : 'hidden';
       let total = 0;
-      for (const k of keys) total += S.inv[k] * G.sellPrice(k);
+      for (const k of keys) total += bag[k] * G.sellPrice(k);
       for (const k of keys.slice(UI.invPage * per, UI.invPage * per + per)) {
-        const n = S.inv[k], price = G.sellPrice(k);
+        const n = bag[k], price = G.sellPrice(k);
         const c = el('div', 'card inv' + (hot.includes(k) ? ' hot' : ''));
-        c.innerHTML = `<div class="ct">${IP.RES[k].name}</div><div class="cimg"></div><div class="cnt">×${n}</div><div class="cd">${coinSpan(price)} each${hot.includes(k) ? ' <span class="up">+40%</span>' : ''}</div><div class="cf"></div>`;
-        $('.cimg', c).appendChild(resIcon(k, 40));
-        const b1 = el('button', 'btn small green', 'Sell 1'); b1.onclick = () => { G.sell(k, 1); };
-        const b2 = el('button', 'btn small orange', 'Sell all'); b2.onclick = () => UI.confirm(`Sell all ${n} ${IP.RES[k].name} for ${coinSpan(n * price)}?`, () => G.sell(k, n));
-        $('.cf', c).append(b1, b2);
+        // like the person's reference: the name on top, a big picture with the count under it, the price and Sell on the right
+        c.innerHTML = `<div class="ct">${IP.RES[k].name}</div><div class="ib"><div class="il"><div class="cimg"></div><div class="cnt">×${fmt(n)}</div></div><div class="ir"></div></div>`;
+        c.title = `${coinSpan(price).replace(/<[^>]+>/g, '')} coins each${hot.includes(k) ? ' (+40% today)' : ''}`;
+        $('.cimg', c).appendChild(resIcon(k, 60));
+        if (pan) { const b = el('button', 'btn orange isell', 'Take out'); b.onclick = () => UI.sellDialog(k, 'out'); $('.ir', c).appendChild(b); }
+        else {
+          const bp = el('button', 'btn orange isell', 'Pantry'); bp.onclick = () => UI.sellDialog(k, 'pantry');
+          const b = el('button', 'btn green isell', 'Sell'); b.onclick = () => UI.sellDialog(k);
+          $('.ir', c).append(bp, b);
+        }
         grid.appendChild(c);
       }
       if (pages > 1) mb.appendChild(el('div', 'inv-pages', `Page ${UI.invPage + 1} of ${pages}`));
-      if (keys.length) {
+      if (keys.length && !pan) {
         const foot = el('div', 'invfoot');
         foot.innerHTML = `<span>Everything is worth ${coinSpan(total)}</span>`;
         const b = el('button', 'btn orange', 'Sell everything');
@@ -7675,19 +7747,19 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         const npc = IP.NPCS.find((n) => n.name === ord.npc) || IP.NPCS[0];
         const can = G.canDeliver(ord);
         const c = el('div', 'order' + (can ? ' can' : ''));
-        c.innerHTML = `<div class="onpc"><div class="face" style="background:${npc.col}">${npc.name.split(' ').pop()[0]}</div><b>${ord.npc}</b></div><div class="oitems"></div><div class="orew">${coinSpan(ord.coins)} <span class="cn"><i class="ic-xp"></i>${ord.xp}</span></div><div class="obtn"></div>`;
+        c.innerHTML = `<div class="onpc"><div class="face" style="background:${npc.col}">${npc.name.split(' ').pop()[0]}</div><b>${ord.npc}</b></div><div class="oitems"></div><div class="orew">${coinSpan(ord.coins)} <span class="cn"><i class="ic-xp"></i>${ord.xp}</span></div><div class="oact"></div>`;
         const it = $('.oitems', c);
         for (const [r, q] of Object.entries(ord.items)) {
           const have = G.invCount(r);
           const s = el('div', 'oit' + (have >= q ? ' ok' : ''));
-          s.appendChild(resIcon(r, 30));
+          s.appendChild(resIcon(r, 58));
           s.appendChild(el('span', '', `${Math.min(have, q)}/${q}`));
           s.title = IP.RES[r].name;
           it.appendChild(s);
         }
         const b = el('button', 'btn small green', 'Deliver'); b.disabled = !can; b.onclick = () => G.deliver(ord.id);
         const sk = el('button', 'btn small grey skip', 'Skip'); sk.onclick = () => { if (!G.skipOrder(ord.id)) UI.toast('You can skip another order in a few seconds.', 'info'); };
-        $('.obtn', c).append(b, sk);
+        $('.oact', c).append(b, sk);
         list.appendChild(c);
       }
       mb.appendChild(list);
@@ -7783,7 +7855,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       } else { const lk = el('div', 'cb-lock'); lk.appendChild(lockCanvas()); dish.appendChild(lk); }
       const nd = $('.cb-needs', row);
       for (const [r, q] of Object.entries(rec.needs)) {
-        const have = G.invCount(r);
+        const have = G.cookCount(r);
         const s2 = el('span', 'cb-need' + (have >= q ? ' ok' : ''));
         s2.appendChild(resIcon(r, 38)); s2.appendChild(el('b', '', String(q)));
         s2.title = `${IP.RES[r].name}: you have ${have}, need ${q}`;
@@ -7803,7 +7875,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         };
         btn.appendChild(b);
       } else {
-        const missing = Object.entries(rec.needs).filter(([r, q]) => G.invCount(r) < q).map(([r, q]) => `${q - G.invCount(r)} ${IP.RES[r].name}`);
+        const missing = Object.entries(rec.needs).filter(([r, q]) => G.cookCount(r) < q).map(([r, q]) => `${q - G.cookCount(r)} ${IP.RES[r].name}`);
         const why = !pot ? 'Build a Cooking Pot first.' : pot.cook ? (G.isReady(pot) ? 'Collect the dish in this pot first.' : 'This pot is busy cooking.') : missing.length ? `You still need ${missing.join(', ')}.` : '';
         const b = el('button', 'cb-cook' + (why ? ' dis' : ''), 'Cook');
         if (why) b.dataset.tip = why;
@@ -8164,6 +8236,36 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
 
   // ---------------- confirm / level up ----------------
   // yes / no question on top of whatever is open (a window underneath stays open)
+  // sell some of one item: a slider (set to all at first) with arrows that step it by one, like the person's reference
+  // mode: 'sell' (default), 'pantry' (move into the pantry) or 'out' (take back out of the pantry)
+  UI.sellDialog = function (k, mode = 'sell') {
+    const S = G.state(), have = mode === 'out' ? G.pantryCount(k) : (S.inv[k] || 0); if (!have) return;
+    let root = $('#confirm-root');
+    if (!root) { root = el('div', 'confirm-root'); root.id = 'confirm-root'; document.body.appendChild(root); }
+    root.innerHTML = '';
+    const box = el('div', 'confirmbox sellbox');
+    box.innerHTML = `<button class="cx" title="Close">✕</button><h3>${IP.RES[k].name}</h3><div class="sl-pic"><span class="sl-ic"></span><b class="sl-n"></b></div>
+      <div class="sl-row"><button class="sl-arr l" title="One less"></button><input type="range" min="1" max="${have}" value="${have}"><button class="sl-arr r" title="One more"></button></div>
+      <p class="sl-for">${mode === 'sell' ? 'Sell for <span class="sl-c"></span>' : mode === 'pantry' ? 'Move to the pantry' : 'Take out of the pantry'}</p><div class="crow"></div>`;
+    $('.sl-ic', box).appendChild(resIcon(k, 64));
+    const rg = $('input', box);
+    const upd = () => { const v = +rg.value; $('.sl-n', box).textContent = '×' + fmt(v); if (mode === 'sell') $('.sl-c', box).innerHTML = coinSpan(v * G.sellPrice(k)); rg.style.setProperty('--p', have > 1 ? ((v - 1) / (have - 1)) * 100 + '%' : '100%'); };
+    rg.oninput = upd;
+    $('.sl-arr.l', box).onclick = () => { rg.value = Math.max(1, +rg.value - 1); upd(); };
+    $('.sl-arr.r', box).onclick = () => { rg.value = Math.min(have, +rg.value + 1); upd(); };
+    upd();
+    const close = () => { root.style.display = 'none'; root.innerHTML = ''; };
+    const mk = (key, label, cls) => { const b = el('button', 'cbtn ' + cls); b.title = label; const im = uiImg(key); if (im) b.appendChild(im); else b.textContent = label; return b; };
+    const y = mk('yes', 'Sell', 'yes'), n = mk('no', 'Cancel', 'no');
+    y.onclick = () => { IP.Audio.play('click'); close(); const v = +rg.value; if (mode === 'pantry') G.toPantry(k, v); else if (mode === 'out') G.fromPantry(k, v); else G.sell(k, Math.min(v, S.inv[k] || 0)); };
+    n.onclick = () => { IP.Audio.play('click'); close(); };
+    const x = $('.cx', box); const xi = uiImg('x'); if (xi) { x.textContent = ''; x.appendChild(xi); } x.onclick = n.onclick;
+    $('.crow', box).append(y, n);
+    root.appendChild(box);
+    root.onpointerdown = (e) => { if (e.target === root) close(); };
+    root.style.display = 'flex';
+    IP.Audio.play('open');
+  };
   UI.confirm = function (text, onYes) {
     let root = $('#confirm-root');
     if (!root) { root = el('div', 'confirm-root'); root.id = 'confirm-root'; document.body.appendChild(root); }
@@ -8261,6 +8363,8 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       UI.toast(`Welcome back! You were away for ${UI.fmtTime(offline * 1000)}. Your island kept growing.`, 'good');
     }
   };
+  // every shop-style window fits the screen after it is drawn
+  for (const f of ['renderInventory', 'renderShop']) { const g = UI[f]; UI[f] = function () { const r = g.apply(this, arguments); UI.fitModal(); return r; }; }
 })(window.IP);
 
 </script>

@@ -690,6 +690,13 @@
     IP.Audio.play('open');
     UI.renderInventory();
   };
+  // big shop-style windows shrink to fit small screens instead of running off them
+  UI.fitModal = function () {
+    const m = $('#modal-root .modal.shopm'); if (!m) return;
+    const s = Math.min(1, (window.innerHeight - 50) / m.offsetHeight, (window.innerWidth - 50) / m.offsetWidth);
+    m.style.scale = s < 1 ? String(s) : '';
+  };
+  window.addEventListener('resize', () => UI.fitModal());
   UI.renderInventory = function () {
     const m = $('.modal.invm'); if (!m) return;
     const mb = $('.shop-body', m);
@@ -698,39 +705,44 @@
     const S = G.state();
     const nOrd = S.orders.filter((o) => G.canDeliver(o)).length;
     const tb = $('.shop-tabs', m); tb.innerHTML = '';
-    for (const [id, label] of [['harvest', 'Harvested'], ['orders', 'Orders' + (nOrd ? ` <span class="tb">${nOrd}</span>` : '')]]) {
+    for (const [id, label] of [['harvest', 'Harvested'], ['pantry', 'Pantry'], ['orders', 'Orders' + (nOrd ? ` <span class="tb">${nOrd}</span>` : '')]]) {
       const b = el('button', 'stab' + (id === UI.invTab ? ' on' : ''), label);
       b.onclick = () => { IP.Audio.play('click'); UI.invTab = id; UI.invPage = 0; UI.renderInventory(); };
       tb.appendChild(b);
     }
-    if (UI.invTab === 'harvest') {
+    if (UI.invTab === 'harvest' || UI.invTab === 'pantry') {
+      const pan = UI.invTab === 'pantry', bag = pan ? (S.pantry || {}) : S.inv;
       const hot = G.hotItems().items;
-      const keys = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && IP.RES[k]);
+      const keys = Object.keys(bag).filter((k) => bag[k] > 0 && IP.RES[k]);
       const order = ['crop', 'fruit', 'animal', 'dish'];
       keys.sort((a, b) => order.indexOf(IP.RES[a].kind) - order.indexOf(IP.RES[b].kind) || a.localeCompare(b));
       const grid = el('div', 'grid inv');
-      if (!keys.length) grid.innerHTML = '<div class="empty">Nothing here yet. Harvest crops, collect from trees and animals, or cook dishes!</div>';
+      if (!keys.length) grid.innerHTML = pan ? '<div class="empty">Your pantry is empty. Press Pantry on anything in the Harvested tab to keep it for cooking.</div>' : '<div class="empty">Nothing here yet. Harvest crops, collect from trees and animals, or cook dishes!</div>';
       // two rows a page, turned with the side arrows like the shop and barn
       mb.appendChild(grid);
-      const cols = Math.max(1, Math.floor((grid.clientWidth + 16) / (150 + 16)));
-      const per = cols * 2, pages = Math.max(1, Math.ceil(keys.length / per));
+      const per = 12, pages = Math.max(1, Math.ceil(keys.length / per));
       UI.invPage = Math.max(0, Math.min(pages - 1, UI.invPage));
       $('.shop-arrow.left', m).style.visibility = UI.invPage > 0 ? 'visible' : 'hidden';
       $('.shop-arrow.right', m).style.visibility = UI.invPage < pages - 1 ? 'visible' : 'hidden';
       let total = 0;
-      for (const k of keys) total += S.inv[k] * G.sellPrice(k);
+      for (const k of keys) total += bag[k] * G.sellPrice(k);
       for (const k of keys.slice(UI.invPage * per, UI.invPage * per + per)) {
-        const n = S.inv[k], price = G.sellPrice(k);
+        const n = bag[k], price = G.sellPrice(k);
         const c = el('div', 'card inv' + (hot.includes(k) ? ' hot' : ''));
-        c.innerHTML = `<div class="ct">${IP.RES[k].name}</div><div class="cimg"></div><div class="cnt">×${n}</div><div class="cd">${coinSpan(price)} each${hot.includes(k) ? ' <span class="up">+40%</span>' : ''}</div><div class="cf"></div>`;
-        $('.cimg', c).appendChild(resIcon(k, 40));
-        const b1 = el('button', 'btn small green', 'Sell 1'); b1.onclick = () => { G.sell(k, 1); };
-        const b2 = el('button', 'btn small orange', 'Sell all'); b2.onclick = () => UI.confirm(`Sell all ${n} ${IP.RES[k].name} for ${coinSpan(n * price)}?`, () => G.sell(k, n));
-        $('.cf', c).append(b1, b2);
+        // like the person's reference: the name on top, a big picture with the count under it, the price and Sell on the right
+        c.innerHTML = `<div class="ct">${IP.RES[k].name}</div><div class="ib"><div class="il"><div class="cimg"></div><div class="cnt">×${fmt(n)}</div></div><div class="ir"></div></div>`;
+        c.title = `${coinSpan(price).replace(/<[^>]+>/g, '')} coins each${hot.includes(k) ? ' (+40% today)' : ''}`;
+        $('.cimg', c).appendChild(resIcon(k, 60));
+        if (pan) { const b = el('button', 'btn orange isell', 'Take out'); b.onclick = () => UI.sellDialog(k, 'out'); $('.ir', c).appendChild(b); }
+        else {
+          const bp = el('button', 'btn orange isell', 'Pantry'); bp.onclick = () => UI.sellDialog(k, 'pantry');
+          const b = el('button', 'btn green isell', 'Sell'); b.onclick = () => UI.sellDialog(k);
+          $('.ir', c).append(bp, b);
+        }
         grid.appendChild(c);
       }
       if (pages > 1) mb.appendChild(el('div', 'inv-pages', `Page ${UI.invPage + 1} of ${pages}`));
-      if (keys.length) {
+      if (keys.length && !pan) {
         const foot = el('div', 'invfoot');
         foot.innerHTML = `<span>Everything is worth ${coinSpan(total)}</span>`;
         const b = el('button', 'btn orange', 'Sell everything');
@@ -745,19 +757,19 @@
         const npc = IP.NPCS.find((n) => n.name === ord.npc) || IP.NPCS[0];
         const can = G.canDeliver(ord);
         const c = el('div', 'order' + (can ? ' can' : ''));
-        c.innerHTML = `<div class="onpc"><div class="face" style="background:${npc.col}">${npc.name.split(' ').pop()[0]}</div><b>${ord.npc}</b></div><div class="oitems"></div><div class="orew">${coinSpan(ord.coins)} <span class="cn"><i class="ic-xp"></i>${ord.xp}</span></div><div class="obtn"></div>`;
+        c.innerHTML = `<div class="onpc"><div class="face" style="background:${npc.col}">${npc.name.split(' ').pop()[0]}</div><b>${ord.npc}</b></div><div class="oitems"></div><div class="orew">${coinSpan(ord.coins)} <span class="cn"><i class="ic-xp"></i>${ord.xp}</span></div><div class="oact"></div>`;
         const it = $('.oitems', c);
         for (const [r, q] of Object.entries(ord.items)) {
           const have = G.invCount(r);
           const s = el('div', 'oit' + (have >= q ? ' ok' : ''));
-          s.appendChild(resIcon(r, 30));
+          s.appendChild(resIcon(r, 58));
           s.appendChild(el('span', '', `${Math.min(have, q)}/${q}`));
           s.title = IP.RES[r].name;
           it.appendChild(s);
         }
         const b = el('button', 'btn small green', 'Deliver'); b.disabled = !can; b.onclick = () => G.deliver(ord.id);
         const sk = el('button', 'btn small grey skip', 'Skip'); sk.onclick = () => { if (!G.skipOrder(ord.id)) UI.toast('You can skip another order in a few seconds.', 'info'); };
-        $('.obtn', c).append(b, sk);
+        $('.oact', c).append(b, sk);
         list.appendChild(c);
       }
       mb.appendChild(list);
@@ -853,7 +865,7 @@
       } else { const lk = el('div', 'cb-lock'); lk.appendChild(lockCanvas()); dish.appendChild(lk); }
       const nd = $('.cb-needs', row);
       for (const [r, q] of Object.entries(rec.needs)) {
-        const have = G.invCount(r);
+        const have = G.cookCount(r);
         const s2 = el('span', 'cb-need' + (have >= q ? ' ok' : ''));
         s2.appendChild(resIcon(r, 38)); s2.appendChild(el('b', '', String(q)));
         s2.title = `${IP.RES[r].name}: you have ${have}, need ${q}`;
@@ -873,7 +885,7 @@
         };
         btn.appendChild(b);
       } else {
-        const missing = Object.entries(rec.needs).filter(([r, q]) => G.invCount(r) < q).map(([r, q]) => `${q - G.invCount(r)} ${IP.RES[r].name}`);
+        const missing = Object.entries(rec.needs).filter(([r, q]) => G.cookCount(r) < q).map(([r, q]) => `${q - G.cookCount(r)} ${IP.RES[r].name}`);
         const why = !pot ? 'Build a Cooking Pot first.' : pot.cook ? (G.isReady(pot) ? 'Collect the dish in this pot first.' : 'This pot is busy cooking.') : missing.length ? `You still need ${missing.join(', ')}.` : '';
         const b = el('button', 'cb-cook' + (why ? ' dis' : ''), 'Cook');
         if (why) b.dataset.tip = why;
@@ -1234,6 +1246,36 @@
 
   // ---------------- confirm / level up ----------------
   // yes / no question on top of whatever is open (a window underneath stays open)
+  // sell some of one item: a slider (set to all at first) with arrows that step it by one, like the person's reference
+  // mode: 'sell' (default), 'pantry' (move into the pantry) or 'out' (take back out of the pantry)
+  UI.sellDialog = function (k, mode = 'sell') {
+    const S = G.state(), have = mode === 'out' ? G.pantryCount(k) : (S.inv[k] || 0); if (!have) return;
+    let root = $('#confirm-root');
+    if (!root) { root = el('div', 'confirm-root'); root.id = 'confirm-root'; document.body.appendChild(root); }
+    root.innerHTML = '';
+    const box = el('div', 'confirmbox sellbox');
+    box.innerHTML = `<button class="cx" title="Close">✕</button><h3>${IP.RES[k].name}</h3><div class="sl-pic"><span class="sl-ic"></span><b class="sl-n"></b></div>
+      <div class="sl-row"><button class="sl-arr l" title="One less"></button><input type="range" min="1" max="${have}" value="${have}"><button class="sl-arr r" title="One more"></button></div>
+      <p class="sl-for">${mode === 'sell' ? 'Sell for <span class="sl-c"></span>' : mode === 'pantry' ? 'Move to the pantry' : 'Take out of the pantry'}</p><div class="crow"></div>`;
+    $('.sl-ic', box).appendChild(resIcon(k, 64));
+    const rg = $('input', box);
+    const upd = () => { const v = +rg.value; $('.sl-n', box).textContent = '×' + fmt(v); if (mode === 'sell') $('.sl-c', box).innerHTML = coinSpan(v * G.sellPrice(k)); rg.style.setProperty('--p', have > 1 ? ((v - 1) / (have - 1)) * 100 + '%' : '100%'); };
+    rg.oninput = upd;
+    $('.sl-arr.l', box).onclick = () => { rg.value = Math.max(1, +rg.value - 1); upd(); };
+    $('.sl-arr.r', box).onclick = () => { rg.value = Math.min(have, +rg.value + 1); upd(); };
+    upd();
+    const close = () => { root.style.display = 'none'; root.innerHTML = ''; };
+    const mk = (key, label, cls) => { const b = el('button', 'cbtn ' + cls); b.title = label; const im = uiImg(key); if (im) b.appendChild(im); else b.textContent = label; return b; };
+    const y = mk('yes', 'Sell', 'yes'), n = mk('no', 'Cancel', 'no');
+    y.onclick = () => { IP.Audio.play('click'); close(); const v = +rg.value; if (mode === 'pantry') G.toPantry(k, v); else if (mode === 'out') G.fromPantry(k, v); else G.sell(k, Math.min(v, S.inv[k] || 0)); };
+    n.onclick = () => { IP.Audio.play('click'); close(); };
+    const x = $('.cx', box); const xi = uiImg('x'); if (xi) { x.textContent = ''; x.appendChild(xi); } x.onclick = n.onclick;
+    $('.crow', box).append(y, n);
+    root.appendChild(box);
+    root.onpointerdown = (e) => { if (e.target === root) close(); };
+    root.style.display = 'flex';
+    IP.Audio.play('open');
+  };
   UI.confirm = function (text, onYes) {
     let root = $('#confirm-root');
     if (!root) { root = el('div', 'confirm-root'); root.id = 'confirm-root'; document.body.appendChild(root); }
@@ -1331,4 +1373,6 @@
       UI.toast(`Welcome back! You were away for ${UI.fmtTime(offline * 1000)}. Your island kept growing.`, 'good');
     }
   };
+  // every shop-style window fits the screen after it is drawn
+  for (const f of ['renderInventory', 'renderShop']) { const g = UI[f]; UI[f] = function () { const r = g.apply(this, arguments); UI.fitModal(); return r; }; }
 })(window.IP);

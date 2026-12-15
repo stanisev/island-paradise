@@ -138,6 +138,22 @@
   };
   G.addRes = function (res, n) { S.inv[res] = (S.inv[res] || 0) + n; G.emit('inv'); };
   G.invCount = (res) => S.inv[res] || 0;
+  // the pantry keeps food for cooking: it can't be sold or sent with orders, and the cookbook uses it before the inventory
+  G.pantryCount = (res) => (S.pantry && S.pantry[res]) || 0;
+  G.cookCount = (res) => G.invCount(res) + G.pantryCount(res);
+  G.toPantry = function (res, n) {
+    n = Math.min(n, G.invCount(res)); if (n <= 0) return 0;
+    S.pantry = S.pantry || {};
+    S.inv[res] -= n; if (!S.inv[res]) delete S.inv[res];
+    S.pantry[res] = (S.pantry[res] || 0) + n;
+    G.emit('inv'); return n;
+  };
+  G.fromPantry = function (res, n) {
+    n = Math.min(n, G.pantryCount(res)); if (n <= 0) return 0;
+    S.pantry[res] -= n; if (!S.pantry[res]) delete S.pantry[res];
+    S.inv[res] = (S.inv[res] || 0) + n;
+    G.emit('inv'); return n;
+  };
 
   // Market: two "hot" resources rotate every 15 minutes
   G.hotItems = function () {
@@ -591,7 +607,7 @@
 
   // ---------------- cooking ----------------
   G.knows = (rec) => !rec.learn || (S.learned || []).includes(rec.id);
-  G.canCook = (rec) => rec.lvl <= S.lvl && G.knows(rec) && Object.entries(rec.needs).every(([r, q]) => G.invCount(r) >= q);
+  G.canCook = (rec) => rec.lvl <= S.lvl && G.knows(rec) && Object.entries(rec.needs).every(([r, q]) => G.cookCount(r) >= q);
   G.learnRecipe = function (rid) {
     const rec = IP.RECIPES.find((r) => r.id === rid);
     if (!rec || G.knows(rec) || rec.lvl > S.lvl || !G.spend(rec.learn)) return false;
@@ -604,7 +620,11 @@
     const pot = byUid.get(potUid);
     const rec = IP.RECIPES.find((r) => r.id === rid);
     if (!pot || pot.cook || !rec || !G.canCook(rec)) return false;
-    for (const [r, q] of Object.entries(rec.needs)) { S.inv[r] -= q; if (!S.inv[r]) delete S.inv[r]; }
+    for (const [r, q] of Object.entries(rec.needs)) {
+      const p = Math.min(q, G.pantryCount(r));
+      if (p) { S.pantry[r] -= p; if (!S.pantry[r]) delete S.pantry[r]; }
+      if (q > p) { S.inv[r] -= q - p; if (!S.inv[r]) delete S.inv[r]; }
+    }
     pot.cook = { rid, at: now(), ready: now() + rec.time * 1000 };
     S.cooked = S.cooked || {}; S.cooked[rid] = (S.cooked[rid] || 0) + 1;
     G.event('cook');
@@ -922,7 +942,7 @@
       try {
         S = JSON.parse(raw);
         S.finds = (S.finds || []).filter((f) => f.kind !== 'star'); // starfish were retired for the painted finds
-        S.stats = S.stats || {}; S.inv = S.inv || {}; S.orders = S.orders || [];
+        S.stats = S.stats || {}; S.inv = S.inv || {}; S.pantry = S.pantry || {}; S.orders = S.orders || [];
         S.barnStore = S.barnStore || []; S.mats = S.mats || {};
         // recipes learned so far: older saves already knew every recipe up to their level
         if (!S.learned) S.learned = IP.RECIPES.filter((r) => !r.learn || r.lvl <= S.lvl).map((r) => r.id);

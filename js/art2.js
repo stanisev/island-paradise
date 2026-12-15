@@ -552,7 +552,7 @@
   for (const m of Object.keys(DRAWN)) {
     A.ICON['mat_' + m] = (c) => {
       const im = MAT_IM[m];
-      if (im && im.complete && im.naturalWidth) { const k = 32 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); }
+      if (im && im.complete && im.naturalWidth) { const k = 30 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); }
       else DRAWN[m](c);
     };
   }
@@ -702,7 +702,7 @@
     const prevIcon = A.ICON[id], pc = P[id];
     A.ICON[id] = (c) => {
       if (!ok(pc.icon)) return prevIcon && prevIcon(c);
-      const im = pc.icon, k = 34 / Math.max(im.naturalWidth, im.naturalHeight);
+      const im = pc.icon, k = 30 / Math.max(im.naturalWidth, im.naturalHeight); // a little margin so the edges never touch the box
       c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
     };
   }
@@ -1241,7 +1241,7 @@
     const [res, url] = T.icon, im = load(U[url]), prevIcon = A.ICON[res];
     A.ICON[res] = (c) => {
       if (!ok(im)) return prevIcon && prevIcon(c);
-      const k = 34 / Math.max(im.naturalWidth, im.naturalHeight);
+      const k = 30 / Math.max(im.naturalWidth, im.naturalHeight);
       c.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
     };
   }
@@ -1349,7 +1349,7 @@
     for (const k in D.pics) D.pics[k] = [load(U[D.pics[k][0]])].concat(D.pics[k].slice(1));
     const H = HEADS[id]; if (H) (A.SHOP_HEAD = A.SHOP_HEAD || {})[id] = { img: D.pics.grown[0], sx: H[0], sy: H[1], sw: H[2], sh: H[3], flip: true }; // head close-up for the shop, facing left like the chicken and pig
     const [res, url] = D.icon, im = load(U[url]), prevIcon = A.ICON[res];
-    A.ICON[res] = (c) => { if (!ok(im)) return prevIcon && prevIcon(c); const s = 32 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * s / 2, -im.naturalHeight * s / 2, im.naturalWidth * s, im.naturalHeight * s); };
+    A.ICON[res] = (c) => { if (!ok(im)) return prevIcon && prevIcon(c); const s = 30 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * s / 2, -im.naturalHeight * s / 2, im.naturalWidth * s, im.naturalHeight * s); };
   }
   // the duck paddles on its painted ring of water: now and then it dives under (tipping forward, then popping
   // back up) or rises to flap, shaking off drops
