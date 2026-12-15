@@ -750,6 +750,7 @@ body .camctl.rowed { grid-template-columns: repeat(2, auto); }
 .scard .sc-stars b.on { color: #ffc21a; text-shadow: 0 0 0 #8a5a10, 0 1px 0 #8a5a10, 1px 0 0 #8a5a10, -1px 0 0 #8a5a10, 0 -1px 0 #8a5a10; }
 .scard.locked .sc-stars { display: none; }
 .shop-tip .startip { display: block; text-align: left; font-size: 17px; line-height: 1.35; }
+.scard .sc-excl { margin-right: auto; background: linear-gradient(#b86bff, #7a2fd0); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 8px; transform: translateY(-7px); box-shadow: 0 2px 0 #4d1a8a; letter-spacing: .3px; }
 
 </style>
 </head>
@@ -772,16 +773,16 @@ window.IP = window.IP || {};
   // ---------- Resources (things that live in the inventory) ----------
   // kind: crop | fruit | animal | dish | find
   IP.RES = {
-    raspberry: { name: 'Raspberries', desc: 'Sweet berries on a thorny little bush.', price: 9, kind: 'crop' },
-    onion: { name: 'Onions', desc: 'Crisp onions. No tears, promise.', price: 11, kind: 'crop' },
-    cabbage: { name: 'Cabbage', desc: 'Big leafy heads for hearty stews.', price: 17, kind: 'crop' },
-    beans: { name: 'Green Beans', desc: 'Climbing vines full of crunchy pods.', price: 12, kind: 'crop' },
-    corn: { name: 'Corn', desc: 'Sweet wonderful corn.', price: 14, kind: 'crop' },
-    tomato: { name: 'Tomatoes', desc: 'Sun-ripened and juicy.', price: 17, kind: 'crop' },
-    pineapple: { name: 'Pineapple', desc: 'A spiky crown and a golden heart.', price: 36, kind: 'crop' },
-    pumpkin: { name: 'Pumpkin', desc: 'Round, orange and pie-ready.', price: 45, kind: 'crop' },
-    sugarcane: { name: 'Sugarcane', desc: 'Tall canes full of sweetness.', price: 20, kind: 'crop' },
-    vanilla: { name: 'Vanilla', desc: 'Rare orchids with fragrant pods.', price: 90, kind: 'crop' },
+    raspberry: { name: 'Raspberries', desc: 'Sweet berries on a thorny little bush.', price: 3, kind: 'crop' },
+    onion: { name: 'Onions', desc: 'Crisp onions. No tears, promise.', price: 5, kind: 'crop' },
+    cabbage: { name: 'Cabbage', desc: 'Big leafy heads for hearty stews.', price: 5, kind: 'crop' },
+    beans: { name: 'Green Beans', desc: 'Climbing vines full of crunchy pods.', price: 10, kind: 'crop' },
+    corn: { name: 'Corn', desc: 'Sweet wonderful corn.', price: 9, kind: 'crop' },
+    tomato: { name: 'Tomatoes', desc: 'Sun-ripened and juicy.', price: 26, kind: 'crop' },
+    pineapple: { name: 'Pineapple', desc: 'A spiky crown and a golden heart.', price: 14, kind: 'crop' },
+    pumpkin: { name: 'Pumpkin', desc: 'Round, orange and pie-ready.', price: 11, kind: 'crop' },
+    sugarcane: { name: 'Sugarcane', desc: 'Tall canes full of sweetness.', price: 14, kind: 'crop' },
+    vanilla: { name: 'Vanilla', desc: 'Rare orchids with fragrant pods.', price: 30, kind: 'crop' },
     blueberry: { name: 'Blueberries', desc: 'Perfect for making blueberry pancakes...', price: 40, kind: 'crop' },
     cantaloupe: { name: 'Cantaloupes', desc: 'This super speedy crop makes several delicious dishes!', price: 15, kind: 'crop' },
     lilikoi: { name: 'Lilikoi', desc: 'Tangy passion fruit from a flowering island vine.', price: 8, kind: 'crop' },
@@ -792,25 +793,25 @@ window.IP = window.IP || {};
     grape: { name: 'Grapes', desc: 'Sweet bunches from a sunny island vine.', price: 10, kind: 'crop' },
     coffee: { name: 'Coffee', desc: 'Roasted beans for a strong island brew.', price: 20, kind: 'crop' },
 
-    coconut: { name: 'Coconut', price: 14, kind: 'fruit' },
+    coconut: { name: 'Coconut', price: 10, kind: 'fruit' },
     banana: { name: 'Bananas', price: 10, kind: 'fruit' },
-    orange: { name: 'Oranges', price: 13, kind: 'fruit' },
-    lemon: { name: 'Lemons', price: 14, kind: 'fruit' },
-    apple: { name: 'Apples', price: 15, kind: 'fruit' },
-    mango: { name: 'Mangoes', price: 20, kind: 'fruit' },
-    papaya: { name: 'Papaya', price: 25, kind: 'fruit' },
-    cocoa: { name: 'Cocoa Pods', price: 45, kind: 'fruit' },
+    orange: { name: 'Oranges', price: 14, kind: 'fruit' },
+    lemon: { name: 'Lemons', price: 11, kind: 'fruit' },
+    apple: { name: 'Apples', price: 5, kind: 'fruit' },
+    mango: { name: 'Mangoes', price: 15, kind: 'fruit' },
+    papaya: { name: 'Papaya', price: 15, kind: 'fruit' },
+    cocoa: { name: 'Cocoa Pods', price: 16, kind: 'fruit' },
 
-    egg: { name: 'Eggs', price: 18, kind: 'animal' },
+    egg: { name: 'Eggs', price: 12, kind: 'animal' },
     duck_egg: { name: 'Duck Eggs', price: 15, kind: 'animal' },
-    duck_feather: { name: 'Duck Feathers', price: 15, kind: 'animal' },
-    truffle: { name: 'Truffles', price: 50, kind: 'animal' },
-    milk: { name: 'Milk', price: 45, kind: 'animal' },
-    goat_milk: { name: 'Goat Milk', price: 38, kind: 'animal' },
-    wool: { name: 'Wool', price: 40, kind: 'animal' },
+    duck_feather: { name: 'Duck Feathers', price: 147, kind: 'animal' },
+    truffle: { name: 'Truffles', price: 150, kind: 'animal' },
+    milk: { name: 'Milk', price: 40, kind: 'animal' },
+    goat_milk: { name: 'Goat Milk', price: 35, kind: 'animal' },
+    wool: { name: 'Wool', price: 54, kind: 'animal' },
     black_wool: { name: 'Black Wool', price: 90, kind: 'animal' },
-    llama_fur: { name: 'Llama Fur', price: 45, kind: 'animal' },
-    feather: { name: 'Parrot Feather', price: 60, kind: 'animal' },
+    llama_fur: { name: 'Llama Fur', price: 60, kind: 'animal' },
+    feather: { name: 'Parrot Feather', price: 90, kind: 'animal' },
 
     // dishes from References/recipes-v1.png (the person's list; ingredients the island doesn't grow yet are left out)
     jam: { name: 'Raspberry Jam', desc: 'Spread it thick on anything.', price: 12, kind: 'dish' },
@@ -834,15 +835,15 @@ window.IP = window.IP || {};
   // ---------- Crops ----------
   // look: drawing hints used by art.js
   IP.CROPS = {
-    raspberry: { name: 'Raspberry Bush', seed: 10, time: 45, yield: 2, xp: 4, lvl: 1, look: 'bush', leaf: '#4f9e2c', fruit: '#e0245e' },
-    onion: { name: 'Onion', seed: 12, time: 90, yield: 2, xp: 5, lvl: 1, look: 'bulb', leaf: '#6fbf3a', fruit: '#f4e3b5' },
-    cabbage: { name: 'Cabbage', seed: 18, time: 3 * MIN, yield: 2, xp: 7, lvl: 2, look: 'head', leaf: '#8fd14f', fruit: '#b9ea7a' },
-    beans: { name: 'Bean Plant', seed: 22, time: 5 * MIN, yield: 3, xp: 9, lvl: 3, look: 'vine', leaf: '#3f9a33', fruit: '#86d23a' },
-    corn: { name: 'Corn', seed: 25, time: 8 * MIN, yield: 3, xp: 11, lvl: 4, look: 'stalk', leaf: '#5aae2e', fruit: '#ffd23f' },
-    tomato: { name: 'Tomato', seed: 30, time: 12 * MIN, yield: 3, xp: 14, lvl: 5, look: 'vine', leaf: '#3c8f2b', fruit: '#ec3b2a' },
-    pineapple: { name: 'Pineapple Plant', seed: 45, time: 20 * MIN, yield: 2, xp: 18, lvl: 6, look: 'pine', leaf: '#3f8f3a', fruit: '#f5b82e' },
-    pumpkin: { name: 'Pumpkin', seed: 55, time: 30 * MIN, yield: 2, xp: 22, lvl: 7, look: 'ground', leaf: '#4c9b2f', fruit: '#f58a1f' },
-    vanilla: { name: 'Vanilla Orchid', seed: 80, time: 60 * MIN, yield: 2, xp: 35, lvl: 10, look: 'orchid', leaf: '#3e8a3a', fruit: '#fff4c9' },
+    raspberry: { name: 'Raspberry Bush', seed: 10, time: 4 * 60 * MIN, yield: 10, xp: 1, lvl: 2, look: 'bush', leaf: '#4f9e2c', fruit: '#e0245e' },
+    onion: { name: 'Onion', seed: 30, time: 8 * 60 * MIN, yield: 10, xp: 2, lvl: 4, look: 'bulb', leaf: '#6fbf3a', fruit: '#f4e3b5' },
+    cabbage: { name: 'Cabbage', seed: 22, time: 12 * 60 * MIN, yield: 10, xp: 3, lvl: 2, look: 'head', leaf: '#8fd14f', fruit: '#b9ea7a' },
+    beans: { name: 'Bean Plant', seed: 15, time: 24 * 60 * MIN, yield: 6, xp: 4, lvl: 2, look: 'vine', leaf: '#3f9a33', fruit: '#86d23a' },
+    corn: { name: 'Corn Stalk', seed: 35, time: 2 * 24 * 60 * MIN, yield: 11, xp: 6, lvl: 3, look: 'stalk', leaf: '#5aae2e', fruit: '#ffd23f' },
+    tomato: { name: 'Tomatoes', seed: 120, time: 8 * 60 * MIN, yield: 6, xp: 2, lvl: 25, look: 'vine', leaf: '#3c8f2b', fruit: '#ec3b2a' },
+    pineapple: { name: 'Pineapple Plant', seed: 50, time: 3 * 24 * 60 * MIN, yield: 10, xp: 8, lvl: 6, look: 'pine', leaf: '#3f8f3a', fruit: '#f5b82e' },
+    pumpkin: { name: 'Pumpkin', seed: 15, time: 4 * 60 * MIN, yield: 4, xp: 1, lvl: 1, look: 'ground', leaf: '#4c9b2f', fruit: '#f58a1f' },
+    vanilla: { name: 'Vanilla Orchid', seed: 190, time: 24 * 60 * MIN, yield: 9, xp: 4, lvl: 28, look: 'orchid', leaf: '#3e8a3a', fruit: '#fff4c9' },
     cantaloupe: { name: 'Cantaloupe', seed: 4, time: 3 * MIN, yield: 1, xp: 1, plantXp: 2, lvl: 1, look: 'ground', leaf: '#5aa83a', fruit: '#e6e3b0' },
     lilikoi: { name: 'Lilikoi', seed: 40, time: 4 * 60 * MIN, yield: 8, xp: 1, plantXp: 2, lvl: 1, look: 'bush', leaf: '#4f9e2c', fruit: '#f5a23a' },
     cucumber: { name: 'Cucumber', seed: 27, time: 60 * MIN, yield: 6, xp: 1, plantXp: 2, lvl: 2, look: 'vine', leaf: '#4f9e2c', fruit: '#3f8f2a' },
@@ -854,19 +855,26 @@ window.IP = window.IP || {};
     blueberry: { name: 'Blueberry Bush', seed: 220, time: 5 * 24 * 60 * MIN, yield: 12, xp: 15, plantXp: 2, lvl: 33, look: 'bush', leaf: '#5aa83a', fruit: '#2a4fc8' },
   };
 
-  // ---------- Crop stars (from level 5): harvests needed for star 1 (stars 2 and 3 need 3× and 6× that, counted
-  // from the start), the chance of an excellent crop at 1/2/3 stars, and the third star's faster growing ----------
+  // ---------- Crop stars (from level 5): harvests needed for each star (a number means ×1, ×3, ×6 of it), the chance of an excellent crop at 1/2/3 stars, and the third star's faster growing ----------
   IP.CROP_STAR_LVL = 5;
-  IP.CROP_STAR_BASE = { raspberry: 150, onion: 125, cabbage: 100, beans: 90, corn: 75, tomato: 60, pineapple: 50, pumpkin: 40, vanilla: 30, blueberry: [116, 350, 700], eggplant: [554, 1663, 3327],
+  IP.CROP_STAR_BASE = { raspberry: [150, 450, 900], onion: [200, 600, 1200], cabbage: [116, 350, 700], beans: [108, 325, 650], corn: [112, 337, 675],
+    tomato: [725, 2175, 4350], pineapple: [116, 350, 700], pumpkin: [101, 303, 606], vanilla: [150, 450, 700], blueberry: [116, 350, 700], eggplant: [554, 1663, 3327],
     cantaloupe: [869, 2607, 5215], lilikoi: [300, 900, 1800], cucumber: [766, 2300, 4600], leek: [500, 1500, 3000],
     wheat: [457, 1371, 2742], grape: [253, 761, 1523], coffee: [140, 420, 840] }; // a list sets all three stars exactly
   IP.CROP_STAR_MULT = [1, 3, 6];
   IP.CROP_EXCELLENT = [0, 0.2, 0.35, 0.5];
   IP.CROP_STAR3_SPEED = 0.85;
   // the excellent-crop bonus: what the harvest sells for, less the seeds (at least 5)
-  IP.CROP_BONUS = { blueberry: 330, eggplant: 143, cantaloupe: 33, lilikoi: 30, cucumber: 19, leek: 27, wheat: 150, grape: 45, coffee: 135 };
+  IP.CROP_BONUS = { raspberry: 16, onion: 20, cabbage: 28, corn: 72, tomato: 78, pineapple: 108, pumpkin: 41, vanilla: 130, blueberry: 330, eggplant: 143, cantaloupe: 33, lilikoi: 30, cucumber: 19, leek: 27, wheat: 150, grape: 45, coffee: 135 };
   // crops whose stars change the harvest itself: more per plant from the 1st star, more XP from the 2nd, a set growing time at the 3rd
   IP.CROP_STAR_STATS = {
+    raspberry: { yield: 12, xp: 3, time: (3 * 60 + 40) * MIN },
+    onion: { yield: 12, xp: 4, time: (7 * 60 + 21) * MIN },
+    corn: { yield: 13, xp: 8, time: 44 * 60 * MIN },
+    tomato: { yield: 8, xp: 4, time: (7 * 60 + 21) * MIN },
+    pineapple: { yield: 12, xp: 10, time: 66 * 60 * MIN },
+    pumpkin: { yield: 6, xp: 3, time: (3 * 60 + 40) * MIN },
+    vanilla: { yield: 11, xp: 6, time: (22 * 60 + 4) * MIN },
     cantaloupe: { yield: 3, xp: 3, time: 2 * MIN },
     lilikoi: { yield: 10, xp: 3, time: (3 * 60 + 40) * MIN },
     cucumber: { yield: 8, xp: 3, time: 55 * MIN },
@@ -882,25 +890,25 @@ window.IP = window.IP || {};
   IP.ITEMS = {
     plot: { name: 'Farm Plot', cat: 'farm', cost: 15, lvl: 1, zone: 'grass', walk: true, desc: 'Tilled soil, ready for seeds.' },
 
-    palm: { name: 'Coconut Palm', cat: 'tree', cost: 60, lvl: 1, zone: 'land', produce: { res: 'coconut', n: 2, time: 3 * MIN, xp: 6 }, desc: 'Drops fresh coconuts.' },
-    banana_tree: { name: 'Banana Tree', cat: 'tree', cost: 90, lvl: 2, zone: 'land', produce: { res: 'banana', n: 3, time: 4 * MIN, xp: 7 }, desc: 'Big leaves, sweet bunches.' },
-    orange_tree: { name: 'Orange Tree', cat: 'tree', cost: 120, lvl: 3, zone: 'land', produce: { res: 'orange', n: 3, time: 5 * MIN, xp: 8 }, desc: 'Juicy island oranges.' },
-    lemon_tree: { name: 'Lemon Tree', cat: 'tree', cost: 130, lvl: 4, zone: 'land', produce: { res: 'lemon', n: 3, time: 6 * MIN, xp: 9 }, desc: 'Bright and zesty.' },
-    apple_tree: { name: 'Apple Tree', cat: 'tree', cost: 150, lvl: 5, zone: 'land', produce: { res: 'apple', n: 3, time: 7 * MIN, xp: 10 }, desc: 'Shiny red apples.' },
-    mango_tree: { name: 'Mango Tree', cat: 'tree', cost: 200, lvl: 6, zone: 'land', produce: { res: 'mango', n: 3, time: 9 * MIN, xp: 12 }, desc: 'Golden tropical mangoes.' },
-    papaya_tree: { name: 'Papaya Tree', cat: 'tree', cost: 260, lvl: 8, zone: 'land', produce: { res: 'papaya', n: 3, time: 12 * MIN, xp: 15 }, desc: 'Fruit hangs right off the trunk.' },
-    cocoa_tree: { name: 'Cocoa Tree', cat: 'tree', cost: 320, lvl: 9, zone: 'land', produce: { res: 'cocoa', n: 2, time: 15 * MIN, xp: 18 }, desc: 'Pods for chocolate.' },
-    sugarcane_grove: { name: 'Sugarcane', cat: 'tree', cost: 240, lvl: 7, zone: 'land', produce: { res: 'sugarcane', n: 3, time: 10 * MIN, xp: 13 }, desc: 'Tall sweet canes for cakes, pies and lemonade.' },
+    palm: { name: 'Coconut Palm', cat: 'tree', cost: 252, xp: 2, lvl: 1, zone: 'land', produce: { res: 'coconut', n: 2, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Drops fresh coconuts.' },
+    banana_tree: { name: 'Banana Tree', cat: 'tree', cost: 802, xp: 8, lvl: 25, zone: 'land', produce: { res: 'banana', n: 4, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Big leaves, sweet bunches.' },
+    orange_tree: { name: 'Orange Tree', cat: 'tree', cost: 580, xp: 5, lvl: 14, zone: 'land', produce: { res: 'orange', n: 5, time: 4 * 24 * 60 * MIN, xp: 1 }, desc: 'Juicy island oranges.' },
+    lemon_tree: { name: 'Lemon Tree', cat: 'tree', cost: 454, xp: 4, lvl: 7, zone: 'land', produce: { res: 'lemon', n: 5, time: 4 * 24 * 60 * MIN, xp: 1 }, desc: 'Bright and zesty.' },
+    apple_tree: { name: 'Apple Tree', cat: 'tree', cost: 302, xp: 3, lvl: 3, zone: 'land', produce: { res: 'apple', n: 3, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Shiny red apples.' },
+    mango_tree: { name: 'Mango Tree', cat: 'tree', cost: 654, xp: 6, lvl: 19, zone: 'land', produce: { res: 'mango', n: 4, time: 3 * 24 * 60 * MIN, xp: 1 }, desc: 'Golden tropical mangoes.' },
+    papaya_tree: { name: 'Papaya Tree', cat: 'tree', cost: 620, xp: 6, lvl: 17, zone: 'land', produce: { res: 'papaya', n: 3, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Fruit hangs right off the trunk.' },
+    cocoa_tree: { name: 'Cocoa Tree', cat: 'tree', cost: 565, xp: 5, lvl: 12, zone: 'land', produce: { res: 'cocoa', n: 2, time: 2 * 24 * 60 * MIN, xp: 3 }, desc: 'Pods for chocolate.' },
+    sugarcane_grove: { name: 'Sugarcane', cat: 'tree', cost: 967, xp: 7, lvl: 17, zone: 'land', produce: { res: 'sugarcane', n: 4, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Tall sweet canes for cakes, pies and lemonade.' },
 
-    chicken: { name: 'Chicken', cat: 'animal', cost: 80, lvl: 1, zone: 'grass', walk: true, produce: { res: 'egg', n: 1, time: 2 * MIN, xp: 5 }, desc: 'Lays an egg every couple of minutes.' },
-    duck: { name: 'Duck', cat: 'animal', cost: 100, lvl: 2, zone: 'shore', walk: true, produce: { res: 'duck_feather', n: 2, time: 4 * MIN, xp: 6 }, desc: 'Paddles in the shallows by the beach.' },
-    pig: { name: 'Pig', cat: 'animal', cost: 140, lvl: 2, zone: 'grass', walk: true, produce: { res: 'truffle', n: 1, time: 5 * MIN, xp: 9 }, desc: 'Sniffs out truffles.' },
-    cow: { name: 'Cow', cat: 'animal', cost: 220, lvl: 3, zone: 'grass', walk: true, produce: { res: 'milk', n: 1, time: 6 * MIN, xp: 10 }, desc: 'Fresh island milk.' },
-    sheep: { name: 'Sheep', cat: 'animal', cost: 180, lvl: 4, zone: 'grass', walk: true, produce: { res: 'wool', n: 1, time: 5 * MIN, xp: 9 }, desc: 'Fluffy wool to sell.' },
-    black_sheep: { name: 'Black Sheep', cat: 'animal', cost: 0, d: 300, lvl: 5, zone: 'grass', walk: true, produce: { res: 'black_wool', n: 1, time: 6 * MIN, xp: 14 }, desc: 'A rare sheep with soft black wool, worth twice as much.' },
-    goat: { name: 'Goat', cat: 'animal', cost: 200, lvl: 5, zone: 'land', walk: true, produce: { res: 'goat_milk', n: 2, time: 7 * MIN, xp: 11 }, desc: 'Climbs anything.' },
-    parrot: { name: 'Parrot', cat: 'animal', cost: 260, lvl: 6, zone: 'land', walk: true, produce: { res: 'feather', n: 1, time: 8 * MIN, xp: 12 }, desc: 'Drops bright feathers.' },
-    alpaca: { name: 'Llama', cat: 'animal', cost: 350, lvl: 7, zone: 'grass', walk: true, produce: { res: 'llama_fur', n: 2, time: 8 * MIN, xp: 14 }, desc: 'Grows a fluffy coat of llama fur.' }, // id kept from the old alpaca so saves carry over
+    chicken: { name: 'Chicken', cat: 'animal', cost: 250, xp: 2, lvl: 1, zone: 'grass', walk: true, produce: { res: 'egg', n: 1, time: 24 * 60 * MIN, xp: 1 }, desc: 'Lays an egg every day.' },
+    duck: { name: 'Duck', cat: 'animal', cost: 0, d: 450, xp: 1, lvl: 1, zone: 'shore', walk: true, produce: { res: 'duck_feather', n: 2, time: 3 * 24 * 60 * MIN, xp: 15 }, desc: 'Paddles in the shallows by the beach.' },
+    pig: { name: 'Pig', cat: 'animal', cost: 5000, xp: 50, lvl: 49, zone: 'grass', walk: true, produce: { res: 'truffle', n: 1, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Sniffs out truffles.' },
+    cow: { name: 'Cow', cat: 'animal', cost: 530, xp: 5, lvl: 15, zone: 'grass', walk: true, produce: { res: 'milk', n: 1, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Fresh island milk.' },
+    sheep: { name: 'Sheep', cat: 'animal', cost: 500, xp: 5, lvl: 11, zone: 'grass', walk: true, produce: { res: 'wool', n: 1, time: 3 * 24 * 60 * MIN, xp: 1 }, desc: 'Fluffy wool to sell.' },
+    black_sheep: { name: 'Black Sheep', cat: 'animal', cost: 0, d: 350, xp: 1, lvl: 1, zone: 'grass', walk: true, produce: { res: 'black_wool', n: 1, time: 24 * 60 * MIN, xp: 1 }, desc: 'A rare sheep with soft black wool.' },
+    goat: { name: 'Goat', cat: 'animal', cost: 350, xp: 3, lvl: 5, zone: 'land', walk: true, produce: { res: 'goat_milk', n: 1, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Climbs anything.' },
+    parrot: { name: 'Parrot', cat: 'animal', cost: 0, d: 350, xp: 1, lvl: 1, exclusive: true, zone: 'land', walk: true, produce: { res: 'feather', n: 1, time: 24 * 60 * MIN, xp: 1 }, desc: 'An exclusive island friend that drops bright feathers.' },
+    alpaca: { name: 'Llama', cat: 'animal', cost: 700, xp: 7, lvl: 22, zone: 'grass', walk: true, produce: { res: 'llama_fur', n: 1, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Grows a fluffy coat of llama fur.' }, // id kept from the old alpaca so saves carry over
 
     barn: { name: 'Barn', cat: 'building', cost: 0, lvl: 1, zone: 'grass', size: 2, unique: true, desc: 'Houses your animals.' },
     pot: { name: 'Cooking Pot', cat: 'building', cost: 250, lvl: 2, zone: 'land', desc: 'Cook recipes from your cookbook.' },
@@ -1027,7 +1035,7 @@ window.IP = window.IP || {};
     { text: 'Buy a Coconut Palm', ev: 'buy:palm', n: 1, coins: 30, xp: 10, hint: 'Shop → Trees.' },
     { text: 'Collect fruit from trees', ev: 'collect_tree', n: 2, coins: 40, xp: 10, hint: 'Click a tree with fruit on it.' },
     { text: 'Buy a Chicken', ev: 'buy:chicken', n: 1, coins: 40, xp: 10, hint: 'Shop → Animals.' },
-    { text: 'Collect 2 eggs', ev: 'collect_animal', n: 2, coins: 50, xp: 15, hint: 'Click an animal when it shows a bubble.' },
+    { text: 'Collect an egg', ev: 'collect_animal', n: 1, coins: 50, xp: 15, hint: 'Click an animal when it shows a bubble.' },
     { text: 'Deliver an order', ev: 'order', n: 1, coins: 60, xp: 15, hint: 'Orders are in the chest → Orders tab.' },
     { text: 'Place 3 decorations', ev: 'decor', n: 3, coins: 50, xp: 15, hint: 'Shop → Decor.' },
     { text: 'Build a Cooking Pot', ev: 'buy:pot', n: 1, coins: 80, xp: 20, hint: 'Shop → Buildings (level 2).' },
@@ -4625,7 +4633,7 @@ window.IP = window.IP || {};
     reindex();
     G.event('buy:' + id);
     if (it.cat === 'decor') { G.event('decor'); G.addXp(it.d ? 25 : Math.max(1, Math.ceil(it.cost / 15))); }
-    else G.addXp(Math.max(1, Math.ceil(it.cost / 25)));
+    else G.addXp(it.xp != null ? it.xp : Math.max(1, Math.ceil(it.cost / 25)));
     G.emit('placed', o);
     IP.Audio && IP.Audio.play('place');
     return o;
@@ -7494,7 +7502,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         let disabled = '';
         if (it.cat === 'animal' && G.animalCount() >= G.barnCap()) disabled = 'Barn is full';
         if (id === 'pot') { lines = [`Pots: ${G.potCount()}/${G.potLimit()}`]; if (G.potCount() >= G.potLimit()) disabled = 'Expand for more pots'; }
-        card({ name: it.name, lvl: it.lvl, img: () => bigIcon('item', id, 76), cost: it.d || it.cost, cur: it.d ? 'pearl' : 'coin', desc: it.desc || (it.produce ? `Gives ${IP.RES[it.produce.res].name.toLowerCase()}.` : ''), lines, disabled, onBuy: () => UI.startPlace(id) });
+        card({ name: it.name, lvl: it.lvl, img: () => bigIcon('item', id, 76), cost: it.d || it.cost, cur: it.d ? 'pearl' : 'coin', excl: it.exclusive, desc: it.desc || (it.produce ? `Gives ${IP.RES[it.produce.res].name.toLowerCase()}.` : ''), lines, disabled, onBuy: () => UI.startPlace(id) });
       }
       if (UI.shopExtra) UI.shopExtra(UI.shopTab, card); // the monkey and his Mystic Bananas (js/monkey-ui.js)
       if (UI.shopTab === 'building') {
@@ -7525,7 +7533,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       const locked = o.lvl > L;
       const c = el('div', 'scard' + (locked ? ' locked' : ''));
       const cs = o.stars && G.cropStars(o.stars);
-      c.innerHTML = `<div class="sc-top">${cs ? `<span class="sc-stars">${[0, 1, 2].map((i) => `<b class="${i < cs.stars ? 'on' : ''}">★</b>`).join('')}</span>` : ''}<span class="sc-name">${o.name}</span></div><div class="sc-pic"></div>
+      c.innerHTML = `<div class="sc-top">${cs ? `<span class="sc-stars">${[0, 1, 2].map((i) => `<b class="${i < cs.stars ? 'on' : ''}">★</b>`).join('')}</span>` : ''}${o.excl ? '<span class="sc-excl">Exclusive</span>' : ''}<span class="sc-name">${o.name}</span></div><div class="sc-pic"></div>
         <div class="sc-info">${locked ? `${o.lines[0] && o.lines[0].startsWith('Time') ? o.lines[0] + '<br>' : ''}<span class="need">Level Needed: ${o.lvl}</span>` : o.lines.join('<br>')}</div>
         <div class="sc-price"><i class="${o.cur === 'pearl' ? 'ic-pearl' : 'ic-coin'}"></i>${fmt(o.cost)}</div>`;
       const pic = o.img(); if (locked) pic.style.filter = 'grayscale(1) brightness(0.75)';

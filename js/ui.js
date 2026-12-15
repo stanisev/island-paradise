@@ -572,7 +572,7 @@
         let disabled = '';
         if (it.cat === 'animal' && G.animalCount() >= G.barnCap()) disabled = 'Barn is full';
         if (id === 'pot') { lines = [`Pots: ${G.potCount()}/${G.potLimit()}`]; if (G.potCount() >= G.potLimit()) disabled = 'Expand for more pots'; }
-        card({ name: it.name, lvl: it.lvl, img: () => bigIcon('item', id, 76), cost: it.d || it.cost, cur: it.d ? 'pearl' : 'coin', desc: it.desc || (it.produce ? `Gives ${IP.RES[it.produce.res].name.toLowerCase()}.` : ''), lines, disabled, onBuy: () => UI.startPlace(id) });
+        card({ name: it.name, lvl: it.lvl, img: () => bigIcon('item', id, 76), cost: it.d || it.cost, cur: it.d ? 'pearl' : 'coin', excl: it.exclusive, desc: it.desc || (it.produce ? `Gives ${IP.RES[it.produce.res].name.toLowerCase()}.` : ''), lines, disabled, onBuy: () => UI.startPlace(id) });
       }
       if (UI.shopExtra) UI.shopExtra(UI.shopTab, card); // the monkey and his Mystic Bananas (js/monkey-ui.js)
       if (UI.shopTab === 'building') {
@@ -603,7 +603,7 @@
       const locked = o.lvl > L;
       const c = el('div', 'scard' + (locked ? ' locked' : ''));
       const cs = o.stars && G.cropStars(o.stars);
-      c.innerHTML = `<div class="sc-top">${cs ? `<span class="sc-stars">${[0, 1, 2].map((i) => `<b class="${i < cs.stars ? 'on' : ''}">★</b>`).join('')}</span>` : ''}<span class="sc-name">${o.name}</span></div><div class="sc-pic"></div>
+      c.innerHTML = `<div class="sc-top">${cs ? `<span class="sc-stars">${[0, 1, 2].map((i) => `<b class="${i < cs.stars ? 'on' : ''}">★</b>`).join('')}</span>` : ''}${o.excl ? '<span class="sc-excl">Exclusive</span>' : ''}<span class="sc-name">${o.name}</span></div><div class="sc-pic"></div>
         <div class="sc-info">${locked ? `${o.lines[0] && o.lines[0].startsWith('Time') ? o.lines[0] + '<br>' : ''}<span class="need">Level Needed: ${o.lvl}</span>` : o.lines.join('<br>')}</div>
         <div class="sc-price"><i class="${o.cur === 'pearl' ? 'ic-pearl' : 'ic-coin'}"></i>${fmt(o.cost)}</div>`;
       const pic = o.img(); if (locked) pic.style.filter = 'grayscale(1) brightness(0.75)';

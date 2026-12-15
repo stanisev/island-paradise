@@ -741,3 +741,4 @@ body .camctl.rowed { grid-template-columns: repeat(2, auto); }
 .scard .sc-stars b.on { color: #ffc21a; text-shadow: 0 0 0 #8a5a10, 0 1px 0 #8a5a10, 1px 0 0 #8a5a10, -1px 0 0 #8a5a10, 0 -1px 0 #8a5a10; }
 .scard.locked .sc-stars { display: none; }
 .shop-tip .startip { display: block; text-align: left; font-size: 17px; line-height: 1.35; }
+.scard .sc-excl { margin-right: auto; background: linear-gradient(#b86bff, #7a2fd0); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 8px; transform: translateY(-7px); box-shadow: 0 2px 0 #4d1a8a; letter-spacing: .3px; }

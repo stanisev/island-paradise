@@ -320,7 +320,7 @@
     reindex();
     G.event('buy:' + id);
     if (it.cat === 'decor') { G.event('decor'); G.addXp(it.d ? 25 : Math.max(1, Math.ceil(it.cost / 15))); }
-    else G.addXp(Math.max(1, Math.ceil(it.cost / 25)));
+    else G.addXp(it.xp != null ? it.xp : Math.max(1, Math.ceil(it.cost / 25)));
     G.emit('placed', o);
     IP.Audio && IP.Audio.play('place');
     return o;
