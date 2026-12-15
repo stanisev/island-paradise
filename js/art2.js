@@ -707,13 +707,15 @@
     };
   }
   // where a plant's foot stands below the plot's centre: bushy plants stand nearer the middle so they look centred
-  const LIFT = { raspberry: 2, onion: 5, tomato: 3, pineapple: 4, cabbage: 7, pumpkin: 5, vanilla: 4, blueberry: 3 };
+  const LIFT = { raspberry: 2, onion: 5, tomato: 3, pineapple: 4, cabbage: 7, pumpkin: 5, vanilla: 4, blueberry: 3, eggplant: 4, cantaloupe: 5, lilikoi: 3, cucumber: 4, leek: 4, wheat: 4, grape: 4, coffee: 4 };
+  // per-crop size: tall, narrow plants would tower over the plot at full width
+  const SIZE = { leek: 0.7 };
   const prevCrop = A.crop;
   A.crop = function (ctx, cropId, stage, t) {
     const pc = P[cropId], im = pc && pc[stage];
     if (!ok(im) || !ok(pc[2])) return prevCrop(ctx, cropId, stage, t);
     // all three plants share one scale (the ready plant spans 42 px), standing on the middle of the plot
-    const k = 42 / pc[2].naturalWidth, w = im.naturalWidth * k, h = im.naturalHeight * k;
+    const k = 42 * (SIZE[cropId] || 1) / pc[2].naturalWidth, w = im.naturalWidth * k, h = im.naturalHeight * k;
     ctx.save(); ctx.translate(0, LIFT[cropId] != null ? LIFT[cropId] : 9);
     // a gentle sway from the soil up; withered plants hang still
     if (stage !== 'withered') ctx.transform(1, 0, Math.sin(t * 1.6 + cropId.length) * 0.035, 1, 0, 0);

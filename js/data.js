@@ -18,6 +18,14 @@ window.IP = window.IP || {};
     sugarcane: { name: 'Sugarcane', desc: 'Tall canes full of sweetness.', price: 20, kind: 'crop' },
     vanilla: { name: 'Vanilla', desc: 'Rare orchids with fragrant pods.', price: 90, kind: 'crop' },
     blueberry: { name: 'Blueberries', desc: 'Perfect for making blueberry pancakes...', price: 40, kind: 'crop' },
+    cantaloupe: { name: 'Cantaloupes', desc: 'This super speedy crop makes several delicious dishes!', price: 15, kind: 'crop' },
+    lilikoi: { name: 'Lilikoi', desc: 'Tangy passion fruit from a flowering island vine.', price: 8, kind: 'crop' },
+    cucumber: { name: 'Cucumbers', desc: 'Nothing is as cool as a cucumber! Try pickling some for a crunchy side dish!', price: 7, kind: 'crop' },
+    leek: { name: 'Leeks', desc: 'This Welsh favorite makes a hearty soup!', price: 8, kind: 'crop' },
+    eggplant: { name: 'Eggplants', desc: 'Glossy purple and great on the grill.', price: 53, kind: 'crop' },
+    wheat: { name: 'Wheat', desc: 'A staple ingredient for flour!', price: 40, kind: 'crop' },
+    grape: { name: 'Grapes', desc: 'Sweet bunches from a sunny island vine.', price: 10, kind: 'crop' },
+    coffee: { name: 'Coffee', desc: 'Roasted beans for a strong island brew.', price: 20, kind: 'crop' },
 
     coconut: { name: 'Coconut', price: 14, kind: 'fruit' },
     banana: { name: 'Bananas', price: 10, kind: 'fruit' },
@@ -70,18 +78,37 @@ window.IP = window.IP || {};
     pineapple: { name: 'Pineapple Plant', seed: 45, time: 20 * MIN, yield: 2, xp: 18, lvl: 6, look: 'pine', leaf: '#3f8f3a', fruit: '#f5b82e' },
     pumpkin: { name: 'Pumpkin', seed: 55, time: 30 * MIN, yield: 2, xp: 22, lvl: 7, look: 'ground', leaf: '#4c9b2f', fruit: '#f58a1f' },
     vanilla: { name: 'Vanilla Orchid', seed: 80, time: 60 * MIN, yield: 2, xp: 35, lvl: 10, look: 'orchid', leaf: '#3e8a3a', fruit: '#fff4c9' },
+    cantaloupe: { name: 'Cantaloupe', seed: 4, time: 3 * MIN, yield: 1, xp: 1, plantXp: 2, lvl: 1, look: 'ground', leaf: '#5aa83a', fruit: '#e6e3b0' },
+    lilikoi: { name: 'Lilikoi', seed: 40, time: 4 * 60 * MIN, yield: 8, xp: 1, plantXp: 2, lvl: 1, look: 'bush', leaf: '#4f9e2c', fruit: '#f5a23a' },
+    cucumber: { name: 'Cucumber', seed: 27, time: 60 * MIN, yield: 6, xp: 1, plantXp: 2, lvl: 2, look: 'vine', leaf: '#4f9e2c', fruit: '#3f8f2a' },
+    leek: { name: 'Leek', seed: 27, time: 3 * 60 * MIN, yield: 6, xp: 1, plantXp: 2, lvl: 4, look: 'stalk', leaf: '#5aae2e', fruit: '#e8f2d0' },
+    eggplant: { name: 'Eggplant', seed: 165, time: 12 * 60 * MIN, yield: 4, fixed: true, xp: 3, plantXp: 2, lvl: 27, look: 'vine', leaf: '#5aa83a', fruit: '#6a2a8a' }, // fixed: always 4, the well adds nothing
+    wheat: { name: 'Wheat', seed: 80, time: 2 * 24 * 60 * MIN, yield: 4, xp: 6, plantXp: 2, lvl: 7, look: 'stalk', leaf: '#9cb83a', fruit: '#e8c25a' },
+    grape: { name: 'Grape Vine', seed: 65, time: 12 * 60 * MIN, yield: 10, xp: 3, plantXp: 2, lvl: 10, look: 'vine', leaf: '#5aa83a', fruit: '#7a3a9a' },
+    coffee: { name: 'Coffee Bush', seed: 95, time: 60 * 60 * MIN, yield: 10, xp: 7, plantXp: 2, lvl: 12, look: 'bush', leaf: '#3f8a2c', fruit: '#c0392b' },
     blueberry: { name: 'Blueberry Bush', seed: 220, time: 5 * 24 * 60 * MIN, yield: 12, xp: 15, plantXp: 2, lvl: 33, look: 'bush', leaf: '#5aa83a', fruit: '#2a4fc8' },
   };
 
   // ---------- Crop stars (from level 5): harvests needed for star 1 (stars 2 and 3 need 3× and 6× that, counted
   // from the start), the chance of an excellent crop at 1/2/3 stars, and the third star's faster growing ----------
   IP.CROP_STAR_LVL = 5;
-  IP.CROP_STAR_BASE = { raspberry: 150, onion: 125, cabbage: 100, beans: 90, corn: 75, tomato: 60, pineapple: 50, pumpkin: 40, vanilla: 30, blueberry: [116, 350, 700] }; // a list sets all three stars exactly
+  IP.CROP_STAR_BASE = { raspberry: 150, onion: 125, cabbage: 100, beans: 90, corn: 75, tomato: 60, pineapple: 50, pumpkin: 40, vanilla: 30, blueberry: [116, 350, 700], eggplant: [554, 1663, 3327],
+    cantaloupe: [869, 2607, 5215], lilikoi: [300, 900, 1800], cucumber: [766, 2300, 4600], leek: [500, 1500, 3000],
+    wheat: [457, 1371, 2742], grape: [253, 761, 1523], coffee: [140, 420, 840] }; // a list sets all three stars exactly
   IP.CROP_STAR_MULT = [1, 3, 6];
   IP.CROP_EXCELLENT = [0, 0.2, 0.35, 0.5];
   IP.CROP_STAR3_SPEED = 0.85;
   // the excellent-crop bonus: what the harvest sells for, less the seeds (at least 5)
-  IP.CROP_BONUS = { blueberry: 330 }; // set bonuses
+  IP.CROP_BONUS = { blueberry: 330, eggplant: 143, cantaloupe: 33, lilikoi: 30, cucumber: 19, leek: 27, wheat: 150, grape: 45, coffee: 135 };
+  // crops whose stars change the harvest itself: more per plant from the 1st star, more XP from the 2nd, a set growing time at the 3rd
+  IP.CROP_STAR_STATS = {
+    cantaloupe: { yield: 3, xp: 3, time: 2 * MIN },
+    lilikoi: { yield: 10, xp: 3, time: (3 * 60 + 40) * MIN },
+    cucumber: { yield: 8, xp: 3, time: 55 * MIN },
+    leek: { yield: 8, xp: 3, time: (2 * 60 + 45) * MIN },
+    grape: { yield: 12, xp: 5, time: (11 * 60 + 2) * MIN },
+    coffee: { yield: 12, xp: 9, time: 55 * 60 * MIN },
+  }; // set bonuses
   IP.cropBonus = (id) => IP.CROP_BONUS[id] || Math.max(5, IP.CROPS[id].yield * IP.RES[id].price - IP.CROPS[id].seed);
 
   // ---------- Placeable items ----------

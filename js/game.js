@@ -155,6 +155,13 @@
     const stars = need.filter((x) => n >= x).length;
     return { n, stars, need, next: need[stars] || null };
   };
+  // what a crop gives right now, with its stars: per plant, harvest XP and growing time
+  G.cropStats = function (id) {
+    const c = IP.CROPS[id], st = G.cropStars(id).stars, x = IP.CROP_STAR_STATS && IP.CROP_STAR_STATS[id];
+    const star3 = (t) => (t >= 120 ? Math.round(t * IP.CROP_STAR3_SPEED / 60) * 60 : Math.round(t * IP.CROP_STAR3_SPEED));
+    if (!x) return { yield: c.yield, xp: c.xp, time: st >= 3 ? star3(c.time) : c.time };
+    return { yield: st >= 1 ? x.yield : c.yield, xp: st >= 2 ? x.xp : c.xp, time: st >= 3 ? x.time : c.time };
+  };
   G.sellPrice = function (res) {
     const hot = G.hotItems().items.includes(res);
     return Math.round(IP.RES[res].price * (hot ? 1.4 : 1));
@@ -485,7 +492,7 @@
         const crop = IP.CROPS[a.crop];
         if (o.crop || o.state !== 'plowed') { S.coins += crop.seed; G.emit('hud'); return; }
         const t = now();
-        o.crop = { id: a.crop, at: t, ready: t + (G.cropStars(a.crop).stars >= 3 ? (crop.time >= 120 ? Math.round(crop.time * IP.CROP_STAR3_SPEED / 60) * 60 : Math.round(crop.time * IP.CROP_STAR3_SPEED)) : crop.time) * 1000 };
+        o.crop = { id: a.crop, at: t, ready: t + G.cropStats(a.crop).time * 1000 };
         const px = crop.plantXp || 1;
         G.event('plant'); G.addXp(px);
         fx(a.c, a.r, '+' + px, 'xp');
@@ -502,12 +509,12 @@
         } else if (st.stage === 2) {
           const crop = IP.CROPS[o.crop.id], cid = o.crop.id;
           // a stone well on the island: 1 in 4 harvests gives 1 or 2 extra
-          const n = crop.yield + (wellOn && Math.random() < 0.25 ? 1 + (Math.random() < 0.5 ? 1 : 0) : 0);
+          const cs = G.cropStats(cid), n = cs.yield + (!crop.fixed && wellOn && Math.random() < 0.25 ? 1 + (Math.random() < 0.5 ? 1 : 0) : 0);
           G.addRes(o.crop.id, n);
           fx(a.c, a.r, '+' + n, o.crop.id);
           o.crop = null; o.state = 'fallow';
           G.event('harvest');
-          G.addXp(crop.xp);
+          G.addXp(cs.xp);
           if (S.lvl >= IP.CROP_STAR_LVL) { // crop stars: a chance of an excellent crop worth bonus coins, and progress to the next star
             const id = cid;
             const before = G.cropStars(id);

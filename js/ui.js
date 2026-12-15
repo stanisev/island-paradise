@@ -379,13 +379,13 @@
     const L = G.state().lvl;
     p.innerHTML = '<div class="pt">Choose seeds</div><div class="seeds"></div>';
     const box = $('.seeds', p);
-    for (const [id, c] of Object.entries(IP.CROPS)) {
-      const locked = c.lvl > L;
+    for (const [id, c] of Object.entries(IP.CROPS).sort((a, b) => a[1].lvl - b[1].lvl)) {
+      const locked = c.lvl > L, cs = G.cropStats(id);
       const b = el('button', 'seed' + (locked ? ' locked' : ''));
       b.appendChild(icon('crop', id, 46).cloneNode ? cloneCanvas(icon('crop', id, 46)) : icon('crop', id, 46));
       b.appendChild(el('div', 'sn', c.name));
-      b.appendChild(el('div', 'ss', locked ? `Level ${c.lvl}` : `${coinSpan(c.seed)} · ${durTxt(c.time)}`));
-      b.title = locked ? `Unlocks at level ${c.lvl}` : `${c.name}: costs ${c.seed}, grows in ${durTxt(c.time)}, yields ${c.yield} × ${IP.RES[id].price} coins, +${c.xp} XP`;
+      b.appendChild(el('div', 'ss', locked ? `Level ${c.lvl}` : `${coinSpan(c.seed)} · ${durTxt(cs.time)}`));
+      b.title = locked ? `Unlocks at level ${c.lvl}` : `${c.name}: costs ${c.seed}, grows in ${durTxt(cs.time)}, yields ${cs.yield} × ${IP.RES[id].price} coins, +${cs.xp} XP`;
       if (!locked) b.onclick = () => {
         IP.Audio.play('click');
         UI.setTool('plant', id);
@@ -535,9 +535,9 @@
     const cards = [];
     const card = (o) => (o.first ? cards.unshift(o) : cards.push(o));
     if (UI.shopTab === 'seeds') {
-      for (const [id, c] of Object.entries(IP.CROPS)) {
+      for (const [id, c] of Object.entries(IP.CROPS).sort((a, b) => a[1].lvl - b[1].lvl)) {
         card({ name: c.name, lvl: c.lvl, img: () => bigIcon('res', id, 74), cost: c.seed, desc: IP.RES[id].desc || '',
-          lines: [`Time: ${longDur(G.cropStars(id).stars >= 3 ? (c.time >= 120 ? Math.round(c.time * IP.CROP_STAR3_SPEED / 60) * 60 : Math.round(c.time * IP.CROP_STAR3_SPEED)) : c.time)}`, `Harvest <i class="ic-coin sm"></i>${c.yield * IP.RES[id].price}`], stars: id,
+          lines: [`Time: ${longDur(G.cropStats(id).time)}`, `Harvest <i class="ic-coin sm"></i>${G.cropStats(id).yield * IP.RES[id].price}`], stars: id,
           onBuy: () => {
             UI.closeModal(); UI.setTool('plant', id);
             const pl = UI.pendingPlot; UI.pendingPlot = null;
@@ -630,7 +630,9 @@
           const lines = L < IP.CROP_STAR_LVL ? [`<b>Crop stars</b> start at level ${IP.CROP_STAR_LVL}.`, `Harvest ${cs.need[0]} to earn the first star.`]
             : [`<b>${cr.name}: ${cs.stars} of 3 stars</b>`, `Harvested <b>${fmt(cs.n)}</b>${cs.next ? ` of ${fmt(cs.next)} for the next star` : ' – all stars earned!'}`,
               cs.stars ? `${Math.round(IP.CROP_EXCELLENT[cs.stars] * 100)}% chance of an excellent crop: <b>+${bonus}</b> coins` : `Stars give a chance of excellent crops worth <b>+${bonus}</b> coins`,
-              cs.stars >= 3 ? `Grows ${Math.round((1 - IP.CROP_STAR3_SPEED) * 100)}% faster` : `The 3rd star (${fmt(cs.need[2])} harvests) also makes it grow faster`];
+              ...(IP.CROP_STAR_STATS && IP.CROP_STAR_STATS[o.stars] ? (() => { const x = IP.CROP_STAR_STATS[o.stars];
+                return [`1st star: <b>${x.yield}</b> per plant · 2nd: <b>${x.xp}</b> XP · 3rd: grows in <b>${longDur(x.time)}</b>`]; })()
+                : [cs.stars >= 3 ? `Grows ${Math.round((1 - IP.CROP_STAR3_SPEED) * 100)}% faster` : `The 3rd star (${fmt(cs.need[2])} harvests) also makes it grow faster`])];
           tip.innerHTML = `<div class="startip">${lines.join('<br>')}</div>`;
           const mr = m.getBoundingClientRect(), r = st.getBoundingClientRect();
           tip.style.display = 'flex'; tip.style.left = Math.max(4, Math.min(mr.width - 250, r.left - mr.left - 20)) + 'px'; tip.style.top = (r.bottom - mr.top + 6) + 'px';
