@@ -176,7 +176,15 @@
     side.style.top = Math.round(br.bottom + 6) + 'px'; side.style.right = right + 'px'; side.style.left = 'auto';
     const ch = cam.offsetHeight, cw = cam.offsetWidth, camLeft = W - right - cw;
     cam.style.right = right + 'px'; cam.style.left = 'auto'; cam.style.bottom = 'auto';
-    cam.style.top = Math.round(camLeft >= tr.right + 8 ? tr.bottom - ch : tr.top - ch - 8) + 'px';
+    let camTop = Math.round(camLeft >= tr.right + 8 ? tr.bottom - ch : tr.top - ch - 8);
+    // short screens (phones on their side): if the two blocks would meet, lay them out as single rows
+    side.classList.remove('flat'); cam.classList.remove('flat');
+    if (camTop < side.getBoundingClientRect().bottom + 6) {
+      side.classList.add('flat'); cam.classList.add('flat');
+      const fh = cam.offsetHeight, fw = cam.offsetWidth;
+      camTop = Math.round(W - right - fw >= tr.right + 8 ? tr.bottom - fh : tr.top - fh - 8);
+    }
+    cam.style.top = camTop + 'px';
     // card buttons down the left; each card opens beside its button
     const cb = $('.cardbtns'); if (!cb) return;
     const left = Math.max(6, Math.round(br.left < 60 ? 6 : Math.min(br.left, 10)));
@@ -692,7 +700,7 @@
   };
   // big shop-style windows shrink to fit small screens instead of running off them
   UI.fitModal = function () {
-    const m = $('#modal-root .modal.shopm'); if (!m) return;
+    const m = $('#modal-root .modal.shopm, #modal-root .modal.cookm, #modal-root .modal.barnm2'); if (!m) return;
     const s = Math.min(1, (window.innerHeight - 50) / m.offsetHeight, (window.innerWidth - 50) / m.offsetWidth);
     m.style.scale = s < 1 ? String(s) : '';
   };
@@ -730,7 +738,7 @@
         const n = bag[k], price = G.sellPrice(k);
         const c = el('div', 'card inv' + (hot.includes(k) ? ' hot' : ''));
         // like the person's reference: the name on top, a big picture with the count under it, the price and Sell on the right
-        c.innerHTML = `<div class="ct">${IP.RES[k].name}</div><div class="ib"><div class="il"><div class="cimg"></div><div class="cnt">×${fmt(n)}</div></div><div class="ir"></div></div>`;
+        c.innerHTML = `<div class="ct">${IP.RES[k].name}</div><div class="ib"><div class="il">${hot.includes(k) ? '<span class="hotb" title="Sells for 40% more right now">+40%</span>' : ''}<div class="cimg"></div><div class="cnt">×${fmt(n)}</div></div><div class="ir"></div></div>`;
         c.title = `${coinSpan(price).replace(/<[^>]+>/g, '')} coins each${hot.includes(k) ? ' (+40% today)' : ''}`;
         $('.cimg', c).appendChild(resIcon(k, 60));
         if (pan) { const b = el('button', 'btn orange isell', 'Take out'); b.onclick = () => UI.sellDialog(k, 'out'); $('.ir', c).appendChild(b); }
@@ -1374,5 +1382,5 @@
     }
   };
   // every shop-style window fits the screen after it is drawn
-  for (const f of ['renderInventory', 'renderShop']) { const g = UI[f]; UI[f] = function () { const r = g.apply(this, arguments); UI.fitModal(); return r; }; }
+  for (const f of ['renderInventory', 'renderShop', 'renderCookbook', 'renderBarn']) { const g = UI[f]; UI[f] = function () { const r = g.apply(this, arguments); UI.fitModal(); return r; }; }
 })(window.IP);

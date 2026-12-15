@@ -527,13 +527,13 @@
     4: { url: U.barn_4, cx: 120, cy: 154, s: 120 / 240 },
     5: { url: U.barn_5, cx: 119, cy: 181, s: 120 / 238 },
   };
-  A.BARN_SCALE = 1.4;
+  A.BARN_SCALE = 1; // the painting's base exactly covers the barn's 2×2 tiles
   for (const h of Object.values(HUTS)) if (h.url) { h.img = new Image(); h.img.src = h.url; }
   const prevBarn = A.barn;
   A.barn = function (ctx, lvl, t) {
     const h = HUTS[lvl];
     if (!h || !h.img || !h.img.complete || !h.img.naturalWidth) return prevBarn(ctx, lvl, t);
-    const z = A.BARN_SCALE, sc = h.s * z; // drawn larger than its 2×2 footprint so it towers over the islander
+    const z = A.BARN_SCALE, sc = h.s * z;
     ctx.beginPath(); ctx.ellipse(0, 4, 56 * z, 26 * z, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(40,60,20,0.2)'; ctx.fill();
     ctx.drawImage(h.img, -h.cx * sc, -h.cy * sc, h.img.naturalWidth * sc, h.img.naturalHeight * sc);
   };
