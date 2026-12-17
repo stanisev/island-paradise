@@ -15,7 +15,7 @@ const [SW, SH] = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0
 const d = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', SHEET, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { maxBuffer: 1 << 28 });
 // some sheets carry a halo of pure red and yellow specks from the painting tool: those pixels count as empty
 // (a red animal's own body is a darker red and solid, so faint or very bright red only)
-const NOISE = (p) => (d[p] > 170 && d[p + 1] < 90 && d[p + 2] < 90 && (d[p + 3] < 100 || d[p] > 225)) || (d[p] > 200 && d[p + 1] > 170 && d[p + 2] < 70);
+const NOISE = (p) => (d[p] > 170 && d[p + 1] < 90 && d[p + 2] < 90 && (d[p + 3] < 100 || d[p] > 225)) || (d[p] > 200 && d[p + 1] > 170 && d[p + 2] < 70 && d[p + 3] < 100); // yellow only when faint: the cassowary's legs are solid yellow
 const A = (x, y) => { const p = (y * SW + x) * 4; return NOISE(p) ? 0 : d[p + 3]; }, SOLID = 120;
 function bands(n, solidAt) { const out = []; let on = false, s = 0; for (let i = 0; i < n; i++) { const v = solidAt(i); if (v && !on) { s = i; on = true; } else if (!v && on) { out.push([s, i - 1]); on = false; } } if (on) out.push([s, n - 1]); return out; }
 // ROWS=y0-y1,y0-y1 picks the rows by hand when they run into each other; XMAX=x leaves out what lies right of x (a product icon)
