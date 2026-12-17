@@ -3761,7 +3761,7 @@ window.IP = window.IP || {};
       grown: ['angora_adult', 12, 0.56],
       ready: ['angora_adult', 12, 0.56] }, icon: ['mohair', 'icon_mohair'] },
     // the alpaca has all three stages painted: baby, grown, and grown with a fluffy coat ready to shear
-    real_alpaca: { strip: true, left: true, anim: { walk: [1, 6], act: [7, 10], rest: 11 }, head: [0, 0, 48, 52], pics: {
+    real_alpaca: { strip: true, left: true, readyOwn: true, anim: { walk: [1, 6], act: [7, 10], rest: 11 }, head: [0, 0, 48, 52], pics: {
       baby: ['alpaca_baby', 14, 0.6],
       grown: ['alpaca_grown', 14, 0.66],
       ready: ['alpaca_ready', 14, 0.66] }, icon: ['alpaca_fur', 'icon_alpaca_fur'] },
@@ -3782,7 +3782,7 @@ window.IP = window.IP || {};
       baby: ['deer_baby', 13, 0.48],
       grown: ['deer_adult', 14, 0.56],
       ready: ['deer_adult', 14, 0.56] } },
-    cassowary: { strip: true, anim: { walk: [1, 5], act: [6, 9], rest: 10 }, head: [36, 0, 58, 66], pics: {
+    cassowary: { strip: true, anim: { rate: 1.4, walk: [1, 5], act: [6, 9], rest: 10 }, head: [36, 0, 58, 66], pics: {
       baby: ['cassowary_baby', 11, 0.5],
       grown: ['cassowary_adult', 11, 0.6],
       ready: ['cassowary_adult', 11, 0.6] }, icon: ['cassowary_egg', 'icon_cassowary_egg'] },
@@ -3867,11 +3867,12 @@ window.IP = window.IP || {};
     ctx.restore();
   }
   // an animal painted frame by frame: it walks through the walk frames, and now and then stops to graze
-  function strip(ctx, p, an, t, phase, moving, dir, sd) {
-    const [im, n, sc] = p, cw = im.naturalWidth / n, ch = im.naturalHeight;
+  // ready to collect, an animal with no painting of its own for that stage is drawn bigger (big: 1.2)
+  function strip(ctx, p, an, t, phase, moving, dir, sd, big) {
+    const [im, n, sc0] = p, sc = sc0 * big, cw = im.naturalWidth / n, ch = im.naturalHeight;
     const nw = an.walk[1] - an.walk[0] + 1, na = an.act[1] - an.act[0] + 1;
     let f = an.rest;
-    if (moving) f = an.walk[0] + (Math.floor(phase * 1.4) % nw + nw) % nw;
+    if (moving) f = an.walk[0] + (Math.floor(phase * (an.rate || 0.7)) % nw + nw) % nw; // about half the old pace; the cassowary keeps its quick step
     else { const cyc = (t + sd * 7.3) % 11; if (cyc < 4 && cyc > 0.4 && cyc < 3.6) f = an.act[0] + Math.floor(cyc * 3) % na; }
     const bob = moving ? Math.abs(Math.sin(phase * 2.2)) * 0.8 : 0;
     ctx.save();
@@ -3917,7 +3918,7 @@ window.IP = window.IP || {};
     const sd = seed != null ? seed : 0;
     if (D.swim) return swim(ctx, p, t, moving, dir, sd);
     if (D.bird) return bird(ctx, p, t, phase, moving, dir, sd);
-    if (D.strip) return strip(ctx, p, D.anim, t, phase, moving, D.left ? -dir : dir, sd);
+    if (D.strip) return strip(ctx, p, D.anim, t, phase, moving, D.left ? -dir : dir, sd, A.animalStage === 'ready' && !D.readyOwn ? 1.2 : 1);
     const [im, gx, gy, hip, legs] = p, W = im.naturalWidth, H = im.naturalHeight;
     const KK = K * (D.big && A.animalStage !== 'baby' ? D.big : 1);
     const ph = moving ? phase * 2.2 : 0;
@@ -5154,6 +5155,7 @@ window.IP = window.IP || {};
     if (o.crop) left = o.crop.ready - now();
     else if (o.cook) left = o.cook.ready - now();
     else if (o.next) left = o.next - now();
+    if (o.grownAt && o.grownAt > now()) left = Math.max(left, o.grownAt - now()); // a baby: grow it up too
     if (left <= 0) return 0;
     return left > 30 * 60 * 1000 ? 2 : 1;
   };
@@ -5166,6 +5168,7 @@ window.IP = window.IP || {};
     if (o.crop) { o.crop.ready = t; o.crop.at = Math.min(o.crop.at, t - 1); }
     else if (o.cook) o.cook.ready = t;
     else if (o.next) o.next = t;
+    if (o.grownAt && o.grownAt > t) o.grownAt = t; // babies grow up at once
     G.emit('hud');
     IP.Audio && IP.Audio.play('sparkle');
     return true;

@@ -661,6 +661,7 @@
     if (o.crop) left = o.crop.ready - now();
     else if (o.cook) left = o.cook.ready - now();
     else if (o.next) left = o.next - now();
+    if (o.grownAt && o.grownAt > now()) left = Math.max(left, o.grownAt - now()); // a baby: grow it up too
     if (left <= 0) return 0;
     return left > 30 * 60 * 1000 ? 2 : 1;
   };
@@ -673,6 +674,7 @@
     if (o.crop) { o.crop.ready = t; o.crop.at = Math.min(o.crop.at, t - 1); }
     else if (o.cook) o.cook.ready = t;
     else if (o.next) o.next = t;
+    if (o.grownAt && o.grownAt > t) o.grownAt = t; // babies grow up at once
     G.emit('hud');
     IP.Audio && IP.Audio.play('sparkle');
     return true;
