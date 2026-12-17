@@ -109,7 +109,7 @@
 
   // ---------------- economy ----------------
   // animals out on the island count toward the limit; animals kept inside the barn don't
-  G.animalCount = () => S.objs.filter((o) => IP.ITEMS[o.id].cat === 'animal').length;
+  G.animalCount = () => S.objs.filter((o) => IP.ITEMS[o.id].cat === 'animal' && !IP.ITEMS[o.id].pet).length; // pets don't count
   G.barnCap = () => IP.baseAnimalLimit(S.lvl) + IP.barnAnimalBonus(S.lvl, S.barnLvl);
   G.hasPot = () => S.objs.some((o) => o.id === 'pot');
   // how many cooking pots this island size allows
@@ -304,6 +304,7 @@
     if (it.produce) o.next = now() + it.produce.time * 1000;
     // animals arrive as babies: they grow up over one production time, then start producing
     if (it.cat === 'animal' && it.produce) { o.grownAt = o.next; o.next = o.grownAt + it.produce.time * 1000; }
+    if (it.pet) o.grownAt = now() + 24 * 3600 * 1000; // a pet grows up in a day
     if (o.id === 'plot') o.state = 'plowed';
     o.v = Math.floor(Math.random() * 2);
     return o;
@@ -320,7 +321,7 @@
     const it = IP.ITEMS[id];
     if (it.lvl > S.lvl) return false;
     if (!G.canPlace(id, c, r)) return false;
-    if (it.cat === 'animal' && G.animalCount() >= G.barnCap()) {
+    if (it.cat === 'animal' && !it.pet && G.animalCount() >= G.barnCap()) {
       G.emit('toast', 'Your barn is full! Upgrade it to keep more animals.', 'bad'); IP.Audio && IP.Audio.play('error'); return false;
     }
     if (id === 'pot' && G.potCount() >= G.potLimit()) {
@@ -396,6 +397,27 @@
     const it = IP.ITEMS[o.id];
     if (!it || !it.produce || o.next == null) return false;
     return (now() - (o.next - it.produce.time * 1000)) / (it.produce.time * 1000) >= 0.5;
+  };
+  // use a fertilizer on one growing crop or one tree: pays its Ducats and brings the harvest closer
+  G.fertilize = function (o, kind) {
+    const f = IP.FERTS[kind], it = o && IP.ITEMS[o.id]; if (!f || !it) return false;
+    const bad = (msg) => { G.emit('toast', msg, 'bad'); IP.Audio && IP.Audio.play('error'); return false; };
+    const t = now();
+    if (f.on === 'crop') {
+      if (o.id !== 'plot' || !o.crop) return bad(`${f.name} goes on a planted crop.`);
+      const st = G.cropStatus(o); if (st.stage === 2 || st.stage === 'withered') return bad('That crop is already ready.');
+    } else {
+      if (it.cat !== 'tree' || !it.produce) return bad('Tree-Gro goes on a tree.');
+      if (t >= o.next) return bad('That tree is already ready.');
+    }
+    if (S.pearls < f.d) return bad(`You need ${f.d} Ducat${f.d > 1 ? 's' : ''} for ${f.name}.`);
+    S.pearls -= f.d;
+    if (f.on === 'crop') o.crop.ready = Math.max(t, o.crop.ready - f.cut * 1000);
+    else o.next = Math.max(t, o.next - f.cut * 1000);
+    G.emit('fx', { c: o.c, r: o.r, text: f.name, color: '#5cc040' });
+    G.emit('hud'); G.emit('fert', o);
+    IP.Audio && IP.Audio.play('plant');
+    return true;
   };
   G.isReady = function (o) {
     const it = IP.ITEMS[o.id];
@@ -704,6 +726,7 @@
   // hearts: full when looked after, one fades for every two missed harvests (frozen inside the barn)
   G.animalHearts = function (o) {
     if (o.frozen != null) return o.hearts == null ? 3 : o.hearts;
+    if (!IP.ITEMS[o.id].produce) return 3; // pets are always happy
     const T = IP.ITEMS[o.id].produce.time * 1000, over = now() - o.next;
     return over <= 0 ? 3 : Math.max(1, 3 - Math.floor(over / (2 * T)));
   };
@@ -712,6 +735,7 @@
   G.storeAnimal = function (uid) {
     const o = byUid.get(uid);
     if (!isAnimal(o)) return false;
+    if (IP.ITEMS[o.id].pet) { G.emit('toast', 'Pets stay out with you, and they don\'t count toward your animal limit.', 'info'); return false; }
     if (G.isReady(o)) { G.emit('toast', `${G.animalName(o)} is ready to collect. Collect first, then move it into the barn.`, 'bad'); IP.Audio && IP.Audio.play('error'); return false; }
     cancelActionsFor(uid);
     S.objs = S.objs.filter((x) => x.uid !== uid);

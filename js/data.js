@@ -26,6 +26,12 @@ window.IP = window.IP || {};
     wheat: { name: 'Wheat', desc: 'A staple ingredient for flour!', price: 40, kind: 'crop' },
     grape: { name: 'Grapes', desc: 'Sweet bunches from a sunny island vine.', price: 10, kind: 'crop' },
     coffee: { name: 'Coffee', desc: 'Roasted beans for a strong island brew.', price: 20, kind: 'crop' },
+    cauliflower: { name: 'Cauliflower', desc: 'Makes a delicious side dish!', price: 97, kind: 'crop' },
+    spinach: { name: 'Spinach', desc: 'Whip up a delicious spinach lasagna!', price: 105, kind: 'crop' },
+    beet: { name: 'Beets', desc: 'This super speedy crop makes several delicious dishes!', price: 6, kind: 'crop' },
+    honeydew: { name: 'Honeydew Melon', desc: 'Add it to your honey-do list!', price: 3, kind: 'crop' },
+    thyme: { name: 'Thyme', desc: 'Combine it with Fennel and Savory to make Herbs de Provence!', price: 32, kind: 'crop' },
+    potato: { name: 'Potatoes', desc: 'What a versatile vegetable!', price: 6, kind: 'crop' },
 
     coconut: { name: 'Coconut', price: 10, kind: 'fruit' },
     banana: { name: 'Bananas', price: 10, kind: 'fruit' },
@@ -38,9 +44,16 @@ window.IP = window.IP || {};
 
     egg: { name: 'Eggs', price: 12, kind: 'animal' },
     duck_egg: { name: 'Duck Eggs', price: 15, kind: 'animal' },
+    cassowary_egg: { name: 'Cassowary Egg', price: 135, kind: 'animal' },
+    shed_antlers: { name: 'Shed Antlers', price: 152, kind: 'animal' },
+    lichen: { name: 'Lichen', price: 34, kind: 'animal' },
+    gabilan_feather: { name: 'Gabilan Feathers', price: 16, kind: 'animal' },
+    mohair: { name: 'Mohair', price: 26, kind: 'animal' },
+    alpaca_fur: { name: 'Alpaca Fur', price: 100, kind: 'animal' },
     duck_feather: { name: 'Duck Feathers', price: 147, kind: 'animal' },
     truffle: { name: 'Truffles', price: 150, kind: 'animal' },
     milk: { name: 'Milk', price: 40, kind: 'animal' },
+    buffalo_milk: { name: 'Buffalo Milk', price: 21, kind: 'animal' },
     goat_milk: { name: 'Goat Milk', price: 35, kind: 'animal' },
     wool: { name: 'Wool', price: 54, kind: 'animal' },
     black_wool: { name: 'Black Wool', price: 90, kind: 'animal' },
@@ -86,6 +99,12 @@ window.IP = window.IP || {};
     wheat: { name: 'Wheat', seed: 80, time: 2 * 24 * 60 * MIN, yield: 4, xp: 6, plantXp: 2, lvl: 7, look: 'stalk', leaf: '#9cb83a', fruit: '#e8c25a' },
     grape: { name: 'Grape Vine', seed: 65, time: 12 * 60 * MIN, yield: 10, xp: 3, plantXp: 2, lvl: 10, look: 'vine', leaf: '#5aa83a', fruit: '#7a3a9a' },
     coffee: { name: 'Coffee Bush', seed: 95, time: 60 * 60 * MIN, yield: 10, xp: 7, plantXp: 2, lvl: 12, look: 'bush', leaf: '#3f8a2c', fruit: '#c0392b' },
+    cauliflower: { name: 'Cauliflower', seed: 169, time: 2 * 24 * 60 * MIN, yield: 3, xp: 6, plantXp: 2, lvl: 28, look: 'head', leaf: '#5aa83a', fruit: '#f4efe0' },
+    spinach: { name: 'Spinach', seed: 200, time: 3 * 24 * 60 * MIN, yield: 4, xp: 10, plantXp: 2, lvl: 30, look: 'head', leaf: '#3f8f2a', fruit: '#4f9e2c' },
+    beet: { name: 'Beets', seed: 4, time: 5 * MIN, yield: 3, xp: 1, plantXp: 2, lvl: 1, look: 'bulb', leaf: '#4f9e2c', fruit: '#9a1f4a' },
+    honeydew: { name: 'Honeydew Melon', seed: 6, time: 15 * MIN, yield: 6, xp: 1, plantXp: 2, lvl: 1, look: 'ground', leaf: '#5aa83a', fruit: '#d8f0a0' },
+    thyme: { name: 'Thyme', seed: 46, time: 2 * 24 * 60 * MIN, yield: 4, xp: 6, plantXp: 2, lvl: 6, look: 'bush', leaf: '#6a9a4a', fruit: '#b8a0d8' },
+    potato: { name: 'Potato', seed: 23, time: 30 * MIN, yield: 6, xp: 2, plantXp: 2, lvl: 5, look: 'bush', leaf: '#4f9e2c', fruit: '#c8975a' },
     blueberry: { name: 'Blueberry Bush', seed: 220, time: 5 * 24 * 60 * MIN, yield: 12, xp: 15, plantXp: 2, lvl: 33, look: 'bush', leaf: '#5aa83a', fruit: '#2a4fc8' },
   };
 
@@ -94,12 +113,14 @@ window.IP = window.IP || {};
   IP.CROP_STAR_BASE = { raspberry: [150, 450, 900], onion: [200, 600, 1200], cabbage: [116, 350, 700], beans: [108, 325, 650], corn: [112, 337, 675],
     tomato: [725, 2175, 4350], pineapple: [116, 350, 700], pumpkin: [101, 303, 606], vanilla: [150, 450, 700], blueberry: [116, 350, 700], eggplant: [554, 1663, 3327],
     cantaloupe: [869, 2607, 5215], lilikoi: [300, 900, 1800], cucumber: [766, 2300, 4600], leek: [500, 1500, 3000],
-    wheat: [457, 1371, 2742], grape: [253, 761, 1523], coffee: [140, 420, 840] }; // a list sets all three stars exactly
+    wheat: [457, 1371, 2742], grape: [253, 761, 1523], coffee: [140, 420, 840],
+    cauliflower: [242, 726, 1452], spinach: [484, 1453, 2907], beet: [814, 2442, 4885], honeydew: [116, 350, 700], thyme: [123, 371, 742], potato: [116, 350, 700] }; // a list sets all three stars exactly
   IP.CROP_STAR_MULT = [1, 3, 6];
   IP.CROP_EXCELLENT = [0, 0.2, 0.35, 0.5];
   IP.CROP_STAR3_SPEED = 0.85;
   // the excellent-crop bonus: what the harvest sells for, less the seeds (at least 5)
-  IP.CROP_BONUS = { raspberry: 16, onion: 20, cabbage: 28, corn: 72, tomato: 78, pineapple: 108, pumpkin: 41, vanilla: 130, blueberry: 330, eggplant: 143, cantaloupe: 33, lilikoi: 30, cucumber: 19, leek: 27, wheat: 150, grape: 45, coffee: 135 };
+  IP.CROP_BONUS = { raspberry: 16, onion: 20, cabbage: 28, corn: 72, tomato: 78, pineapple: 108, pumpkin: 41, vanilla: 130, blueberry: 330, eggplant: 143, cantaloupe: 33, lilikoi: 30, cucumber: 19, leek: 27, wheat: 150, grape: 45, coffee: 135,
+    cauliflower: 306, spinach: 420, beet: 16, honeydew: 8, thyme: 136, potato: 15 };
   // crops whose stars change the harvest itself: more per plant from the 1st star, more XP from the 2nd, a set growing time at the 3rd
   IP.CROP_STAR_STATS = {
     raspberry: { yield: 12, xp: 3, time: (3 * 60 + 40) * MIN },
@@ -115,6 +136,11 @@ window.IP = window.IP || {};
     leek: { yield: 8, xp: 3, time: (2 * 60 + 45) * MIN },
     grape: { yield: 12, xp: 5, time: (11 * 60 + 2) * MIN },
     coffee: { yield: 12, xp: 9, time: 55 * 60 * MIN },
+    cauliflower: { yield: 5, xp: 8, time: 44 * 60 * MIN },
+    spinach: { yield: 6, xp: 12, time: 66 * 60 * MIN },
+    beet: { yield: 5, xp: 3, time: 4 * MIN },
+    honeydew: { yield: 8, xp: 3, time: 13 * MIN },
+    potato: { yield: 8, xp: 4, time: 27 * MIN },
   }; // set bonuses
   IP.cropBonus = (id) => IP.CROP_BONUS[id] || Math.max(5, IP.CROPS[id].yield * IP.RES[id].price - IP.CROPS[id].seed);
 
@@ -138,6 +164,16 @@ window.IP = window.IP || {};
     duck: { name: 'Duck', cat: 'animal', cost: 0, d: 450, xp: 1, lvl: 1, zone: 'shore', walk: true, produce: { res: 'duck_feather', n: 2, time: 3 * 24 * 60 * MIN, xp: 15 }, desc: 'Paddles in the shallows by the beach.' },
     pig: { name: 'Pig', cat: 'animal', cost: 5000, xp: 50, lvl: 49, zone: 'grass', walk: true, produce: { res: 'truffle', n: 1, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Sniffs out truffles.' },
     cow: { name: 'Cow', cat: 'animal', cost: 530, xp: 5, lvl: 15, zone: 'grass', walk: true, produce: { res: 'milk', n: 1, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Fresh island milk.' },
+    // a pet: nothing to collect, and it does not count toward the animal limit
+    calico_cat: { name: 'Calico Cat', cat: 'animal', pet: true, cost: 3200, xp: 320, lvl: 5, zone: 'grass', walk: true, desc: 'This calico cutie makes the purrr-fect pet!' },
+    cassowary: { name: 'Cassowary', cat: 'animal', cost: 0, d: 550, xp: 1, lvl: 1, zone: 'grass', walk: true, produce: { res: 'cassowary_egg', n: 1, time: 24 * 60 * MIN, xp: 2 }, desc: 'Cassowaries are very protective of their islands.' },
+    angora_goat: { name: 'Angora Goat', cat: 'animal', cost: 1300, xp: 13, lvl: 16, zone: 'grass', walk: true, produce: { res: 'mohair', n: 2, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'If you can collect his silky wool without being headbutted, you can make super soft velvet!' },
+    real_alpaca: { name: 'Alpaca', cat: 'animal', cost: 0, d: 250, xp: 0, lvl: 1, zone: 'grass', walk: true, produce: { res: 'alpaca_fur', n: 1, time: 3 * 24 * 60 * MIN, xp: 3 }, desc: 'Grows a thick, fluffy coat of alpaca fur.' }, // 'alpaca' is the Llama's old id
+    red_pony: { name: 'Red Pony', cat: 'animal', cost: 15000, xp: 150, lvl: 9, zone: 'grass', walk: true, produce: { res: 'gabilan_feather', n: 4, time: 3 * 24 * 60 * MIN, xp: 2 }, desc: 'This colorful little chap provides you with beautiful red Gabilan Feathers!' },
+    jin_rabbit: { name: 'Jin Rabbit', cat: 'animal', pet: true, cost: 4079, xp: 47, lvl: 1, zone: 'grass', walk: true, desc: 'This cute little fella wiggles his tail when he\'s happy!' },
+    moose: { name: 'Moose', cat: 'animal', cost: 60500, xp: 605, lvl: 27, zone: 'grass', walk: true, produce: { res: 'shed_antlers', n: 1, time: 4 * 24 * 60 * MIN, xp: 4 }, desc: 'This mighty mammal sheds his antlers for you to make a rustic table lamp!' },
+    deer: { name: 'Deer', cat: 'animal', cost: 30000, xp: 300, lvl: 25, zone: 'grass', walk: true, produce: { res: 'lichen', n: 3, time: 3 * 24 * 60 * MIN, xp: 3 }, desc: 'Use the lichen harvest to create a complete Sea Witch or Sea Warlock outfit!' },
+    water_buffalo: { name: 'Water Buffalo', cat: 'animal', cost: 28000, xp: 280, lvl: 23, zone: 'grass', walk: true, produce: { res: 'buffalo_milk', n: 3, time: 2 * 24 * 60 * MIN, xp: 2 }, desc: 'This gentle giant produces buffalo milk that you can use to make yummy mozzarella cheese!' },
     sheep: { name: 'Sheep', cat: 'animal', cost: 500, xp: 5, lvl: 11, zone: 'grass', walk: true, produce: { res: 'wool', n: 1, time: 3 * 24 * 60 * MIN, xp: 1 }, desc: 'Fluffy wool to sell.' },
     black_sheep: { name: 'Black Sheep', cat: 'animal', cost: 0, d: 350, xp: 1, lvl: 1, zone: 'grass', walk: true, produce: { res: 'black_wool', n: 1, time: 24 * 60 * MIN, xp: 1 }, desc: 'A rare sheep with soft black wool.' },
     goat: { name: 'Goat', cat: 'animal', cost: 350, xp: 3, lvl: 5, zone: 'land', walk: true, produce: { res: 'goat_milk', n: 1, time: 2 * 24 * 60 * MIN, xp: 1 }, desc: 'Climbs anything.' },
@@ -277,6 +313,12 @@ window.IP = window.IP || {};
     { text: 'Expand your island', ev: 'expand', n: 1, coins: 120, xp: 30, hint: 'Shop → Expand.' },
     { text: 'Rest an animal in the barn', ev: 'barn_in', n: 1, coins: 150, xp: 30, hint: 'Click the barn and press Move in, or pick an animal up with the Move tool and press the Barn button.' },
   ];
+  // fertilizers, bought with Ducats one plant (or one tree) at a time: they cut the time left to grow; no XP for buying them
+  IP.FERTS = {
+    fert: { name: 'Fertilizer', d: 1, cut: 24 * 60 * MIN, on: 'crop', img: 'fert', desc: 'Makes one growing crop ready 1 day sooner. Excellent crops can still happen.' },
+    supagro: { name: 'Supa-Gro!', d: 2, cut: 48 * 60 * MIN, on: 'crop', img: 'supagro', desc: 'Makes one growing crop ready 2 days sooner. Excellent crops can still happen.' },
+    treegro: { name: 'Tree-Gro', d: 2, cut: 72 * 60 * MIN, on: 'tree', img: 'treegro', desc: 'Makes one tree ready up to 3 days sooner.' },
+  };
   // Mystic Bananas for the monkey: [how many, Ducats]; one banana per job he does
   IP.BANANA_PACKS = [[100, 3], [1000, 20], [5000, 85], [15000, 230], [40000, 480]];
   IP.MONKEY_GIFT = 25; // a first bunch that comes with him

@@ -127,12 +127,13 @@
   // the Move and Sell tools show their painted icon next to the mouse, like the shovel
   let toolCurEl = null;
   function placeToolCursor() {
-    const U = IP.ASSET_URLS || {}, id = UI.tool === 'move' ? 'tool_move' : UI.tool === 'remove' ? 'tool_remove' : null;
+    const U = IP.ASSET_URLS || {}, fk = UI.tool === 'fert' && IP.FERTS[UI.fertKind];
+    const id = UI.tool === 'move' ? 'tool_move' : UI.tool === 'remove' ? 'tool_remove' : fk ? 'ui_' + fk.img : null; // fertilizer: the bag being used
     if (!toolCurEl) { toolCurEl = document.createElement('img'); toolCurEl.id = 'toolcur'; toolCurEl.alt = ''; document.body.appendChild(toolCurEl); }
     const show = id && U[id] && lastMouse && !UI.modal && !(drag && drag.moved) && !R.moving;
     toolCurEl.style.display = show ? 'block' : 'none';
     if (!show) return;
-    if (toolCurEl.dataset.id !== id) { toolCurEl.src = U[id]; toolCurEl.dataset.id = id; }
+    if (toolCurEl.dataset.id !== id) { toolCurEl.src = U[id]; toolCurEl.dataset.id = id; toolCurEl.classList.toggle('fert', !!fk); }
     const k = Math.max(0.7, Math.min(1.2, cursorScale()));
     toolCurEl.style.transform = `translate(${Math.round(lastMouse.x + 12)}px, ${Math.round(lastMouse.y + 12)}px) scale(${k.toFixed(3)})`;
   }
@@ -279,7 +280,7 @@
         const it = IP.ITEMS[id];
         const S = G.state();
         // keep placing if possible
-        const again = S.coins >= it.cost && !(it.cat === 'animal' && G.animalCount() >= G.barnCap()) && it.cat !== 'building';
+        const again = S.coins >= it.cost && !(it.cat === 'animal' && !it.pet && G.animalCount() >= G.barnCap()) && it.cat !== 'building';
         if (!again) UI.setTool('hand');
       }
       updateHover(sx, sy);
@@ -323,12 +324,13 @@
     if (p.type === 'find') { if (IP.MONKEY.claimsFind(p.f.id)) return; G.requestFind(p.f); IP.Audio.play('tick'); return; }
     if (p.type === 'obj') { handleObj(p.o, sx, sy); return; }
     // empty tile
-    if (tool === 'plant') return;
+    if (tool === 'plant' || tool === 'fert') return;
     if (G.passable(c, r)) G.requestWalk(c, r);
   }
 
   function handleObj(o, sx, sy) {
     const it = IP.ITEMS[o.id];
+    if (UI.tool === 'fert') { G.fertilize(o, UI.fertKind); return; }
     if (o.id === 'plot') {
       const st = G.cropStatus(o);
       if (st && (st.stage === 2 || st.stage === 'withered')) { G.requestHarvest(o); IP.Audio.play('tick'); return; }

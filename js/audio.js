@@ -76,7 +76,7 @@
       case 'open': tone(600, 0.06, 'sine', 0.1); tone(900, 0.08, 'sine', 0.08, 0.05); break;
       case 'moo': {
         const id = name.split(':')[1];
-        if (id === 'cow') tone(150, 0.6, 'sawtooth', 0.06, 0, 0.8);
+        if (id === 'cow' || id === 'water_buffalo') tone(150, 0.6, 'sawtooth', 0.06, 0, 0.8);
         else if (id === 'chicken' || id === 'duck') { tone(900, 0.06, 'square', 0.05); tone(1100, 0.08, 'square', 0.05, 0.08); }
         else if (id === 'pig') tone(260, 0.25, 'sawtooth', 0.06, 0, 0.6);
         else if (id === 'sheep' || id === 'black_sheep' || id === 'goat' || id === 'alpaca') tone(380, 0.4, 'sawtooth', 0.05, 0, 0.9);

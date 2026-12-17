@@ -304,8 +304,9 @@
     if (id !== 'place') UI.placeId = null;
     if (id !== 'move') IP.R.moving = null;
     if (id === 'plant' && opt) UI.seed = opt;
+    if (id === 'fert' && opt) UI.fertKind = opt;
     IP.R.ghost = null;
-    document.querySelectorAll('.tool').forEach((b) => b.classList.toggle('active', b.dataset.tool === id || ((id === 'place' || id === 'plant') && b.dataset.tool === 'shop')));
+    document.querySelectorAll('.tool').forEach((b) => b.classList.toggle('active', b.dataset.tool === id || ((id === 'place' || id === 'plant' || id === 'fert') && b.dataset.tool === 'shop')));
     const c = IP.CROPS[UI.seed];
     const hints = {
       hand: '',
@@ -313,6 +314,7 @@
       plant: c ? `Planting <b>${c.name}</b> (${c.seed} coins each). Click plowed plots. Right-click or Esc to stop.` : '',
       move: 'Click something to pick it up, then click where it should go. Hover it and press the round button to flip it.',
       remove: 'Click something to remove it. You get part of its price back.',
+      fert: IP.FERTS[UI.fertKind] ? `Using <b>${IP.FERTS[UI.fertKind].name}</b> (${IP.FERTS[UI.fertKind].d} Ducat${IP.FERTS[UI.fertKind].d > 1 ? 's' : ''} each). Click a growing ${IP.FERTS[UI.fertKind].on === 'tree' ? 'tree' : 'crop'}. Right-click or Esc to stop.` : '',
       place: UI.placeId ? `Placing <b>${IP.ITEMS[UI.placeId].name}</b> – click a highlighted spot. Right-click or Esc to stop.` : '',
     };
     UI.hint(hints[id] || '');
@@ -350,6 +352,7 @@
     if (it.cat === 'animal') {
       // name, three hearts, experience meter and the countdown to the next harvest
       const ready = G.isReady(o);
+      if (it.pet) return `<div class="abub"><b>${G.animalName(o)}</b>${o.name ? `<small class="ak">${it.name}</small>` : ''}<div class="hearts">${UI.heartsHtml(3)}</div><small>Your pet – just here to keep you company</small></div>`;
       return `<div class="abub"><b>${G.animalName(o)}</b>${o.name ? `<small class="ak">${it.name}</small>` : ''}
         <div class="hearts">${UI.heartsHtml(G.animalHearts(o))}</div>
         <div class="b-xp"><span class="lv">${G.animalLevel(o)}</span><div class="bar"><i style="width:${Math.round(G.animalXpFrac(o) * 100)}%"></i></div></div>
@@ -538,12 +541,25 @@
       tb.appendChild(b);
     }
     const body = $('.shop-body', m); body.innerHTML = '';
-    const oldNote = $('.shop-head .shop-note', m); if (oldNote) oldNote.remove();
+    m.querySelectorAll('.shop-head .shop-note').forEach((n) => n.remove()); m.classList.toggle('has-lens', UI.shopTab === 'seeds');
     const tip = $('.shop-tip', m); tip.style.display = 'none';
     const cards = [];
     const card = (o) => (o.first ? cards.unshift(o) : cards.push(o));
     if (UI.shopTab === 'seeds') {
+      // crops by how long they take: short (under an hour), medium (up to a day), long (more than a day)
+      const LENS = [['all', 'All'], ['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']];
+      const lenOf = (id) => { const t = G.cropStats(id).time; return t < 3600 ? 'short' : t <= 86400 ? 'medium' : 'long'; };
+      UI.cropLen = UI.cropLen || 'all';
+      const row = el('div', 'crop-lens');
+      for (const [k, label] of LENS) {
+        const b = el('button', 'clen' + (UI.cropLen === k ? ' on' : ''), label);
+        b.title = { all: 'Every crop', short: 'Under 1 hour', medium: '1 hour to 1 day', long: 'More than 1 day' }[k];
+        b.onclick = (e) => { e.stopPropagation(); IP.Audio.play('click'); UI.cropLen = k; UI.shopPage = 0; UI.renderShop(); };
+        row.appendChild(b);
+      }
+      const cropTab = [...tb.children].find((b) => b.classList.contains('on')); if (cropTab) cropTab.appendChild(row);
       for (const [id, c] of Object.entries(IP.CROPS).sort((a, b) => a[1].lvl - b[1].lvl)) {
+        if (UI.cropLen !== 'all' && lenOf(id) !== UI.cropLen) continue;
         card({ name: c.name, lvl: c.lvl, img: () => bigIcon('res', id, 74), cost: c.seed, desc: IP.RES[id].desc || '',
           lines: [`Time: ${longDur(G.cropStats(id).time)}`, `Harvest <i class="ic-coin sm"></i>${G.cropStats(id).yield * IP.RES[id].price}`], stars: id,
           onBuy: () => {
@@ -578,9 +594,17 @@
         let lines = [zoneLabel(it.zone)];
         if (it.produce) lines = [`Time: ${longDur(it.produce.time)}`, `Harvest <i class="ic-coin sm"></i>${it.produce.n * IP.RES[it.produce.res].price}`];
         let disabled = '';
-        if (it.cat === 'animal' && G.animalCount() >= G.barnCap()) disabled = 'Barn is full';
+        if (it.pet) lines = ['Pet', 'Not in animal limit'];
+        if (it.cat === 'animal' && !it.pet && G.animalCount() >= G.barnCap()) disabled = 'Barn is full';
         if (id === 'pot') { lines = [`Pots: ${G.potCount()}/${G.potLimit()}`]; if (G.potCount() >= G.potLimit()) disabled = 'Expand for more pots'; }
         card({ name: it.name, lvl: it.lvl, img: () => bigIcon('item', id, 76), cost: it.d || it.cost, cur: it.d ? 'pearl' : 'coin', excl: it.exclusive, desc: it.desc || (it.produce ? `Gives ${IP.RES[it.produce.res].name.toLowerCase()}.` : ''), lines, disabled, onBuy: () => UI.startPlace(id) });
+      }
+      if (UI.shopTab === 'boost') {
+        for (const [k, f] of Object.entries(IP.FERTS)) {
+          card({ name: f.name, lvl: 1, img: () => uiImg(f.img, 'fertimg') || el('div'), cost: f.d, cur: 'pearl', desc: f.desc,
+            lines: [f.on === 'tree' ? '<b>3 days</b> sooner' : `<b>${f.cut / 86400} day${f.cut > 86400 ? 's' : ''}</b> sooner`, f.on === 'tree' ? 'For one tree' : 'For one plant'],
+            btn: 'Use', onBuy: () => { UI.closeModal(); UI.setTool('fert', k); } });
+        }
       }
       if (UI.shopExtra) UI.shopExtra(UI.shopTab, card); // the monkey and his Mystic Bananas (js/monkey-ui.js)
       if (UI.shopTab === 'building') {
@@ -974,7 +998,7 @@
     const L = $('.shop-arrow.left', m), R = $('.shop-arrow.right', m);
     if (up) { L.style.visibility = R.style.visibility = 'hidden'; return renderUpgrades(m, body, S, nx); }
     const outside = UI.barnTab === 'out';
-    const list = G.barnSort(outside ? S.objs.filter((o) => IP.ITEMS[o.id].cat === 'animal') : G.storedAnimals());
+    const list = G.barnSort(outside ? S.objs.filter((o) => IP.ITEMS[o.id].cat === 'animal' && !IP.ITEMS[o.id].pet) : G.storedAnimals()); // pets stay out of the barn
     const per = 5, pages = Math.max(1, Math.ceil(list.length / per));
     UI.barnPage = Math.max(0, Math.min(pages - 1, UI.barnPage));
     L.style.visibility = UI.barnPage > 0 ? 'visible' : 'hidden';

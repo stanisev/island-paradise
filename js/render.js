@@ -733,7 +733,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         if (stg === 'baby' && !(A.STAGED && A.STAGED[o.id])) ctx.restore();
         A.animalStage = null;
         ctx.shadowBlur = 0;
-        if (animGlow) { const h = o.id === 'alpaca' || o.id === 'goat' || o.id === 'cow' ? 46 : o.id === 'parrot' ? 36 : o.id === 'sheep' || o.id === 'black_sheep' ? 38 : o.id === 'pig' ? 32 : o.id === 'duck' ? 26 : 26; readyStars(ctx, t, seedOf(o.uid), Math.max(16, h * 0.55), h); }
+        if (animGlow) { const h = o.id === 'alpaca' || o.id === 'goat' || o.id === 'cow' || o.id === 'water_buffalo' ? 46 : o.id === 'parrot' ? 36 : o.id === 'cassowary' || o.id === 'moose' ? 50 : o.id === 'deer' || o.id === 'red_pony' || o.id === 'real_alpaca' ? 46 : o.id === 'angora_goat' ? 40 : o.id === 'jin_rabbit' ? 30 : o.id === 'calico_cat' ? 30 : o.id === 'sheep' || o.id === 'black_sheep' ? 38 : o.id === 'pig' ? 32 : o.id === 'duck' ? 26 : 26; readyStars(ctx, t, seedOf(o.uid), Math.max(16, h * 0.55), h); }
       } else if (s.kind === 'find') {
         if (A.findSparkles) { ctx.save(); A.findSparkles(ctx, s.f.kind, t + s.x * 0.01, false); ctx.restore(); }
         A.find(ctx, s.f.kind, t + s.x);
@@ -910,7 +910,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       } else if (d.kind === 'animal') {
         // idle animals shouldn't steal clicks meant for the plot they wander over
         if (tileObj && !G.isReady(d.o) && R.pickAnimalsAlways !== true && IP.UI.tool === 'hand') continue;
-        [w, h] = BOX.animal; w *= 1.3; h *= 1.4; if (d.o.id === 'cow') h = 58; if (d.o.id === 'alpaca') { w = 46; h = 52; }
+        [w, h] = BOX.animal; w *= 1.3; h *= 1.4; if (d.o.id === 'cow' || d.o.id === 'water_buffalo') h = 58; if (d.o.id === 'alpaca') { w = 46; h = 52; }
       }
       else if (d.kind === 'find') { w = 26; h = 22; }
       else if (d.kind === 'monkey') {

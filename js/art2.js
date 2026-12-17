@@ -707,7 +707,7 @@
     };
   }
   // where a plant's foot stands below the plot's centre: bushy plants stand nearer the middle so they look centred
-  const LIFT = { raspberry: 2, onion: 5, tomato: 3, pineapple: 4, cabbage: 7, pumpkin: 5, vanilla: 4, blueberry: 3, eggplant: 4, cantaloupe: 5, lilikoi: 3, cucumber: 4, leek: 4, wheat: 4, grape: 4, coffee: 4 };
+  const LIFT = { raspberry: 2, onion: 5, tomato: 3, pineapple: 4, cabbage: 7, pumpkin: 5, vanilla: 4, blueberry: 3, eggplant: 4, cantaloupe: 5, lilikoi: 3, cucumber: 4, leek: 4, wheat: 4, grape: 4, coffee: 4, cauliflower: 5, spinach: 5, beet: 5, honeydew: 5, thyme: 4, potato: 4 };
   // per-crop size: tall, narrow plants would tower over the plot at full width
   const SIZE = { leek: 0.7 };
   const prevCrop = A.crop;
@@ -1337,6 +1337,47 @@
       baby: ['parrot_1', 25, 63, [[27, 20], [31, 35], [19, 51], [8, 72], [0, 72], [0, 38], [13, 26]], [26, 26]],
       grown: ['parrot_2', 45, 98, [[42, 32], [48, 55], [30, 80], [12, 112], [0, 112], [0, 60], [20, 40]], [40, 40]],
       ready: ['parrot_3', 45, 98, [[42, 32], [48, 55], [30, 80], [12, 112], [0, 112], [0, 60], [20, 40]], [40, 40]] }, icon: ['feather', 'icon_feather'] },
+    // painted as frame strips (tools/split-frames.js): [image, frames, draw scale]. Frame 0 is a big portrait for
+    // the shop; anim gives the walking frames, the frames it plays now and then while standing (grazing, pecking,
+    // washing), and the frame it rests on
+    water_buffalo: { strip: true, anim: { walk: [1, 4], act: [5, 7], rest: 8 }, head: [52, 0, 98, 88], pics: {
+      baby: ['wbuffalo_baby', 9, 0.5],
+      grown: ['wbuffalo_adult', 9, 0.62],
+      ready: ['wbuffalo_adult', 9, 0.62] }, icon: ['buffalo_milk', 'icon_buffalo_milk'] },
+    calico_cat: { strip: true, anim: { walk: [1, 5], act: [6, 8], rest: 9 }, head: [34, 0, 82, 72], pics: {
+      baby: ['calico_baby', 10, 0.32],
+      grown: ['calico_adult', 10, 0.4],
+      ready: ['calico_adult', 10, 0.4] } },
+    angora_goat: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 9], rest: 10 }, head: [0, 0, 74, 72], pics: {
+      baby: ['angora_baby', 12, 0.46],
+      grown: ['angora_adult', 12, 0.56],
+      ready: ['angora_adult', 12, 0.56] }, icon: ['mohair', 'icon_mohair'] },
+    // the alpaca has all three stages painted: baby, grown, and grown with a fluffy coat ready to shear
+    real_alpaca: { strip: true, left: true, anim: { walk: [1, 6], act: [7, 10], rest: 11 }, head: [0, 0, 48, 52], pics: {
+      baby: ['alpaca_baby', 14, 0.6],
+      grown: ['alpaca_grown', 14, 0.66],
+      ready: ['alpaca_ready', 14, 0.66] }, icon: ['alpaca_fur', 'icon_alpaca_fur'] },
+    red_pony: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 9], rest: 10 }, head: [0, 0, 72, 76], pics: {
+      baby: ['pony_baby', 12, 0.48],
+      grown: ['pony_adult', 12, 0.6],
+      ready: ['pony_adult', 12, 0.6] }, icon: ['gabilan_feather', 'icon_gabilan_feather'] },
+    jin_rabbit: { strip: true, anim: { walk: [1, 5], act: [6, 9], rest: 11 }, head: [44, 0, 72, 78], pics: {
+      baby: ['jinrabbit_baby', 12, 0.34],
+      grown: ['jinrabbit_adult', 12, 0.42],
+      ready: ['jinrabbit_adult', 12, 0.42] } },
+    // these two are painted facing left
+    moose: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 9], rest: 10 }, head: [0, 0, 74, 78], pics: {
+      baby: ['moose_baby', 11, 0.45],
+      grown: ['moose_adult', 11, 0.62],
+      ready: ['moose_adult', 11, 0.62] } },
+    deer: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 12], rest: 11 }, head: [2, 0, 72, 80], pics: {
+      baby: ['deer_baby', 13, 0.48],
+      grown: ['deer_adult', 14, 0.56],
+      ready: ['deer_adult', 14, 0.56] } },
+    cassowary: { strip: true, anim: { walk: [1, 5], act: [6, 9], rest: 10 }, head: [36, 0, 58, 66], pics: {
+      baby: ['cassowary_baby', 11, 0.5],
+      grown: ['cassowary_adult', 11, 0.6],
+      ready: ['cassowary_adult', 11, 0.6] }, icon: ['cassowary_egg', 'icon_cassowary_egg'] },
   };
   // shop head crops on the grown picture: [x, y, w, h]
   const HEADS = { alpaca: [42, 0, 50, 62], cow: [48, 0, 60, 64], goat: [40, 0, 70, 76], sheep: [22, 0, 78, 64], black_sheep: [26, 0, 82, 74], duck: [46, 0, 52, 45], parrot: [34, 0, 50, 48] };
@@ -1347,7 +1388,9 @@
     if (!U[D.pics.grown[0]]) continue;
     A.STAGED[id] = true;
     for (const k in D.pics) D.pics[k] = [load(U[D.pics[k][0]])].concat(D.pics[k].slice(1));
+    if (D.strip) (A.SHOP_HEAD = A.SHOP_HEAD || {})[id] = { img: D.pics.grown[0], sx: D.head[0], sy: D.head[1], sw: D.head[2], sh: D.head[3], flip: !D.left }; // the portrait's head
     const H = HEADS[id]; if (H) (A.SHOP_HEAD = A.SHOP_HEAD || {})[id] = { img: D.pics.grown[0], sx: H[0], sy: H[1], sw: H[2], sh: H[3], flip: true }; // head close-up for the shop, facing left like the chicken and pig
+    if (!D.icon) continue;
     const [res, url] = D.icon, im = load(U[url]), prevIcon = A.ICON[res];
     A.ICON[res] = (c) => { if (!ok(im)) return prevIcon && prevIcon(c); const s = 30 / Math.max(im.naturalWidth, im.naturalHeight); c.drawImage(im, -im.naturalWidth * s / 2, -im.naturalHeight * s / 2, im.naturalWidth * s, im.naturalHeight * s); };
   }
@@ -1415,6 +1458,43 @@
     }
     ctx.restore();
   }
+  // an animal painted frame by frame: it walks through the walk frames, and now and then stops to graze
+  function strip(ctx, p, an, t, phase, moving, dir, sd) {
+    const [im, n, sc] = p, cw = im.naturalWidth / n, ch = im.naturalHeight;
+    const nw = an.walk[1] - an.walk[0] + 1, na = an.act[1] - an.act[0] + 1;
+    let f = an.rest;
+    if (moving) f = an.walk[0] + (Math.floor(phase * 1.4) % nw + nw) % nw;
+    else { const cyc = (t + sd * 7.3) % 11; if (cyc < 4 && cyc > 0.4 && cyc < 3.6) f = an.act[0] + Math.floor(cyc * 3) % na; }
+    const bob = moving ? Math.abs(Math.sin(phase * 2.2)) * 0.8 : 0;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, 0, cw * sc * 0.3, cw * sc * 0.09, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(40,60,20,0.16)'; ctx.fill();
+    ctx.scale(-dir * sc, sc); // painted facing right, the game's dir 1 faces left
+    ctx.drawImage(im, f * cw, 0, cw, ch, -cw / 2, -ch + 1.2 - bob, cw, ch);
+    ctx.restore();
+  }
+  // drawn icons for products with no painting: a shed antler and a tuft of lichen
+  const OLI = '#6b3f1c';
+  A.ICON.shed_antlers = (c) => {
+    c.save(); c.rotate(-0.25); c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-9, 12); c.quadraticCurveTo(-13, 2, -11, -4); c.quadraticCurveTo(-15, -8, -13, -13); c.quadraticCurveTo(-8, -15, -6, -9);
+    c.quadraticCurveTo(-6, -16, -1, -16); c.quadraticCurveTo(3, -15, 2, -9); c.quadraticCurveTo(5, -15, 10, -13); c.quadraticCurveTo(13, -8, 8, -4);
+    c.quadraticCurveTo(13, -4, 13, 1); c.quadraticCurveTo(10, 6, 3, 4); c.quadraticCurveTo(-1, 8, -3, 13); c.closePath();
+    c.fillStyle = '#f2c99a'; c.fill(); c.lineWidth = 2.2; c.strokeStyle = OLI; c.stroke();
+    c.beginPath(); c.ellipse(-2, -6, 3.5, 2, -0.4, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fill();
+    c.beginPath(); c.ellipse(-6, 13, 4, 2.4, 0, 0, Math.PI * 2); c.fillStyle = '#a87446'; c.fill(); c.lineWidth = 1.8; c.stroke();
+    c.restore();
+  };
+  A.ICON.lichen = (c) => {
+    c.save(); c.lineWidth = 1.8; c.strokeStyle = '#4e6b3a';
+    c.beginPath(); c.ellipse(0, 8, 14, 5, 0, 0, Math.PI * 2); c.fillStyle = '#8a6a4a'; c.fill(); c.stroke(); // a bit of rock
+    const blobs = [[-8, 1, 6, '#a9c98a'], [7, 2, 6, '#9cc07d'], [-2, -4, 7, '#b8d89a'], [5, -8, 5, '#c6e2aa'], [-8, -7, 4.5, '#a9c98a']];
+    for (const [x, y, r, col] of blobs) {
+      c.beginPath(); for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, rr = r * (k % 2 ? 0.78 : 1); c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath();
+      c.fillStyle = col; c.fill(); c.stroke();
+      c.beginPath(); c.arc(x - r * 0.3, y - r * 0.3, r * 0.25, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.5)'; c.fill();
+    }
+    c.restore();
+  };
   // painted product icons with no animal sheet of their own: References/egg-truffel.png
   const DISHES = ['jam', 'stew', 'egg_toast', 'crab_dip', 'omelette', 'fruit_salad', 'bruschetta', 'colada', 'lemonade', 'pumpkin_pie', 'ice_cream', 'choc_cake'].map((d) => [d, 'dish_' + d]); // References/recipes-v1.png
   for (const [res, url] of [['duck_egg', 'icon_duck_egg'], ['egg', 'icon_egg'], ['truffle', 'icon_truffle']].concat(DISHES)) {
@@ -1429,6 +1509,7 @@
     const sd = seed != null ? seed : 0;
     if (D.swim) return swim(ctx, p, t, moving, dir, sd);
     if (D.bird) return bird(ctx, p, t, phase, moving, dir, sd);
+    if (D.strip) return strip(ctx, p, D.anim, t, phase, moving, D.left ? -dir : dir, sd);
     const [im, gx, gy, hip, legs] = p, W = im.naturalWidth, H = im.naturalHeight;
     const KK = K * (D.big && A.animalStage !== 'baby' ? D.big : 1);
     const ph = moving ? phase * 2.2 : 0;

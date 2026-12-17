@@ -792,3 +792,10 @@ body .camctl.rowed.flat { grid-template-columns: repeat(5, auto); }
 .camctl.rowed.flat #b-home { grid-column: auto; }
 .invm .card.inv .hotb { position: absolute; top: -4px; right: -8px; z-index: 2; background: linear-gradient(#8fe04a, #4caf1e); color: #fff; font-family: var(--hand); font-size: 15px; line-height: 1; padding: 3px 6px 4px; border: 2px solid #2f6e12; border-radius: 9px; text-shadow: 0 1px 0 rgba(0,0,0,.35); transform: rotate(8deg); }
 .invm .card.inv.hot { border: 3px solid #8ad04a; }
+.shop-tabs .stab { position: relative; }
+.crop-lens { position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); display: flex; gap: 6px; z-index: 3; }
+.shopm.has-lens .shop-tabs { margin-bottom: 46px; }
+.crop-lens .clen { font-family: var(--hand); font-size: 16px; line-height: 1; color: #fff; padding: 4px 12px 5px; border: 2.5px solid #3a2414; border-radius: 9px; cursor: pointer; background: linear-gradient(#ffa548 0 48%, #f08a1c 52%); text-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.crop-lens .clen.on { background: linear-gradient(#9ae4f7 0 48%, #5cc8ec 52%); }
+.scard .sc-pic img.fertimg { width: 78px; height: 78px; object-fit: contain; }
+#toolcur.fert { width: 46px; height: 46px; }
