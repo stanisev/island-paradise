@@ -1340,44 +1340,44 @@
     // painted as frame strips (tools/split-frames.js): [image, frames, draw scale]. Frame 0 is a big portrait for
     // the shop; anim gives the walking frames, the frames it plays now and then while standing (grazing, pecking,
     // washing), and the frame it rests on
-    water_buffalo: { strip: true, anim: { walk: [1, 4], act: [5, 7], rest: 8 }, head: [52, 0, 98, 88], pics: {
-      baby: ['wbuffalo_baby', 9, 0.5],
-      grown: ['wbuffalo_adult', 9, 0.62],
-      ready: ['wbuffalo_adult', 9, 0.62] }, icon: ['buffalo_milk', 'icon_buffalo_milk'] },
-    calico_cat: { strip: true, anim: { walk: [1, 5], act: [6, 8], rest: 9 }, head: [34, 0, 82, 72], pics: {
-      baby: ['calico_baby', 10, 0.32],
-      grown: ['calico_adult', 10, 0.4],
-      ready: ['calico_adult', 10, 0.4] } },
-    angora_goat: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 9], rest: 10 }, head: [0, 0, 74, 72], pics: {
-      baby: ['angora_baby', 12, 0.46],
-      grown: ['angora_adult', 12, 0.56],
-      ready: ['angora_adult', 12, 0.56] }, icon: ['mohair', 'icon_mohair'] },
+    water_buffalo: { strip: true, anim: { walk: [1, 4], act: [5, 7], rest: 8 }, head: [104, 0, 196, 176], pics: {
+      baby: ['wbuffalo_baby', 9, 0.25],
+      grown: ['wbuffalo_adult', 9, 0.31],
+      ready: ['wbuffalo_adult', 9, 0.31] }, icon: ['buffalo_milk', 'icon_buffalo_milk'] },
+    calico_cat: { strip: true, anim: { walk: [1, 5], act: [6, 8], rest: 9 }, head: [68, 0, 164, 144], pics: {
+      baby: ['calico_baby', 10, 0.16],
+      grown: ['calico_adult', 10, 0.2],
+      ready: ['calico_adult', 10, 0.2] } },
+    angora_goat: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 9], rest: 10 }, head: [0, 0, 148, 144], pics: {
+      baby: ['angora_baby', 12, 0.23],
+      grown: ['angora_adult', 12, 0.28],
+      ready: ['angora_adult', 12, 0.28] }, icon: ['mohair', 'icon_mohair'] },
     // the alpaca has all three stages painted: baby, grown, and grown with a fluffy coat ready to shear
-    real_alpaca: { strip: true, left: true, readyOwn: true, anim: { walk: [1, 6], act: [7, 10], rest: 11 }, head: [0, 0, 48, 52], pics: {
-      baby: ['alpaca_baby', 14, 0.6],
-      grown: ['alpaca_grown', 14, 0.66],
-      ready: ['alpaca_ready', 14, 0.66] }, icon: ['alpaca_fur', 'icon_alpaca_fur'] },
-    red_pony: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 9], rest: 10 }, head: [0, 0, 72, 76], pics: {
-      baby: ['pony_baby', 12, 0.48],
-      grown: ['pony_adult', 12, 0.6],
-      ready: ['pony_adult', 12, 0.6] }, icon: ['gabilan_feather', 'icon_gabilan_feather'] },
-    jin_rabbit: { strip: true, anim: { walk: [1, 5], act: [6, 9], rest: 11 }, head: [44, 0, 72, 78], pics: {
-      baby: ['jinrabbit_baby', 12, 0.34],
-      grown: ['jinrabbit_adult', 12, 0.42],
-      ready: ['jinrabbit_adult', 12, 0.42] } },
+    real_alpaca: { strip: true, left: true, readyOwn: true, anim: { walk: [1, 6], act: [7, 10], rest: 11 }, head: [0, 0, 96, 104], pics: {
+      baby: ['alpaca_baby', 14, 0.3],
+      grown: ['alpaca_grown', 14, 0.33],
+      ready: ['alpaca_ready', 14, 0.33] }, icon: ['alpaca_fur', 'icon_alpaca_fur'] },
+    red_pony: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 9], rest: 10 }, head: [0, 0, 144, 152], pics: {
+      baby: ['pony_baby', 12, 0.24],
+      grown: ['pony_adult', 12, 0.3],
+      ready: ['pony_adult', 12, 0.3] }, icon: ['gabilan_feather', 'icon_gabilan_feather'] },
+    jin_rabbit: { strip: true, anim: { walk: [1, 5], act: [6, 9], rest: 11 }, head: [88, 0, 144, 156], pics: {
+      baby: ['jinrabbit_baby', 12, 0.17],
+      grown: ['jinrabbit_adult', 12, 0.21],
+      ready: ['jinrabbit_adult', 12, 0.21] } },
     // these two are painted facing left
-    moose: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 9], rest: 10 }, head: [0, 0, 74, 78], pics: {
-      baby: ['moose_baby', 11, 0.45],
-      grown: ['moose_adult', 11, 0.62],
-      ready: ['moose_adult', 11, 0.62] } },
-    deer: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 12], rest: 11 }, head: [2, 0, 72, 80], pics: {
-      baby: ['deer_baby', 13, 0.48],
-      grown: ['deer_adult', 14, 0.56],
-      ready: ['deer_adult', 14, 0.56] } },
-    cassowary: { strip: true, anim: { rate: 1.4, walk: [1, 5], act: [6, 9], rest: 10 }, head: [36, 0, 58, 66], pics: {
-      baby: ['cassowary_baby', 11, 0.5],
-      grown: ['cassowary_adult', 11, 0.6],
-      ready: ['cassowary_adult', 11, 0.6] }, icon: ['cassowary_egg', 'icon_cassowary_egg'] },
+    moose: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 9], rest: 10 }, head: [0, 0, 148, 156], pics: {
+      baby: ['moose_baby', 11, 0.225],
+      grown: ['moose_adult', 11, 0.31],
+      ready: ['moose_adult', 11, 0.31] } },
+    deer: { strip: true, left: true, anim: { walk: [1, 5], act: [6, 12], rest: 11 }, head: [4, 0, 144, 160], pics: {
+      baby: ['deer_baby', 13, 0.24],
+      grown: ['deer_adult', 14, 0.28],
+      ready: ['deer_adult', 14, 0.28] } },
+    cassowary: { strip: true, anim: { rate: 1.4, walk: [1, 5], act: [6, 9], rest: 10 }, head: [72, 0, 116, 132], pics: {
+      baby: ['cassowary_baby', 11, 0.25],
+      grown: ['cassowary_adult', 11, 0.3],
+      ready: ['cassowary_adult', 11, 0.3] }, icon: ['cassowary_egg', 'icon_cassowary_egg'] },
   };
   // shop head crops on the grown picture: [x, y, w, h]
   const HEADS = { alpaca: [42, 0, 50, 62], cow: [48, 0, 60, 64], goat: [40, 0, 70, 76], sheep: [22, 0, 78, 64], black_sheep: [26, 0, 82, 74], duck: [46, 0, 52, 45], parrot: [34, 0, 50, 48] };
@@ -1470,7 +1470,7 @@
     ctx.save();
     ctx.beginPath(); ctx.ellipse(0, 0, cw * sc * 0.3, cw * sc * 0.09, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(40,60,20,0.16)'; ctx.fill();
     ctx.scale(-dir * sc, sc); // painted facing right, the game's dir 1 faces left
-    ctx.drawImage(im, f * cw, 0, cw, ch, -cw / 2, -ch + 1.2 - bob, cw, ch);
+    ctx.drawImage(im, f * cw, 0, cw, ch, -cw / 2, -ch + 2.4 - bob * 2, cw, ch);
     ctx.restore();
   }
   // drawn icons for products with no painting: a shed antler and a tuft of lichen
@@ -1510,7 +1510,7 @@
     const sd = seed != null ? seed : 0;
     if (D.swim) return swim(ctx, p, t, moving, dir, sd);
     if (D.bird) return bird(ctx, p, t, phase, moving, dir, sd);
-    if (D.strip) return strip(ctx, p, D.anim, t, phase, moving, D.left ? -dir : dir, sd, A.animalStage === 'ready' && !D.readyOwn ? 1.2 : 1);
+    if (D.strip) return strip(ctx, p, D.anim, t, phase, moving, D.left ? -dir : dir, sd, 1);
     const [im, gx, gy, hip, legs] = p, W = im.naturalWidth, H = im.naturalHeight;
     const KK = K * (D.big && A.animalStage !== 'baby' ? D.big : 1);
     const ph = moving ? phase * 2.2 : 0;
