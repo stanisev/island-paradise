@@ -267,7 +267,7 @@ body.sbimg .camctl #b-home { width: 44px; justify-self: center; }
   .goal { top: 66px; width: 160px; font-size: 13px; }
   .tool { width: 42px; height: 42px; border-radius: 10px; }
   .tool canvas { width: 34px !important; height: 34px !important; }
-  .tool.sprite { width: 46px; height: 46px; }
+  .tool.sprite { width: min(46px, calc((100vw - 28px) / 9)); height: min(46px, calc((100vw - 28px) / 9)); } /* nine buttons across a phone */
   .toolbar { gap: 4px; padding: 5px 6px; bottom: 6px; }
   .camctl { bottom: 70px; grid-template-columns: repeat(1, 34px); }
   .camctl #b-home { grid-column: auto; }
@@ -815,3 +815,42 @@ body .camctl.rowed.flat { grid-template-columns: repeat(5, auto); }
 .scard .sc-pic img.fertimg { width: 78px; height: 78px; object-fit: contain; }
 #toolcur.fert { width: 46px; height: 46px; }
 .shopm.has-lens .shop-body { min-height: 564px; } /* always room for 3 rows of cards, so the shop keeps its height */
+
+/* ---------------- fishing (js/fishing.js) ---------------- */
+/* the Fishing Tackle window: the person's painted board (References/FishingTackle.png), 660 x 667 */
+.tackle { position: relative; width: 660px; height: 667px; flex: none; background: center / 100% 100% no-repeat; font-family: var(--font); color: #4a2c10; transform-origin: center; }
+.tackle button { font-family: var(--font); cursor: pointer; }
+.tk-title { position: absolute; left: 70px; top: 36px; width: 340px; height: 56px; display: flex; align-items: center; justify-content: center; font-size: 36px; color: #fff; -webkit-text-stroke: 1.5px #5a3410; text-shadow: 0 3px 0 #5a3410; letter-spacing: .5px; transform: rotate(-1.6deg); }
+.tk-x { position: absolute; left: 594px; top: 52px; width: 62px; height: 60px; background: none; border: 0; }
+.tk-intro { position: absolute; left: 74px; top: 140px; width: 510px; font-size: 19px; line-height: 1.3; }
+.tk-shop { position: absolute; left: 431px; top: 210px; width: 162px; height: 50px; background: none; border: 0; color: #fff; font-size: 21px; text-shadow: 0 2px 0 #9a3a00; }
+.tk-card { position: absolute; top: 290px; width: 250px; height: 255px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.tk-gear { left: 60px; } .tk-bait { left: 350px; }
+.tk-h { font-size: 24px; color: #a0581a; margin-bottom: 6px; }
+.tk-none { margin-top: 50px; font-size: 19px; color: #7a5a3a; padding: 0 14px; }
+.tk-pic { width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
+.tk-name { font-size: 21px; margin-top: 4px; }
+.tk-sub { font-size: 15px; color: #7a5a3a; margin-top: 2px; }
+.tk-sel { position: absolute; top: 561px; width: 168px; height: 50px; background: none; border: 0; color: #fff; font-size: 21px; text-shadow: 0 2px 0 #0f6a2a; }
+.tk-sel-g { left: 95px; } .tk-sel-b { left: 388px; }
+.tk-pick { position: absolute; left: 48px; top: 272px; width: 568px; height: 352px; background: #f8ecd2; border: 4px solid #c88a3a; border-radius: 14px; box-shadow: 0 4px 0 rgba(0,0,0,.18); display: flex; flex-direction: column; }
+.tk-ph { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 6px; font-size: 24px; color: #a0581a; }
+.tk-back { background: #f08a24; border: 2px solid #8a4a10; border-radius: 10px; color: #fff; font-size: 17px; padding: 4px 14px; }
+.tk-list { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 12px 12px; align-content: start; }
+.tk-opt { display: flex; align-items: center; gap: 8px; text-align: left; background: #fffaf0; border: 2.5px solid #e2b06a; border-radius: 12px; padding: 6px 8px; color: #4a2c10; }
+.tk-opt:hover { border-color: #f08a24; } .tk-opt.on { border-color: #3aa64a; background: #effbe8; }
+.tk-opt img { width: 54px; height: 54px; object-fit: contain; flex: none; }
+.tk-on b { display: block; font-size: 17px; font-weight: normal; } .tk-on small { font-size: 13px; color: #7a5a3a; }
+.tk-opt.none { justify-content: center; }
+.tk-empty { grid-column: 1 / -1; font-size: 19px; color: #7a5a3a; text-align: center; padding: 40px 20px; }
+.scard .fishimg { max-width: 80px; max-height: 80px; object-fit: contain; }
+.sellbox .sl-gear { width: 64px; height: 64px; object-fit: contain; }
+/* the catch wheel */
+.fishwheel { width: 360px; text-align: center; }
+.fw-wrap { position: relative; width: 280px; height: 280px; margin: 6px auto 4px; }
+.fw-wrap canvas { width: 280px; height: 280px; display: block; }
+.fw-pin { position: absolute; left: 50%; top: -6px; width: 0; height: 0; margin-left: -14px; border: 14px solid transparent; border-top: 26px solid #d81f1a; filter: drop-shadow(0 2px 0 #6a0a08); }
+.fw-res { font-size: 19px; min-height: 26px; } .fw-res .ic-coin { width: 18px; height: 18px; vertical-align: -3px; display: inline-block; }
+.fishhaul { width: 440px; text-align: center; }
+.fh-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-height: 300px; overflow-y: auto; margin: 8px 0; }
+.fh-it { width: 62px; display: flex; flex-direction: column; align-items: center; background: #fffaf0; border: 2px solid #e2b06a; border-radius: 10px; padding: 3px 0; font-size: 15px; }

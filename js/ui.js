@@ -37,6 +37,7 @@
     { id: 'shop', img: 'shop', tip: 'Island Shop – seeds, animals, trees (S)' },
     { id: 'inv', img: 'inv', tip: 'Inventory & orders (I)' },
     { id: 'look', img: 'look', tip: 'Customize your islander' },
+    { id: 'fish', img: 'fishing', tip: 'Fishing Tackle (F)' },
     { id: 'barn', img: 'barn', tip: 'Barn (B)' },
   ];
   function toolIcon(id) {
@@ -285,6 +286,7 @@
       return UI.openCookbook(free.uid);
     }
     if (id === 'look') return UI.openCustomize();
+    if (id === 'fish') return UI.openTackle && UI.openTackle();
     if (id === 'barn') {
       // Move tool holding an animal: the barn button puts it inside
       const mv = IP.R.moving && IP.R.moving.o;
@@ -546,7 +548,17 @@
     const tip = $('.shop-tip', m); tip.style.display = 'none';
     const cards = [];
     const card = (o) => (o.first ? cards.unshift(o) : cards.push(o));
-    if (UI.shopTab !== 'seeds' && UI.shopTab !== 'expand') { const g = el('div', 'lens-tabs ghost'); g.appendChild(el('button', 'clen on', 'All')); body.parentNode.insertBefore(g, body); } // same room as the crop tabs, so cards don't move
+    if (UI.shopTab === 'boost') {
+      // the Boosts tab sorted into folders like the crops: bananas, bait, rods (and traps), fertilizers
+      UI.boostLen = UI.boostLen || 'all';
+      const row = el('div', 'lens-tabs');
+      for (const [k, label] of [['all', 'All'], ['banana', 'Mystic Bananas'], ['bait', 'Baits'], ['rod', 'Fishing Rods'], ['fert', 'Fertilizers']]) {
+        const b = el('button', 'clen' + (UI.boostLen === k ? ' on' : ''), label);
+        b.onclick = (e) => { e.stopPropagation(); IP.Audio.play('click'); UI.boostLen = k; UI.shopPage = 0; UI.renderShop(); };
+        row.appendChild(b);
+      }
+      body.parentNode.insertBefore(row, body);
+    } else if (UI.shopTab !== 'seeds' && UI.shopTab !== 'expand') { const g = el('div', 'lens-tabs ghost'); g.appendChild(el('button', 'clen on', 'All')); body.parentNode.insertBefore(g, body); } // same room as the crop tabs, so cards don't move
     if (UI.shopTab === 'seeds') {
       // crops by how long they take: short (under an hour), medium (up to a day), long (more than a day)
       const LENS = [['all', 'All'], ['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']];
@@ -604,7 +616,7 @@
       }
       if (UI.shopTab === 'boost') {
         for (const [k, f] of Object.entries(IP.FERTS)) {
-          card({ name: f.name, lvl: 1, img: () => uiImg(f.img, 'fertimg') || el('div'), cost: f.d, cur: 'pearl', desc: f.desc,
+          card({ grp: 'fert', name: f.name, lvl: 1, img: () => uiImg(f.img, 'fertimg') || el('div'), cost: f.d, cur: 'pearl', desc: f.desc,
             lines: [f.on === 'tree' ? '<b>3 days</b> sooner' : `<b>${f.cut / 86400} day${f.cut > 86400 ? 's' : ''}</b> sooner`, f.on === 'tree' ? 'For one tree' : 'For one plant'],
             btn: 'Use', onBuy: () => { UI.closeModal(); UI.setTool('fert', k); } });
         }
@@ -626,6 +638,7 @@
         $('#go-barn', n).onclick = (e) => { e.preventDefault(); UI.openBarn(); };
       }
     }
+    if (UI.shopTab === 'boost' && UI.boostLen !== 'all') { const keep = cards.filter((o) => o.grp === UI.boostLen); cards.length = 0; cards.push(...keep); }
     const per = window.innerWidth < 640 ? 4 : 9;
     const pages = Math.max(1, Math.ceil(cards.length / per));
     UI.shopPage = Math.max(0, Math.min(pages - 1, UI.shopPage));
@@ -757,7 +770,7 @@
       const pan = UI.invTab === 'pantry', bag = pan ? (S.pantry || {}) : S.inv;
       const hot = G.hotItems().items;
       const keys = Object.keys(bag).filter((k) => bag[k] > 0 && IP.RES[k]);
-      const order = ['crop', 'fruit', 'animal', 'dish'];
+      const order = ['crop', 'fruit', 'animal', 'dish', 'fish', 'salvage', 'junk'];
       keys.sort((a, b) => order.indexOf(IP.RES[a].kind) - order.indexOf(IP.RES[b].kind) || a.localeCompare(b));
       const grid = el('div', 'grid inv');
       if (!keys.length) grid.innerHTML = pan ? '<div class="empty">Your pantry is empty. Press Pantry on anything in the Harvested tab to keep it for cooking.</div>' : '<div class="empty">Nothing here yet. Harvest crops, collect from trees and animals, or cook dishes!</div>';

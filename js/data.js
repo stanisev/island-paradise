@@ -270,18 +270,18 @@ window.IP = window.IP || {};
 
   // ---------- Island expansion ----------
   // Island sizes from the person's table: coins (from the player level shown) or Ducats (any level).
-  // pots = cooking pots that can cook at once; whirl = fishing whirlpools (for fishing, coming later).
+  // pots = cooking pots that can cook at once; whirl = fishing pools in the sea (js/fishing.js).
   // r is the island's reach in tiles; for sizes 3 and up world.js measures it from the generated shape.
   IP.EXPANSIONS = [
     { name: 'Basic Island', r: 5.6, cost: 0, pearls: 0, lvl: 1, pots: 1, whirl: 3, desc: 'Where every castaway starts.' },
-    { name: 'Sunny Isle', r: 6.6, cost: 2000, pearls: 10, lvl: 3, pots: 1, whirl: 3, desc: 'A little more beach to sun on.' },
-    { name: 'Little Reef', r: 7.6, cost: 4200, pearls: 18, lvl: 6, pots: 2, whirl: 3, desc: 'Coral shallows and a wider shore.' },
-    { name: 'Sandy Atoll', r: 8.4, cost: 9000, pearls: 30, lvl: 9, pots: 2, whirl: 3, desc: 'Sand as far as the eye can see.' },
-    { name: 'Tropical Haven', r: 9.5, cost: 19000, pearls: 45, lvl: 12, pots: 3, whirl: 4, desc: 'Room for a proper farm.' },
-    { name: 'Windswept Cay', r: 10.6, cost: 40000, pearls: 65, lvl: 15, pots: 3, whirl: 4, desc: 'Breezy headlands on both sides.' },
-    { name: 'Tranquil Bay', r: 11.7, cost: 85000, pearls: 95, lvl: 18, pots: 4, whirl: 4, desc: 'Calm water and quiet beaches.' },
-    { name: 'Grand Isle', r: 12.8, cost: 175000, pearls: 140, lvl: 21, pots: 4, whirl: 4, desc: 'Now that is an island.' },
-    { name: 'Jumbo Barrier Reef', r: 14.0, cost: 375000, pearls: 200, lvl: 24, pots: 5, whirl: 4, desc: 'A reef big enough to get lost on.' },
+    { name: 'Sunny Isle', r: 6.6, cost: 2000, pearls: 10, lvl: 3, pots: 1, whirl: 4, desc: 'A little more beach to sun on.' },
+    { name: 'Little Reef', r: 7.6, cost: 4200, pearls: 18, lvl: 6, pots: 2, whirl: 5, desc: 'Coral shallows and a wider shore.' },
+    { name: 'Sandy Atoll', r: 8.4, cost: 9000, pearls: 30, lvl: 9, pots: 2, whirl: 5, desc: 'Sand as far as the eye can see.' },
+    { name: 'Tropical Haven', r: 9.5, cost: 19000, pearls: 45, lvl: 12, pots: 3, whirl: 5, desc: 'Room for a proper farm.' },
+    { name: 'Windswept Cay', r: 10.6, cost: 40000, pearls: 65, lvl: 15, pots: 3, whirl: 5, desc: 'Breezy headlands on both sides.' },
+    { name: 'Tranquil Bay', r: 11.7, cost: 85000, pearls: 95, lvl: 18, pots: 4, whirl: 5, desc: 'Calm water and quiet beaches.' },
+    { name: 'Grand Isle', r: 12.8, cost: 175000, pearls: 140, lvl: 21, pots: 4, whirl: 5, desc: 'Now that is an island.' },
+    { name: 'Jumbo Barrier Reef', r: 14.0, cost: 375000, pearls: 200, lvl: 24, pots: 5, whirl: 5, desc: 'A reef big enough to get lost on.' },
     { name: 'Colossal Cove', r: 15.2, cost: 800000, pearls: 300, lvl: 28, pots: 5, whirl: 5, desc: 'Coves, capes and acres of grass.' },
     { name: 'Luxury Lagoon', r: 16.5, cost: 1650000, pearls: 420, lvl: 31, pots: 6, whirl: 5, desc: 'Only the finest sand.' },
     { name: 'Prosperous Peninsula', r: 17.8, cost: 3500000, pearls: 600, lvl: 35, pots: 7, whirl: 5, desc: "It's prosperous!" },

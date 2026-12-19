@@ -672,6 +672,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
 
     // finds
     for (const f of S.finds) { const p = IP.tileToWorld(f.c, f.r, k); sprites.push({ kind: 'find', f, x: p.x, y: p.y, depth: p.depth + 0.2 }); }
+    if (IP.FISHING) IP.FISHING.sprites(sprites, k); // fishing pools in the sea
     // avatar
     const av = IP.SIM.avatar;
     const ap = IP.posToWorld(av.c, av.r, k);
@@ -738,6 +739,8 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         if (A.findSparkles) { ctx.save(); A.findSparkles(ctx, s.f.kind, t + s.x * 0.01, false); ctx.restore(); }
         A.find(ctx, s.f.kind, t + s.x);
         if (A.findSparkles) { ctx.save(); A.findSparkles(ctx, s.f.kind, t + s.x * 0.01, true); ctx.restore(); }
+      } else if (s.kind === 'pool') {
+        IP.FISHING.draw(ctx, s.pool, t);
       } else if (s.kind === 'monkey') {
         if (R.hoverMonkey) { ctx.shadowColor = 'rgba(255,255,200,0.9)'; ctx.shadowBlur = 10; }
         IP.MONKEY.draw(ctx, t);
@@ -913,6 +916,7 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
         [w, h] = BOX.animal; w *= 1.3; h *= 1.4; if (d.o.id === 'cow' || d.o.id === 'water_buffalo') h = 58; if (d.o.id === 'alpaca') { w = 46; h = 52; }
       }
       else if (d.kind === 'find') { w = 26; h = 22; }
+      else if (d.kind === 'pool') { w = 62; h = 28; }
       else if (d.kind === 'monkey') {
         const bb = IP.MONKEY.bubbleAt; // the banana bubble over his head opens the shop's Boosts page
         if (bb && wx >= d.x + bb[0] && wx <= d.x + bb[0] + bb[2] && wy >= d.y + bb[1] && wy <= d.y + bb[1] + bb[3]) return { type: 'monkeyBubble' };
@@ -922,11 +926,12 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       if (wx >= d.x - w / 2 && wx <= d.x + w / 2 && wy >= d.y - h && wy <= d.y + 8) { cand = d; break; }
     }
     if (cand) {
-      if (tileObj && tileObj !== cand.o && cand.kind !== 'animal' && cand.kind !== 'find' && cand.kind !== 'monkey') {
+      if (tileObj && tileObj !== cand.o && cand.kind !== 'animal' && cand.kind !== 'find' && cand.kind !== 'pool' && cand.kind !== 'monkey') {
         if (itemDepth(tileObj, R.cam.rot) >= cand.depth - 0.3) return { type: 'obj', o: tileObj, c: tc, r: tr };
       }
       if (cand.kind === 'monkey') return { type: 'monkey', c: tc, r: tr };
       if (cand.kind === 'find') return { type: 'find', f: cand.f, c: cand.f.c, r: cand.f.r };
+      if (cand.kind === 'pool') return { type: 'pool', pool: cand.pool, c: cand.pool.c, r: cand.pool.r };
       return { type: 'obj', o: cand.o, c: tc, r: tr };
     }
     const f = G.state().finds.find((ff) => ff.c === tc && ff.r === tr);

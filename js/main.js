@@ -222,6 +222,7 @@
       else if (k === '3') UI.toolClick('move');
       else if (k === '4') UI.toolClick('remove');
       else if (k === 'b') UI.toolClick('barn');
+      else if (k === 'f') UI.toolClick('fish');
       else if (k === 's') UI.toolClick('shop');
       else if (k === 'i') UI.toolClick('inv');
       else if (k === 'c') UI.toolClick('cook');
@@ -321,6 +322,7 @@
     const p = R.pick(sx, sy);
     if (p.type === 'monkeyBubble') { IP.Audio.play('click'); UI.openShop('boost'); return; }
     if (p.type === 'monkey') { IP.Audio.play('click'); UI.openMonkey(); return; }
+    if (p.type === 'pool') { IP.FISHING.click(p.pool); return; }
     if (p.type === 'find') { if (IP.MONKEY.claimsFind(p.f.id)) return; G.requestFind(p.f); IP.Audio.play('tick'); return; }
     if (p.type === 'obj') { handleObj(p.o, sx, sy); return; }
     // empty tile

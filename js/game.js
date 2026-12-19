@@ -865,6 +865,7 @@
   G.tick = function () {
     const t = now();
     if (S) pirateCheck(t);
+    if (S && IP.FISHING) IP.FISHING.tick(t);
     if (G.raid && t > G.raid.until) G.raid = null;
     if (S.finds.length < 3 && t >= S.nextFind) {
       spawnFind();

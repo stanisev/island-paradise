@@ -119,7 +119,7 @@
     if (tab === 'boost') {
       const head = document.querySelector('.modal.shopm .shop-head');
       if (head) head.appendChild(el('div', 'shop-note', `${banana('mk-ban sm')} Your monkey eats one Mystic Banana per job.`));
-      IP.BANANA_PACKS.forEach(([n, d], i) => add({ name: `${fmt(n)} Bananas`, lvl: 1, img: () => pic('icon_mystic_banana', 66), cost: d, cur: 'pearl',
+      IP.BANANA_PACKS.forEach(([n, d], i) => add({ grp: 'banana', name: `${fmt(n)} Bananas`, lvl: 1, img: () => pic('icon_mystic_banana', 66), cost: d, cur: 'pearl',
         lines: [`You have <b>${fmt(st.bananas || 0)}</b>`, st.monkey ? '' : 'Get a monkey in Animals'],
         onBuy: () => { if (M.buyBananas(i)) { UI.toast(`+${fmt(n)} Mystic Bananas for your monkey.`, 'good'); UI.renderShop(); } } }));
     }
