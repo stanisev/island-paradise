@@ -138,14 +138,14 @@
       const it = IP.ITEMS[o.id];
       if (it.cat !== 'animal') continue;
       swimmer = it.zone === 'shore';
-      if (!o._pos) { o._pos = { c: o.c, r: o.r }; o._wait = Math.random() * 3; o._dir = Math.random() < 0.5 ? 1 : -1; o._phase = Math.random() * 6; }
+      if (!o._pos) { o._pos = { c: o.c, r: o.r }; o._wait = 2 + Math.random() * 10; o._dir = Math.random() < 0.5 ? 1 : -1; o._phase = Math.random() * 6; }
       if (o._hold) { o._moving = false; continue; }
       if (o._tgt) {
         const dx = o._tgt.c - o._pos.c, dy = o._tgt.r - o._pos.r, d = Math.hypot(dx, dy);
         const sp = 0.7 * dt;
         o._moving = true;
         o._phase += dt * 9;
-        if (d <= sp) { o._pos.c = o._tgt.c; o._pos.r = o._tgt.r; o._tgt = null; o._wait = 2 + Math.random() * 5; }
+        if (d <= sp) { o._pos.c = o._tgt.c; o._pos.r = o._tgt.r; o._tgt = null; o._wait = 8 + Math.random() * 12; } // rest a good while between strolls
         else if (!animalOk(Math.round(o._pos.c + dx / d * 0.6), Math.round(o._pos.r + dy / d * 0.6)) && animalOk(Math.round(o._pos.c), Math.round(o._pos.r))) {
           o._tgt = null; o._wait = 0.5; // something was built in the way
         } else {

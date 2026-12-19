@@ -18,6 +18,13 @@ for (let x = 0; x < SW; x++) {
   if (n > 3 && !on) { s0 = x; on = true; } else if (n <= 3 && on) { runs.push([s0, x - 1]); on = false; }
 }
 if (on) runs.push([s0, SW - 1]);
+// two paintings that touch: split the widest run at its emptiest column (away from its edges)
+while (runs.length > 0 && runs.length < 4) {
+  let wi = 0; runs.forEach(([a, b], i) => { if (b - a > runs[wi][1] - runs[wi][0]) wi = i; });
+  const [a, b] = runs[wi], col = (x) => { let n = 0; for (let y = 0; y < SH; y++) if (A(x, y) > SOLID) n++; return n; };
+  let best = a, bv = 1e9; for (let x = a + Math.round((b - a) * 0.25); x <= b - Math.round((b - a) * 0.25); x++) { const v = col(x); if (v < bv) { bv = v; best = x; } }
+  runs.splice(wi, 1, [a, best], [best + 1, b]);
+}
 if (runs.length !== 4) { console.error('expected 4 paintings, found ' + runs.length, runs); process.exit(1); }
 
 // the big solid pieces of a column range, then the soft edge around them (2 px) so antialiasing is kept

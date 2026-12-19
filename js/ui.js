@@ -100,6 +100,7 @@
     if (U.nav_bar) { const top = $('.topbar'); top.classList.add('navimg'); top.classList.remove('panel-wood'); top.style.backgroundImage = `url(${U.nav_bar})`;
       if (U.nav_star) { const st = el('div', 'navstar', ''); st.style.backgroundImage = `url(${U.nav_star})`; top.appendChild(st); } }
     if (U.icon_ducat) document.documentElement.style.setProperty('--ducat', `url(${U.icon_ducat})`);
+    if (U.icon_coin) document.documentElement.style.setProperty('--coin', `url(${U.icon_coin})`); // the smiling coin from the nav bar
     // corner buttons painted by the person (References/settings-icon.png)
     if (U.sb_music) {
       document.body.classList.add('sbimg');
@@ -541,24 +542,26 @@
       tb.appendChild(b);
     }
     const body = $('.shop-body', m); body.innerHTML = '';
-    m.querySelectorAll('.shop-head .shop-note').forEach((n) => n.remove()); m.classList.toggle('has-lens', UI.shopTab === 'seeds');
+    m.querySelectorAll('.shop-head .shop-note, .lens-tabs').forEach((n) => n.remove()); m.classList.toggle('has-lens', UI.shopTab !== 'expand'); m.classList.toggle('crops', UI.shopTab === 'seeds');
     const tip = $('.shop-tip', m); tip.style.display = 'none';
     const cards = [];
     const card = (o) => (o.first ? cards.unshift(o) : cards.push(o));
+    if (UI.shopTab !== 'seeds' && UI.shopTab !== 'expand') { const g = el('div', 'lens-tabs ghost'); g.appendChild(el('button', 'clen on', 'All')); body.parentNode.insertBefore(g, body); } // same room as the crop tabs, so cards don't move
     if (UI.shopTab === 'seeds') {
       // crops by how long they take: short (under an hour), medium (up to a day), long (more than a day)
       const LENS = [['all', 'All'], ['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']];
       const lenOf = (id) => { const t = G.cropStats(id).time; return t < 3600 ? 'short' : t <= 86400 ? 'medium' : 'long'; };
       UI.cropLen = UI.cropLen || 'all';
-      const row = el('div', 'crop-lens');
+      const row = el('div', 'lens-tabs');
       for (const [k, label] of LENS) {
         const b = el('button', 'clen' + (UI.cropLen === k ? ' on' : ''), label);
         b.title = { all: 'Every crop', short: 'Under 1 hour', medium: '1 hour to 1 day', long: 'More than 1 day' }[k];
         b.onclick = (e) => { e.stopPropagation(); IP.Audio.play('click'); UI.cropLen = k; UI.shopPage = 0; UI.renderShop(); };
         row.appendChild(b);
       }
-      const cropTab = [...tb.children].find((b) => b.classList.contains('on')); if (cropTab) cropTab.appendChild(row);
-      for (const [id, c] of Object.entries(IP.CROPS).sort((a, b) => a[1].lvl - b[1].lvl)) {
+      body.parentNode.insertBefore(row, body); // folder tabs sitting on top of the card area
+      // by level, then the quicker crop first
+      for (const [id, c] of Object.entries(IP.CROPS).sort((a, b) => a[1].lvl - b[1].lvl || G.cropStats(a[0]).time - G.cropStats(b[0]).time)) {
         if (UI.cropLen !== 'all' && lenOf(id) !== UI.cropLen) continue;
         card({ name: c.name, lvl: c.lvl, img: () => bigIcon('res', id, 74), cost: c.seed, desc: IP.RES[id].desc || '',
           lines: [`Time: ${longDur(G.cropStats(id).time)}`, `Harvest <i class="ic-coin sm"></i>${G.cropStats(id).yield * IP.RES[id].price}`], stars: id,
@@ -635,7 +638,10 @@
       const locked = o.lvl > L;
       const c = el('div', 'scard' + (locked ? ' locked' : ''));
       const cs = o.stars && G.cropStars(o.stars);
-      c.innerHTML = `<div class="sc-top">${cs ? `<span class="sc-stars">${[0, 1, 2].map((i) => `<b class="${i < cs.stars ? 'on' : ''}">★</b>`).join('')}</span>` : ''}${o.excl ? '<span class="sc-excl">Exclusive</span>' : ''}<span class="sc-name">${o.name}</span></div><div class="sc-pic"></div>
+      // crop stars sit under the picture: a bar filling toward the next star, then the three stars
+      const prog = cs ? (cs.next ? (cs.n - (cs.need[cs.stars - 1] || 0)) / (cs.next - (cs.need[cs.stars - 1] || 0)) : 1) : 0;
+      if (cs && !locked) c.classList.add('starred');
+      c.innerHTML = `<div class="sc-top">${cs && !locked ? `<div class="sc-stars"><div class="sc-bar"><i style="width:${Math.round(Math.max(0, Math.min(1, prog)) * 100)}%"></i></div><div class="sc-st">${[0, 1, 2].map((i) => `<b class="${i < cs.stars ? 'on' : ''}">★</b>`).join('')}</div></div>` : ''}${o.excl ? '<span class="sc-excl">Exclusive</span>' : ''}<span class="sc-name">${o.name}</span></div><div class="sc-pic"></div>
         <div class="sc-info">${locked ? `${o.lines[0] && o.lines[0].startsWith('Time') ? o.lines[0] + '<br>' : ''}<span class="need">Level Needed: ${o.lvl}</span>` : o.lines.join('<br>')}</div>
         <div class="sc-price"><i class="${o.cur === 'pearl' ? 'ic-pearl' : 'ic-coin'}"></i>${fmt(o.cost)}</div>`;
       const pic = o.img(); if (locked) pic.style.filter = 'grayscale(1) brightness(0.75)';
@@ -655,7 +661,7 @@
         };
         c.onmouseleave = () => { tip.style.display = 'none'; };
       }
-      if (cs) { // hover the stars to see how far this crop has come
+      if (cs && !locked) { // hover the stars to see how far this crop has come
         const st = $('.sc-stars', c), cr = IP.CROPS[o.stars], bonus = IP.cropBonus(o.stars);
         st.onmouseenter = (e) => {
           e.stopPropagation();
@@ -666,8 +672,13 @@
                 return [`1st star: <b>${x.yield}</b> per plant · 2nd: <b>${x.xp}</b> XP · 3rd: grows in <b>${longDur(x.time)}</b>`]; })()
                 : [cs.stars >= 3 ? `Grows ${Math.round((1 - IP.CROP_STAR3_SPEED) * 100)}% faster` : `The 3rd star (${fmt(cs.need[2])} harvests) also makes it grow faster`])];
           tip.innerHTML = `<div class="startip">${lines.join('<br>')}</div>`;
-          const mr = m.getBoundingClientRect(), r = st.getBoundingClientRect();
-          tip.style.display = 'flex'; tip.style.left = Math.max(4, Math.min(mr.width - 250, r.left - mr.left - 20)) + 'px'; tip.style.top = (r.bottom - mr.top + 6) + 'px';
+          // the shop may be scaled to fit the screen: work in its own pixels
+          const mr = m.getBoundingClientRect(), r = st.getBoundingClientRect(), k = mr.width / m.offsetWidth || 1;
+          tip.style.display = 'flex';
+          const W = tip.offsetWidth, H = tip.offsetHeight, top = (r.bottom - mr.top) / k + 6;
+          tip.style.left = Math.max(4, Math.min(m.offsetWidth - W - 4, (r.left - mr.left) / k - 20)) + 'px';
+          // no room below (the bottom row): show it above the stars instead, so all of it can be read
+          tip.style.top = (top + H > m.offsetHeight - 6 ? (r.top - mr.top) / k - H - 6 : top) + 'px';
         };
         st.onmouseleave = () => { tip.style.display = 'none'; };
       }

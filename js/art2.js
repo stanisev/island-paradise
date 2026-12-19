@@ -707,7 +707,7 @@
     };
   }
   // where a plant's foot stands below the plot's centre: bushy plants stand nearer the middle so they look centred
-  const LIFT = { raspberry: 2, onion: 5, tomato: 3, pineapple: 4, cabbage: 7, pumpkin: 5, vanilla: 4, blueberry: 3, eggplant: 4, cantaloupe: 5, lilikoi: 3, cucumber: 4, leek: 4, wheat: 4, grape: 4, coffee: 4, cauliflower: 5, spinach: 5, beet: 5, honeydew: 5, thyme: 4, potato: 4 };
+  const LIFT = { raspberry: 2, onion: 5, tomato: 3, pineapple: 4, cabbage: 7, pumpkin: 5, vanilla: 4, blueberry: 3, eggplant: 4, cantaloupe: 5, lilikoi: 3, cucumber: 4, leek: 4, wheat: 4, grape: 4, coffee: 4, cauliflower: 5, spinach: 5, beet: 5, honeydew: 5, thyme: 4, potato: 4, yam: 5, carrot: 5, taro: 5, strawberry: 4, passionfruit: 4, pepper: 4, watermelon: 5, babybreath: 4, rice: 5, garlic: 5 };
   // per-crop size: tall, narrow plants would tower over the plot at full width
   const SIZE = { leek: 0.7 };
   const prevCrop = A.crop;

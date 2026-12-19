@@ -15,6 +15,16 @@ window.IP = window.IP || {};
     tomato: { name: 'Tomatoes', desc: 'Sun-ripened and juicy.', price: 26, kind: 'crop' },
     pineapple: { name: 'Pineapple', desc: 'A spiky crown and a golden heart.', price: 14, kind: 'crop' },
     pumpkin: { name: 'Pumpkin', desc: 'Round, orange and pie-ready.', price: 11, kind: 'crop' },
+    babybreath: { name: "Baby's Breath", desc: 'Tiny white blooms that make any bouquet look dreamy.', price: 46, kind: 'crop' },
+    rice: { name: 'Rice', desc: 'Grown in flooded paddies and served with almost everything.', price: 9, kind: 'crop' },
+    garlic: { name: 'Garlic', desc: 'Strong, fragrant, and it keeps the island vampire-free.', price: 59, kind: 'crop' },
+    strawberry: { name: 'Strawberries', desc: 'Sweet, red and best eaten straight from the patch.', price: 10, kind: 'crop' },
+    passionfruit: { name: 'Passion Fruits', desc: 'Blend it into fruit juice and drink it with passion!', price: 9, kind: 'crop' },
+    pepper: { name: 'Peppers', desc: 'Crisp and colorful, with just a little kick.', price: 16, kind: 'crop' },
+    watermelon: { name: 'Watermelons', desc: 'A big, juicy slice of island summer.', price: 24, kind: 'crop' },
+    taro: { name: 'Taro Roots', desc: 'A starchy island staple, great boiled, mashed or fried.', price: 9, kind: 'crop' },
+    carrot: { name: 'Carrots', desc: 'Carrot cake must be good for you, right?', price: 10, kind: 'crop' },
+    yam: { name: 'Yams', desc: 'Have you tried the famous island yamburger yet?', price: 9, kind: 'crop' },
     sugarcane: { name: 'Sugarcane', desc: 'Tall canes full of sweetness.', price: 14, kind: 'crop' },
     vanilla: { name: 'Vanilla', desc: 'Rare orchids with fragrant pods.', price: 30, kind: 'crop' },
     blueberry: { name: 'Blueberries', desc: 'Perfect for making blueberry pancakes...', price: 40, kind: 'crop' },
@@ -89,6 +99,16 @@ window.IP = window.IP || {};
     corn: { name: 'Corn Stalk', seed: 35, time: 2 * 24 * 60 * MIN, yield: 11, xp: 6, lvl: 3, look: 'stalk', leaf: '#5aae2e', fruit: '#ffd23f' },
     tomato: { name: 'Tomatoes', seed: 120, time: 8 * 60 * MIN, yield: 6, xp: 2, lvl: 25, look: 'vine', leaf: '#3c8f2b', fruit: '#ec3b2a' },
     pineapple: { name: 'Pineapple Plant', seed: 50, time: 3 * 24 * 60 * MIN, yield: 10, xp: 8, lvl: 6, look: 'pine', leaf: '#3f8f3a', fruit: '#f5b82e' },
+    babybreath: { name: "Baby's Breath", seed: 38, time: 24 * 60 * MIN, yield: 2, xp: 1, plantXp: 2, lvl: 1, look: 'bush', leaf: '#4fa82f', fruit: '#ffffff' },
+    rice: { name: 'Rice', seed: 35, time: 2 * 60 * MIN, yield: 6, xp: 1, plantXp: 2, lvl: 11, look: 'ground', leaf: '#7cc232', fruit: '#f3e2a8' },
+    garlic: { name: 'Garlic', seed: 164, time: 4 * 24 * 60 * MIN, yield: 6, xp: 12, plantXp: 2, lvl: 12, look: 'ground', leaf: '#5fae3a', fruit: '#f4efe2' },
+    strawberry: { name: 'Strawberries', seed: 63, time: 6 * 60 * MIN, yield: 9, xp: 1, plantXp: 2, lvl: 15, look: 'bush', leaf: '#3f9a2f', fruit: '#e8302a' },
+    passionfruit: { name: 'Passion Fruit', seed: 75, time: 8 * 60 * MIN, yield: 12, xp: 2, plantXp: 2, lvl: 16, look: 'vine', leaf: '#3f9a2f', fruit: '#7a2f8a' },
+    pepper: { name: 'Peppers', seed: 100, time: 24 * 60 * MIN, yield: 10, xp: 4, plantXp: 2, lvl: 21, look: 'bush', leaf: '#3f9a2f', fruit: '#e83a1a' },
+    watermelon: { name: 'Watermelon', seed: 140, time: 48 * 60 * MIN, yield: 10, xp: 6, plantXp: 2, lvl: 24, look: 'ground', leaf: '#3f9a2f', fruit: '#3a8a2a' },
+    taro: { name: 'Taro Roots', seed: 60, time: 4 * 60 * MIN, yield: 9, xp: 1, plantXp: 2, lvl: 14, look: 'ground', leaf: '#3f9a2f', fruit: '#9a6a4a' },
+    carrot: { name: 'Carrots', seed: 85, time: 10 * 60 * MIN, yield: 12, xp: 2, plantXp: 2, lvl: 18, look: 'ground', leaf: '#4fa82f', fruit: '#f07a1a' },
+    yam: { name: 'Yams', seed: 55, time: 6 * 60 * MIN, yield: 9, xp: 2, plantXp: 2, lvl: 8, look: 'ground', leaf: '#4fa82f', fruit: '#f08a2a' },
     pumpkin: { name: 'Pumpkin', seed: 15, time: 4 * 60 * MIN, yield: 4, xp: 1, lvl: 1, look: 'ground', leaf: '#4c9b2f', fruit: '#f58a1f' },
     vanilla: { name: 'Vanilla Orchid', seed: 190, time: 24 * 60 * MIN, yield: 9, xp: 4, lvl: 28, look: 'orchid', leaf: '#3e8a3a', fruit: '#fff4c9' },
     cantaloupe: { name: 'Cantaloupe', seed: 4, time: 3 * MIN, yield: 1, xp: 1, plantXp: 2, lvl: 1, look: 'ground', leaf: '#5aa83a', fruit: '#e6e3b0' },
@@ -111,7 +131,7 @@ window.IP = window.IP || {};
   // ---------- Crop stars (from level 5): harvests needed for each star (a number means ×1, ×3, ×6 of it), the chance of an excellent crop at 1/2/3 stars, and the third star's faster growing ----------
   IP.CROP_STAR_LVL = 5;
   IP.CROP_STAR_BASE = { raspberry: [150, 450, 900], onion: [200, 600, 1200], cabbage: [116, 350, 700], beans: [108, 325, 650], corn: [112, 337, 675],
-    tomato: [725, 2175, 4350], pineapple: [116, 350, 700], pumpkin: [101, 303, 606], vanilla: [150, 450, 700], blueberry: [116, 350, 700], eggplant: [554, 1663, 3327],
+    tomato: [725, 2175, 4350], pineapple: [116, 350, 700], pumpkin: [101, 303, 606], yam: [363, 1089, 2178], carrot: [457, 1371, 2742], taro: [814, 2442, 4885], strawberry: [600, 1800, 3600], babybreath: [136, 408, 816], rice: [600, 1800, 3600], garlic: [132, 396, 793], passionfruit: [500, 1500, 3000], pepper: [275, 826, 1652], watermelon: [200, 600, 1200], vanilla: [150, 450, 700], blueberry: [116, 350, 700], eggplant: [554, 1663, 3327],
     cantaloupe: [869, 2607, 5215], lilikoi: [300, 900, 1800], cucumber: [766, 2300, 4600], leek: [500, 1500, 3000],
     wheat: [457, 1371, 2742], grape: [253, 761, 1523], coffee: [140, 420, 840],
     cauliflower: [242, 726, 1452], spinach: [484, 1453, 2907], beet: [814, 2442, 4885], honeydew: [116, 350, 700], thyme: [123, 371, 742], potato: [116, 350, 700] }; // a list sets all three stars exactly
@@ -119,7 +139,7 @@ window.IP = window.IP || {};
   IP.CROP_EXCELLENT = [0, 0.2, 0.35, 0.5];
   IP.CROP_STAR3_SPEED = 0.85;
   // the excellent-crop bonus: what the harvest sells for, less the seeds (at least 5)
-  IP.CROP_BONUS = { raspberry: 16, onion: 20, cabbage: 28, corn: 72, tomato: 78, pineapple: 108, pumpkin: 41, vanilla: 130, blueberry: 330, eggplant: 143, cantaloupe: 33, lilikoi: 30, cucumber: 19, leek: 27, wheat: 150, grape: 45, coffee: 135,
+  IP.CROP_BONUS = { raspberry: 16, onion: 20, cabbage: 28, corn: 72, tomato: 78, pineapple: 108, pumpkin: 41, yam: 34, carrot: 45, taro: 29, strawberry: 37, babybreath: 136, rice: 27, garlic: 298, passionfruit: 41, pepper: 82, watermelon: 138, vanilla: 130, blueberry: 330, eggplant: 143, cantaloupe: 33, lilikoi: 30, cucumber: 19, leek: 27, wheat: 150, grape: 45, coffee: 135,
     cauliflower: 306, spinach: 420, beet: 16, honeydew: 8, thyme: 136, potato: 15 };
   // crops whose stars change the harvest itself: more per plant from the 1st star, more XP from the 2nd, a set growing time at the 3rd
   IP.CROP_STAR_STATS = {
@@ -129,6 +149,16 @@ window.IP = window.IP || {};
     tomato: { yield: 8, xp: 4, time: (7 * 60 + 21) * MIN },
     pineapple: { yield: 12, xp: 10, time: 66 * 60 * MIN },
     pumpkin: { yield: 6, xp: 3, time: (3 * 60 + 40) * MIN },
+    yam: { yield: 11, xp: 4, time: (5 * 60 + 31) * MIN },
+    carrot: { yield: 14, xp: 4, time: (9 * 60 + 12) * MIN },
+    taro: { yield: 11, xp: 3, time: (3 * 60 + 40) * MIN },
+    strawberry: { yield: 11, xp: 3, time: (5 * 60 + 31) * MIN },
+    babybreath: { yield: 4, xp: 3, time: (22 * 60 + 4) * MIN },
+    rice: { yield: 8, xp: 3, time: (60 + 50) * MIN },
+    garlic: { yield: 8, xp: 14, time: (3 * 24 * 60 + 16 * 60) * MIN },
+    passionfruit: { yield: 14, xp: 4, time: (7 * 60 + 21) * MIN },
+    pepper: { yield: 12, xp: 6, time: (22 * 60 + 4) * MIN },
+    watermelon: { yield: 12, xp: 8, time: (44 * 60) * MIN },
     vanilla: { yield: 11, xp: 6, time: (22 * 60 + 4) * MIN },
     cantaloupe: { yield: 3, xp: 3, time: 2 * MIN },
     lilikoi: { yield: 10, xp: 3, time: (3 * 60 + 40) * MIN },
@@ -272,11 +302,11 @@ window.IP = window.IP || {};
   // the barn's +2 per level counts from player level 5 (the table's 'cannot purchase barn yet' below that), so the top is 22 + 10 = 32
   IP.barnAnimalBonus = (lvl, barnLvl) => (lvl < 5 ? 0 : IP.BARN_BONUS * barnLvl);
   IP.MATS = {
-    nails: { name: 'Nails', ducats: 15 },
-    leaf: { name: 'Giant Leaves', ducats: 15 },
-    paint: { name: 'Natural Paints', ducats: 15 },
-    rope: { name: 'Ropes', ducats: 15 },
-    wood: { name: 'Logs', ducats: 15 },
+    nails: { name: 'Nails', ducats: 5 },
+    leaf: { name: 'Giant Leaves', ducats: 5 },
+    paint: { name: 'Natural Paints', ducats: 5 },
+    rope: { name: 'Ropes', ducats: 5 },
+    wood: { name: 'Logs', ducats: 5 },
   };
   IP.ANIMAL_NAME_MAX = 30;
   IP.ISLAND_NAME_MAX = 22;

@@ -29,6 +29,7 @@ button { font-family: var(--font); cursor: pointer; }
 .ic-coin, .ic-pearl, .ic-xp { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; margin-right: 3px; border-radius: 50%; flex: none; }
 .ic-coin { background: radial-gradient(circle at 40% 35%, #fff0a0 0 18%, #ffcc33 20% 58%, #e6a51a 60%); border: 2px solid var(--ink); }
 .ic-pearl { background: radial-gradient(circle at 35% 30%, #fff 0 22%, #e6f4ff 25% 60%, #a8c8e8 62%); border: 2px solid var(--ink); }
+:root[style*="--coin"] .ic-coin { background: var(--coin) center / 100% no-repeat; border: none; border-radius: 50%; }
 :root[style*="--ducat"] .ic-pearl { background: var(--ducat) center / 112% no-repeat; border: none; } /* green Ducat coin from nav-bar.png */
 .ic-xp { border-radius: 0; background: #ffd23f; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 .cn { white-space: nowrap; font-weight: 600; display: inline-flex; align-items: center; }
@@ -313,9 +314,9 @@ body.sbimg .camctl #b-home { width: 44px; justify-self: center; }
 .scard .sc-name { font-family: var(--hand); font-size: 23px; color: #1e1208; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 92px); line-height: 1.15; }
 .scard .sc-pic { position: absolute; left: 12px; top: 14px; width: 82px; height: 74px; background: #fff; border-radius: 14px; box-shadow: 0 0 0 2px #f1ece4 inset, 2px 3px 0 #e9e3d8; display: flex; align-items: center; justify-content: center; }
 .scard .sc-pic canvas { margin-top: -18px; filter: drop-shadow(1px 2px 0 rgba(0,0,0,.12)); }
-.scard .sc-info { position: absolute; left: 104px; top: 44px; font-family: var(--note); font-size: 19px; line-height: 1.2; color: #e49a4a; }
+.scard .sc-info { position: absolute; left: 104px; top: 44px; font-family: var(--note); font-size: 16px; line-height: 1.2; color: #e49a4a; }
 .scard .sc-info .ic-coin.sm, .scard .sc-info .ic-coin { width: 17px; height: 17px; border-width: 1.5px; margin: 0 2px; vertical-align: -3px; }
-.scard .sc-info .need { color: #d81f1a; font-size: 19px; font-weight: 400; display: inline; }
+.scard .sc-info .need { color: #d81f1a; font-size: 16px; font-weight: 400; display: inline; }
 .scard .sc-price { position: absolute; left: 12px; bottom: 8px; font-family: var(--note); font-size: 27px; color: #1e1208; display: flex; align-items: center; gap: 6px; }
 .scard .sc-price .ic-coin { width: 26px; height: 26px; }
 .sbuy { position: absolute; right: 10px; bottom: -8px; min-width: 104px; height: 40px; font-family: var(--hand); font-size: 26px; color: #fff; border: 0; border-radius: 12px;
@@ -793,9 +794,24 @@ body .camctl.rowed.flat { grid-template-columns: repeat(5, auto); }
 .invm .card.inv .hotb { position: absolute; top: -4px; right: -8px; z-index: 2; background: linear-gradient(#8fe04a, #4caf1e); color: #fff; font-family: var(--hand); font-size: 15px; line-height: 1; padding: 3px 6px 4px; border: 2px solid #2f6e12; border-radius: 9px; text-shadow: 0 1px 0 rgba(0,0,0,.35); transform: rotate(8deg); }
 .invm .card.inv.hot { border: 3px solid #8ad04a; }
 .shop-tabs .stab { position: relative; }
-.crop-lens { position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); display: flex; gap: 6px; z-index: 3; }
-.shopm.has-lens .shop-tabs { margin-bottom: 46px; }
-.crop-lens .clen { font-family: var(--hand); font-size: 16px; line-height: 1; color: #fff; padding: 4px 12px 5px; border: 2.5px solid #3a2414; border-radius: 9px; cursor: pointer; background: linear-gradient(#ffa548 0 48%, #f08a1c 52%); text-shadow: 0 1px 0 rgba(0,0,0,.3); }
-.crop-lens .clen.on { background: linear-gradient(#9ae4f7 0 48%, #5cc8ec 52%); }
+.shopm.has-lens .shop-tabs { margin-bottom: 4px; }
+.lens-tabs { display: flex; gap: 4px; margin: 0 14px 0 30px; position: relative; z-index: 1; }
+.lens-tabs .clen { font-family: var(--hand); font-size: 20px; color: #5a3416; padding: 4px 26px 2px; min-width: 104px; border: 2.5px solid #e2a35c; border-bottom: 0; border-radius: 12px 12px 0 0; background: linear-gradient(#f9e3c2, #f2cf9e); cursor: pointer; margin-bottom: -2px; }
+.lens-tabs .clen:hover { background: linear-gradient(#fdeed6, #f6dab0); }
+.lens-tabs .clen.on { background: #fffdf8; color: #2a1606; padding-bottom: 5px; margin-bottom: -3px; }
+.shopm.has-lens .shop-body { border: 2.5px solid #e2a35c; }
+.lens-tabs.ghost { visibility: hidden; }
+/* crop cards: stars and progress under the picture, price moves to the right above Buy */
+.scard.starred .sc-stars { position: absolute; left: 12px; top: 92px; width: 82px; transform: none; margin: 0; display: block; }
+.scard .sc-bar { height: 6px; margin: 0 6px 2px; background: #e9dccb; border-radius: 3px; box-shadow: 0 0 0 1.5px #8a6a40 inset; overflow: hidden; }
+.scard .sc-bar i { display: block; height: 100%; background: linear-gradient(#8fe35a, #4fb52a); }
+.scard .sc-st { display: flex; justify-content: center; gap: 2px; font-size: 21px; line-height: 1; }
+.scard .sc-st b { color: #6b4a22; font-weight: 400; text-shadow: 0 1px 0 #3a2410; }
+.scard .sc-st b.on { color: #ffc21a; text-shadow: 0 0 0 #8a5a10, 0 1px 0 #8a5a10, 1px 0 0 #8a5a10, -1px 0 0 #8a5a10, 0 -1px 0 #8a5a10; }
+.shopm.has-lens .scard { height: 158px; }
+.shopm.crops .scard .sc-price, .scard.starred .sc-price { left: auto; right: 16px; bottom: 36px; font-size: 24px; flex-direction: row-reverse; }
+.scard.starred .sc-stars { top: 100px; }
+.shopm.crops .scard .sc-price .ic-coin, .scard.starred .sc-price .ic-coin { width: 22px; height: 22px; }
 .scard .sc-pic img.fertimg { width: 78px; height: 78px; object-fit: contain; }
 #toolcur.fert { width: 46px; height: 46px; }
+.shopm.has-lens .shop-body { min-height: 564px; } /* always room for 3 rows of cards, so the shop keeps its height */
