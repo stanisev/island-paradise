@@ -178,7 +178,7 @@
     if (S.pools.length < want && t >= (S.poolNext || 0)) {
       // a fresh island (or an old save) fills all its pools at once; after that they come back one by one
       if (!S.poolNext) { for (let i = 0; i < want; i++) spawnPool(); } else spawnPool();
-      S.poolNext = t + (30 + Math.random() * 60) * 1000;
+      S.poolNext = t + 10 * 60 * 1000;
     }
   };
 
@@ -273,6 +273,24 @@
     }
   }
 
+  // Fish-Gro: on a trap it's ready at once; on the sea (or a pool without a trap) a new pool comes now
+  F.fertilize = function (p, kind) {
+    const S = st(), f = IP.FERTS[kind], now = Date.now();
+    const bad = (msg) => { UI.toast(msg, 'bad'); IP.Audio.play('error'); };
+    if (S.pearls < f.d) return bad(`You need ${f.d} Ducats for ${f.name}.`);
+    if (p && p.trap) {
+      if (now >= p.trap.ready) return bad('That trap is already full of fish.');
+      p.trap.ready = now; if (p.trap.escape) p.trap.escape = now + (TRAPS[p.trap.id].escape - TRAPS[p.trap.id].hours) * H;
+    } else {
+      if (S.pools.length >= F.poolCount()) return bad('All your fishing pools are out already. Use it on a trap, or when a pool is gone.');
+      if (!spawnPool()) return bad('There is no room for a new pool.');
+      p = S.pools[S.pools.length - 1];
+    }
+    S.pearls -= f.d;
+    G.emit('fx', { c: p.c, r: p.r, text: f.name, color: '#3aa0e0' });
+    G.emit('hud'); G.save(); IP.Audio.play('harvest');
+  };
+
   // ---------------- clicking a pool ----------------
   F.describe = function (p) {
     const P = POOL[p.type];
@@ -305,19 +323,19 @@
   };
   function removePool(p) {
     const S = st(); S.pools = S.pools.filter((q) => q !== p);
-    S.poolNext = Date.now() + (30 + Math.random() * 60) * 1000;
+    S.poolNext = Date.now() + 10 * 60 * 1000;
   }
   function spin(p, rod, bait) {
     const got = rollOne(p, rod, bait, false), xp = xpOf(got);
-    give(got, 1); G.addXp(xp); G.event && G.event('fish');
     removePool(p); G.emit('hud'); G.save();
-    G.emit('fx', { c: p.c, r: p.r, text: '+1', icon: got });
+    // the catch is handed over only when the wheel stops, so nothing gives it away early
+    const reward = () => { give(got, 1); G.addXp(xp); G.event && G.event('fish'); G.emit('hud'); G.save(); G.emit('fx', { c: p.c, r: p.r, text: '+1', icon: got }); };
     // the wheel shows a few other things this pool could have given, with the catch among them
     const opts = [];
     for (let i = 0; i < 40 && opts.length < 7; i++) { const o = rollOne(p, rod, bait, false); if (o !== got && !opts.includes(o)) opts.push(o); }
     while (opts.length < 7) opts.push(rollOne(p, rod, bait, false));
     const at = Math.floor(Math.random() * 8); opts.splice(at, 0, got);
-    wheel(opts, at, got, xp);
+    wheel(opts, at, got, xp, reward);
   }
   function collectTrap(p) {
     const tr = TRAPS[p.trap.id], now = Date.now();
@@ -344,7 +362,7 @@
     const f = A.ICON[id]; if (!f) return;
     c.save(); c.translate(x, y); c.scale(s / 32, s / 32); f(c); c.restore();
   }
-  function wheel(opts, at, got, xp) {
+  function wheel(opts, at, got, xp, reward) {
     const root = overlay(), box = el('div', 'confirmbox fishwheel');
     box.innerHTML = `<h3>Fishing…</h3><div class="fw-wrap"><canvas width="560" height="560"></canvas><div class="fw-pin"></div></div><p class="fw-res">&nbsp;</p><div class="crow"></div>`;
     root.appendChild(box);
@@ -371,6 +389,7 @@
       if (q < 1 && root.contains(box)) requestAnimationFrame(step); else if (!done) { done = true; finish(); }
     };
     const finish = () => {
+      reward();
       const r = IP.RES[got], price = r ? r.price : 0;
       $('h3', box).textContent = 'You caught something!';
       $('.fw-res', box).innerHTML = `<b>${nameOf(got)}</b>${price ? ` · worth <span class="cn"><i class="ic-coin"></i>${fmt(price)}</span>` : ''} · +${xp} XP`;

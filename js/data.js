@@ -347,6 +347,7 @@ window.IP = window.IP || {};
   IP.FERTS = {
     fert: { name: 'Fertilizer', d: 1, cut: 24 * 60 * MIN, on: 'crop', img: 'fert', desc: 'Makes one growing crop ready 1 day sooner. Excellent crops can still happen.' },
     supagro: { name: 'Supa-Gro!', d: 2, cut: 48 * 60 * MIN, on: 'crop', img: 'supagro', desc: 'Makes one growing crop ready 2 days sooner. Excellent crops can still happen.' },
+    fishgro: { name: 'Fish-Gro', d: 2, cut: 0, on: 'fish', img: 'fishgro', desc: 'Use it on a fishing trap to make it ready now, or on the sea to bring back a fishing pool right away.' },
     treegro: { name: 'Tree-Gro', d: 2, cut: 72 * 60 * MIN, on: 'tree', img: 'treegro', desc: 'Makes one tree ready up to 3 days sooner.' },
   };
   // Mystic Bananas for the monkey: [how many, Ducats]; one banana per job he does

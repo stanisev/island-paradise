@@ -322,6 +322,8 @@
     const p = R.pick(sx, sy);
     if (p.type === 'monkeyBubble') { IP.Audio.play('click'); UI.openShop('boost'); return; }
     if (p.type === 'monkey') { IP.Audio.play('click'); UI.openMonkey(); return; }
+    const fishFert = tool === 'fert' && IP.FERTS[UI.fertKind] && IP.FERTS[UI.fertKind].on === 'fish';
+    if (fishFert && (p.type === 'pool' || (p.type === 'tile' && G.tile(c, r) < 2))) { IP.FISHING.fertilize(p.type === 'pool' ? p.pool : null, UI.fertKind); return; }
     if (p.type === 'pool') { IP.FISHING.click(p.pool); return; }
     if (p.type === 'find') { if (IP.MONKEY.claimsFind(p.f.id)) return; G.requestFind(p.f); IP.Audio.play('tick'); return; }
     if (p.type === 'obj') { handleObj(p.o, sx, sy); return; }

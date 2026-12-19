@@ -317,7 +317,7 @@
       plant: c ? `Planting <b>${c.name}</b> (${c.seed} coins each). Click plowed plots. Right-click or Esc to stop.` : '',
       move: 'Click something to pick it up, then click where it should go. Hover it and press the round button to flip it.',
       remove: 'Click something to remove it. You get part of its price back.',
-      fert: IP.FERTS[UI.fertKind] ? `Using <b>${IP.FERTS[UI.fertKind].name}</b> (${IP.FERTS[UI.fertKind].d} Ducat${IP.FERTS[UI.fertKind].d > 1 ? 's' : ''} each). Click a growing ${IP.FERTS[UI.fertKind].on === 'tree' ? 'tree' : 'crop'}. Right-click or Esc to stop.` : '',
+      fert: IP.FERTS[UI.fertKind] ? `Using <b>${IP.FERTS[UI.fertKind].name}</b> (${IP.FERTS[UI.fertKind].d} Ducat${IP.FERTS[UI.fertKind].d > 1 ? 's' : ''} each). ${IP.FERTS[UI.fertKind].on === 'fish' ? 'Click a fishing trap, or the sea for a new pool.' : `Click a growing ${IP.FERTS[UI.fertKind].on === 'tree' ? 'tree' : 'crop'}.`} Right-click or Esc to stop.` : '',
       place: UI.placeId ? `Placing <b>${IP.ITEMS[UI.placeId].name}</b> – click a highlighted spot. Right-click or Esc to stop.` : '',
     };
     UI.hint(hints[id] || '');
@@ -617,7 +617,7 @@
       if (UI.shopTab === 'boost') {
         for (const [k, f] of Object.entries(IP.FERTS)) {
           card({ grp: 'fert', name: f.name, lvl: 1, img: () => uiImg(f.img, 'fertimg') || el('div'), cost: f.d, cur: 'pearl', desc: f.desc,
-            lines: [f.on === 'tree' ? '<b>3 days</b> sooner' : `<b>${f.cut / 86400} day${f.cut > 86400 ? 's' : ''}</b> sooner`, f.on === 'tree' ? 'For one tree' : 'For one plant'],
+            lines: f.on === 'fish' ? ['Traps ready <b>now</b>', 'Or a new pool right away'] : [f.on === 'tree' ? '<b>3 days</b> sooner' : `<b>${f.cut / 86400} day${f.cut > 86400 ? 's' : ''}</b> sooner`, f.on === 'tree' ? 'For one tree' : 'For one plant'],
             btn: 'Use', onBuy: () => { UI.closeModal(); UI.setTool('fert', k); } });
         }
       }

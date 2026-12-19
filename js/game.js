@@ -402,6 +402,7 @@
   G.fertilize = function (o, kind) {
     const f = IP.FERTS[kind], it = o && IP.ITEMS[o.id]; if (!f || !it) return false;
     const bad = (msg) => { G.emit('toast', msg, 'bad'); IP.Audio && IP.Audio.play('error'); return false; };
+    if (f.on === 'fish') return bad(`${f.name} goes on a fishing trap or the sea.`);
     const t = now();
     if (f.on === 'crop') {
       if (o.id !== 'plot' || !o.crop) return bad(`${f.name} goes on a planted crop.`);
