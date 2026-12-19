@@ -769,11 +769,23 @@
     if (UI.invTab === 'harvest' || UI.invTab === 'pantry') {
       const pan = UI.invTab === 'pantry', bag = pan ? (S.pantry || {}) : S.inv;
       const hot = G.hotItems().items;
-      const keys = Object.keys(bag).filter((k) => bag[k] > 0 && IP.RES[k]);
+      // folder tabs like the shop's: what kind of thing to show
+      const GRP = { crops: ['crop'], trees: ['fruit'], fish: ['fish'], junk: ['salvage', 'junk'] };
+      UI.invLen = UI.invLen || 'all';
+      m.querySelectorAll('.lens-tabs').forEach((n) => n.remove());
+      const row = el('div', 'lens-tabs');
+      for (const [k, label] of [['all', 'All'], ['crops', 'Crops'], ['trees', 'Trees'], ['fish', 'Fish'], ['junk', 'Salvage & Junk']]) {
+        const b = el('button', 'clen' + (UI.invLen === k ? ' on' : ''), label);
+        b.onclick = (e) => { e.stopPropagation(); IP.Audio.play('click'); UI.invLen = k; UI.invPage = 0; UI.renderInventory(); };
+        row.appendChild(b);
+      }
+      mb.parentNode.insertBefore(row, mb); m.classList.add('inv-lens');
+      const keys = Object.keys(bag).filter((k) => bag[k] > 0 && IP.RES[k] && (UI.invLen === 'all' || GRP[UI.invLen].includes(IP.RES[k].kind)));
       const order = ['crop', 'fruit', 'animal', 'dish', 'fish', 'salvage', 'junk'];
       keys.sort((a, b) => order.indexOf(IP.RES[a].kind) - order.indexOf(IP.RES[b].kind) || a.localeCompare(b));
       const grid = el('div', 'grid inv');
-      if (!keys.length) grid.innerHTML = pan ? '<div class="empty">Your pantry is empty. Press Pantry on anything in the Harvested tab to keep it for cooking.</div>' : '<div class="empty">Nothing here yet. Harvest crops, collect from trees and animals, or cook dishes!</div>';
+      if (!keys.length && UI.invLen !== 'all') grid.innerHTML = '<div class="empty">Nothing of this kind here yet.</div>';
+      else if (!keys.length) grid.innerHTML = pan ? '<div class="empty">Your pantry is empty. Press Pantry on anything in the Harvested tab to keep it for cooking.</div>' : '<div class="empty">Nothing here yet. Harvest crops, collect from trees and animals, or cook dishes!</div>';
       // two rows a page, turned with the side arrows like the shop and barn
       mb.appendChild(grid);
       const per = 12, pages = Math.max(1, Math.ceil(keys.length / per));
@@ -800,13 +812,16 @@
       if (pages > 1) mb.appendChild(el('div', 'inv-pages', `Page ${UI.invPage + 1} of ${pages}`));
       if (keys.length && !pan) {
         const foot = el('div', 'invfoot');
-        foot.innerHTML = `<span>Everything is worth ${coinSpan(total)}</span>`;
-        const b = el('button', 'btn orange', 'Sell everything');
-        b.onclick = () => UI.confirm(`Sell everything for ${fmt(total)} coins? Keep some for orders and recipes!`, () => { for (const k of Object.keys(S.inv)) G.sell(k, S.inv[k]); });
+        foot.innerHTML = `<span>${UI.invLen === 'all' ? 'Everything is' : 'These are'} worth ${coinSpan(total)}</span>`;
+        // with a filter on, only what is shown is sold
+        const all = UI.invLen === 'all', b = el('button', 'btn orange', all ? 'Sell everything' : 'Sell all of these');
+        b.onclick = () => UI.confirm(`Sell ${all ? 'everything' : 'all of these'} for ${fmt(total)} coins? Keep some for orders and recipes!`, () => { for (const k of (all ? Object.keys(S.inv) : keys)) G.sell(k, S.inv[k] || 0); });
         foot.appendChild(b);
         mb.appendChild(foot);
       }
     } else {
+      m.querySelectorAll('.lens-tabs').forEach((n) => n.remove()); m.classList.remove('inv-lens');
+      { const g = el('div', 'lens-tabs ghost'); g.appendChild(el('button', 'clen on', 'All')); mb.parentNode.insertBefore(g, mb); } // same room as the filters, so the window doesn't jump
       $('.shop-arrow.left', m).style.visibility = $('.shop-arrow.right', m).style.visibility = 'hidden';
       const list = el('div', 'orders');
       for (const ord of S.orders) {
